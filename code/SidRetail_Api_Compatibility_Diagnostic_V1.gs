@@ -3,7 +3,9 @@
  *
  * Read-only smoke check for SID Retail table/column contracts used by
  * ui/ux-polish-v3. Run manually in the Apps Script editor after SID server
- * updates. This is not exposed through doGet/doPost and does not write data.
+ * updates. This is not exposed through doGet/doPost and does not write to SID tables.
+ * The existing sidRetailQuery helper may update its last transaction code in GAS
+ * Script Properties, just like other SID Retail read requests.
  *
  * Logs field names and row counts only; sample customer, supplier, and
  * transaction values are never written to the log.
@@ -133,7 +135,8 @@ function runSidRetailApiCompatibilityDiagnosticV1() {
   var output = {
     status: failures.length ? 'mismatch' : 'compatible',
     diagnostic: 'sid_retail_api_compatibility_v1',
-    read_only: true,
+    sid_data_read_only: true,
+    gas_transaction_property_may_update: true,
     checked_at: new Date().toISOString(),
     duration_ms: Date.now() - startedAt,
     check_count: results.length,
