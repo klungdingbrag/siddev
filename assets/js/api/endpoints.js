@@ -28,6 +28,10 @@ export const api = Object.freeze({
     apiRequest("pdfCustomerStatementV1", {
       kode_pelanggan: kodePelanggan
     }),
+  pdfSavingsHistoryV1: (kodePelanggan) =>
+    apiRequest("pdfSavingsHistoryV1", {
+      kode_pelanggan: kodePelanggan
+    }),
   dashboardSalesDaily: (tanggalAwal, tanggalAkhir) =>
     apiRequest("dashboardSalesDaily", { tanggalAwal, tanggalAkhir }),
   dashboardProfitMonthly: (tanggalAwal, tanggalAkhir) =>
