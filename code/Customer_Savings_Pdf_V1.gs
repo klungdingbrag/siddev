@@ -13,6 +13,9 @@ function getPdfSavingsHistoryV1(kodePelanggan) {
   var transactions = result && Array.isArray(result.data) ? result.data : [];
   var nama = String(customer.nama || '').trim() || kode;
   var saldo = Number(customer.saldo_tabungan || 0);
+  var period = transactions.length
+    ? String(transactions[0].tanggal || '—') + ' s.d. ' + String(transactions[transactions.length - 1].tanggal || '—')
+    : 'Belum ada transaksi';
   var logoDataUri = getPiutangPdfLogoDataUri_();
   var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>';
   html += '@page{size:A4 portrait;margin:14mm 13mm}';
@@ -40,6 +43,7 @@ function getPdfSavingsHistoryV1(kodePelanggan) {
   html += '<table class="identity">';
   html += '<tr><td class="label">Nama Pelanggan :</td><td class="value">' + stage6d2EscapeHtml_(nama) + '</td></tr>';
   html += '<tr><td class="label">Kode Pelanggan :</td><td class="value">' + stage6d2EscapeHtml_(kode) + '</td></tr>';
+  html += '<tr><td class="label">Periode Riwayat :</td><td>' + stage6d2EscapeHtml_(period) + '</td></tr>';
   html += '</table>';
   html += '<div class="summary"><div><span>Saldo Tabungan Saat Ini</span><strong>' + stage6d2EscapeHtml_(stage6d2FormatRupiah_(saldo)) + '</strong></div>';
   html += '<div><span>Transaksi Ditampilkan</span><strong>' + stage6d2EscapeHtml_(String(transactions.length)) + (transactions.length >= 500 ? '+' : '') + '</strong></div></div>';
