@@ -3,7 +3,7 @@ import { apiServerHealth } from "./api/client.js";
 import { renderPiutangPage } from "./pages/piutang.js?v=20261123-piutang-drive-result-v2";
 import { renderDashboardPage } from "./pages/dashboard.js?v=20261023-dashboard-daily-profit-v1";
 import { renderPelangganPage } from "./pages/pelanggan.js?v=20261016-customer-api-recovery-v1";
-import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=20261026-customer-savings-v1";
+import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=20261201-savings-history-pdf-v1";
 import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=20261015-supplier-uiux-v1";
 import { renderInvoicePage } from "./pages/invoice.js?v=20261023-surat-jalan-prs-v1";
 import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=20261108-nippon-cache-v2";
