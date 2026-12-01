@@ -344,7 +344,7 @@ async function downloadSavingsHistoryPdf(button) {
   try {
     const result = await api.pdfSavingsHistoryV1(code);
     const payload = result?.data && typeof result.data === "object" ? result.data : (result || {});
-    const base64 = String(payload.pdf_base64 || "").replace(/^data:.*?;base64,/, "").replace(/\\s+/g, "");
+    const base64 = String(payload.pdf_base64 || "").replace(/^data:.*?;base64,/, "").replace(/\s+/g, "");
     if (!base64) throw new Error("Backend tidak mengembalikan isi PDF.");
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
