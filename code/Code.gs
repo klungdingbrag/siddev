@@ -5592,6 +5592,11 @@ function apiV1Dispatch_(action, request) {
         apiV1Required_(request, 'kode_pelanggan')
       );
 
+    case 'pdfSavingsHistoryV1':
+      return getPdfSavingsHistoryV1(
+        apiV1Required_(request, 'kode_pelanggan')
+      );
+
     case 'pdfCustomerStatementV1':
       return getPdfCustomerStatementV1(
         apiV1Required_(request, 'kode_pelanggan')
