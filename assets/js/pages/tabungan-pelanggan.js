@@ -1,4 +1,4 @@
-import { api } from "../api/endpoints.js?v=20261026-customer-savings-v1";
+import { api } from "../api/endpoints.js?v=20261201-savings-history-pdf-v1";
 
 const CACHE_KEY = "sidretail:customer:v1";
 const CACHE_TTL_MS = 2 * 60 * 1000;
@@ -12,6 +12,9 @@ const state = {
   loading: false,
   mountId: 0,
   detailRequestId: 0,
+  detailRow: null,
+  detailHistory: null,
+  detailMaster: 0,
   escapeHandler: null,
   lastFocus: null
 };
@@ -131,6 +134,7 @@ function bindEvents(mountId) {
   document.querySelector("#savings-modal").addEventListener("click", (event) => {
     if (event.target.closest("[data-savings-close]")) closeDetail();
   });
+  document.querySelector("#savings-detail-content").addEventListener("click", onHistoryActionClick);
   if (state.escapeHandler) document.removeEventListener("keydown", state.escapeHandler);
   state.escapeHandler = (event) => {
     if (event.key === "Escape" && !document.querySelector("#savings-modal")?.classList.contains("hidden")) closeDetail();
@@ -254,6 +258,8 @@ async function openDetail(row) {
   const title = document.querySelector("#savings-detail-title");
   const code = codeOf(row);
   const requestId = ++state.detailRequestId;
+  state.detailRow = row;
+  state.detailHistory = null;
   state.lastFocus = document.activeElement;
   title.textContent = nameOf(row);
   document.querySelector("#savings-detail-code").textContent = code;
@@ -270,6 +276,8 @@ async function openDetail(row) {
     const master = amount(summary.saldo_master ?? result?.customer?.saldo_tabungan ?? row.saldo_tabungan);
     const reconstructed = Number(summary.saldo_rekonstruksi_history);
     const difference = Number(summary.selisih_rekonstruksi_vs_master);
+    state.detailHistory = history;
+    state.detailMaster = master;
     content.innerHTML = `
       <div class="savings-detail-summary">
         <article><span>Saldo Saat Ini</span><strong>${escapeHtml(money(master))}</strong></article>
@@ -279,12 +287,93 @@ async function openDetail(row) {
       <p class="savings-history-note">Riwayat bersifat baca saja. API mengembalikan paling banyak 500 transaksi tertua untuk pelanggan ini.</p>
       <div class="savings-history-table-wrap"><table class="data-table savings-history-table"><thead><tr><th>Tanggal</th><th>Jam</th><th>Jenis</th><th>Keterangan</th><th>Jumlah</th><th>Saldo Berjalan</th></tr></thead><tbody>${history.length ? history.map(historyRow).join("") : '<tr><td colspan="6" class="savings-no-history">Belum ada riwayat transaksi yang dikembalikan.</td></tr>'}</tbody></table></div>
       ${history.length ? `<div class="savings-history-cards">${history.map(historyCard).join("")}</div>` : ""}
+      <div class="savings-history-actions">
+        <button class="btn btn-primary" type="button" data-savings-pdf>Unduh PDF untuk Cetak</button>
+        <button class="btn btn-whatsapp" type="button" data-savings-whatsapp>Bagikan Ringkasan WhatsApp</button>
+      </div>
+      <p id="savings-action-status" class="savings-action-status" role="status" aria-live="polite"></p>
     `;
   } catch (error) {
     if (requestId !== state.detailRequestId) return;
     content.innerHTML = `<div class="table-state error">${escapeHtml(error?.message || "Riwayat tabungan gagal dimuat.")}</div>`;
   }
 }
+function onHistoryActionClick(event) {
+  const pdfButton = event.target.closest("[data-savings-pdf]");
+  if (pdfButton) {
+    downloadSavingsHistoryPdf(pdfButton);
+    return;
+  }
+  if (event.target.closest("[data-savings-whatsapp]")) {
+    shareSavingsHistoryWhatsApp();
+  }
+}
+
+function shareSavingsHistoryWhatsApp() {
+  if (!state.detailRow || !Array.isArray(state.detailHistory)) return;
+  const history = state.detailHistory;
+  const dates = history.map((item) => String(item?.tanggal || "").trim()).filter(Boolean);
+  const period = dates.length ? (dates[0] === dates[dates.length - 1] ? dates[0] : `${dates[0]} s.d. ${dates[dates.length - 1]}`) : "Belum ada transaksi";
+  const message = [
+    `Halo Bapak/Ibu *${nameOf(state.detailRow)}*`,
+    "",
+    "Berikut ringkasan tabungan pelanggan berdasarkan data *TB NUSANTARA*.",
+    "",
+    `*KODE PELANGGAN: ${codeOf(state.detailRow)}*`,
+    `*SALDO TABUNGAN SAAT INI: ${money(state.detailMaster)}*`,
+    `*PERIODE RIWAYAT: ${period}*`,
+    `*JUMLAH TRANSAKSI DITAMPILKAN: ${countFormat.format(history.length)}${history.length >= 500 ? "+" : ""}*`,
+    "",
+    "Rincian seluruh transaksi tersedia pada laporan PDF riwayat tabungan dan dapat dikirim terpisah.",
+    "",
+    "Terima kasih.",
+    "",
+    "*TB NUSANTARA*"
+  ].join("\n");
+  window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+}
+
+async function downloadSavingsHistoryPdf(button) {
+  const code = codeOf(state.detailRow);
+  if (!code) return;
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "Membuat PDF...";
+  const status = document.querySelector("#savings-action-status");
+  if (status) status.textContent = "Menyiapkan laporan riwayat tabungan...";
+  try {
+    const result = await api.pdfSavingsHistoryV1(code);
+    const payload = result?.data && typeof result.data === "object" ? result.data : (result || {});
+    const base64 = String(payload.pdf_base64 || "").replace(/^data:.*?;base64,/, "").replace(/\\s+/g, "");
+    if (!base64) throw new Error("Backend tidak mengembalikan isi PDF.");
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    const headerOk = bytes.length >= 5 && bytes[0] === 37 && bytes[1] === 80 && bytes[2] === 68 && bytes[3] === 70 && bytes[4] === 45;
+    const tail = new TextDecoder("latin1").decode(bytes.subarray(Math.max(0, bytes.length - 4096)));
+    if (!headerOk || !tail.includes("startxref") || !tail.includes("%%EOF")) throw new Error("File PDF yang diterima tidak lengkap atau tidak valid.");
+    const blob = new Blob([bytes], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = String(payload.filename || `Riwayat_Tabungan_${code}.pdf`);
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (status) status.textContent = "PDF riwayat tabungan berhasil diunduh. Buka file PDF tersebut untuk mencetaknya.";
+  } catch (error) {
+    console.error("[SAVINGS PDF] failed:", error);
+    if (status) status.textContent = "PDF gagal dibuat: " + (error?.message || "Periksa koneksi API.");
+  } finally {
+    if (button.isConnected) {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
+  }
+}
+
 function historyRow(item) {
   const type = String(item?.jenis || "—").toUpperCase();
   const raw = amount(item?.jumlah);
