@@ -63,3 +63,10 @@
   .savings-summary .summary-card { padding: 12px; }
   .savings-detail-summary { grid-template-columns: 1fr; }
 }
+.savings-history-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border, #e2e8f0); }
+.savings-action-status { min-height: 1.4em; margin: 8px 0 0; color: var(--text-muted, #64748b); font-size: .9rem; text-align: right; }
+@media (max-width: 520px) {
+  .savings-history-actions { display: grid; grid-template-columns: 1fr; }
+  .savings-history-actions .btn { width: 100%; justify-content: center; }
+  .savings-action-status { text-align: left; }
+}
