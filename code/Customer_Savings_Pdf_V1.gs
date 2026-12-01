@@ -33,7 +33,7 @@ function getPdfSavingsHistoryV1(kodePelanggan) {
   html += '.history th{background:#f1f5f9;text-align:left;padding:6px;border:1px solid #cbd5e1}';
   html += '.history td{padding:6px;border:1px solid #d9dee8;vertical-align:top;overflow-wrap:anywhere}';
   html += '.history tr{page-break-inside:avoid}';
-  html += '.right{text-align:right;white-space:nowrap}.date{width:76px}.time{width:44px}';
+  html += '.right{text-align:right;white-space:nowrap}.date{width:76px}.time{width:64px;white-space:nowrap}';
   html += '.type{width:72px}.amount{width:92px}.balance{width:96px}';
   html += '.note{margin-top:12px;color:#64748b;font-size:8.5pt;line-height:1.45}';
   html += '.footer{margin-top:18px;padding-top:7px;border-top:1px solid #d9dee8;color:#64748b;font-size:8pt}';
@@ -62,7 +62,7 @@ function getPdfSavingsHistoryV1(kodePelanggan) {
       var saldoBerjalan = item.running_balance;
       html += '<tr>';
       html += '<td>' + stage6d2EscapeHtml_(String(item.tanggal || '—')) + '</td>';
-      html += '<td>' + stage6d2EscapeHtml_(String(item.jam || '—')) + '</td>';
+      html += '<td class="time">' + stage6d2EscapeHtml_(String(item.jam || '—')) + '</td>';
       html += '<td>' + stage6d2EscapeHtml_(jenis || '—') + '</td>';
       html += '<td>' + stage6d2EscapeHtml_(String(item.keterangan || '—')) + '</td>';
       html += '<td class="right">' + stage6d2EscapeHtml_(stage6d2FormatRupiah_(signed)) + '</td>';
