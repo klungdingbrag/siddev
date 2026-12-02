@@ -10,6 +10,53 @@ const taxModes = Object.freeze({
   none: { name: "Tanpa PPN", taxRate: 0, dppFactor: 1 }
 });
 
+function formatEditableAmount(rawValue) {
+  const raw = String(rawValue ?? "");
+  const commaIndex = raw.indexOf(",");
+  const hasDecimal = commaIndex !== -1;
+  const integerSource = hasDecimal ? raw.slice(0, commaIndex) : raw;
+  const integerDigits = integerSource.replace(/\D/g, "");
+  const fractionDigits = hasDecimal
+    ? raw.slice(commaIndex + 1).replace(/\D/g, "").slice(0, 2)
+    : "";
+  const groupedInteger = integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return groupedInteger + (hasDecimal ? "," + fractionDigits : "");
+}
+
+function handleAmountInput(input, update) {
+  const raw = input.value;
+  const caret = input.selectionStart ?? raw.length;
+  const rawCommaIndex = raw.indexOf(",");
+  const commaBeforeCaret = rawCommaIndex !== -1 && caret > rawCommaIndex;
+  const integerPrefix = raw.slice(0, rawCommaIndex === -1 ? caret : Math.min(caret, rawCommaIndex));
+  const integerDigitsBeforeCaret = (integerPrefix.match(/\d/g) || []).length;
+  const fractionDigitsBeforeCaret = commaBeforeCaret
+    ? (raw.slice(rawCommaIndex + 1, caret).match(/\d/g) || []).length
+    : 0;
+
+  const formatted = formatEditableAmount(raw);
+  input.value = formatted;
+
+  let nextCaret = 0;
+  if (commaBeforeCaret) {
+    const separatorIndex = formatted.indexOf(",");
+    nextCaret = separatorIndex < 0
+      ? formatted.length
+      : separatorIndex + 1 + fractionDigitsBeforeCaret;
+  } else if (integerDigitsBeforeCaret > 0) {
+    let seenDigits = 0;
+    for (let i = 0; i < formatted.length; i += 1) {
+      if (/\d/.test(formatted[i])) seenDigits += 1;
+      if (seenDigits >= integerDigitsBeforeCaret) {
+        nextCaret = i + 1;
+        break;
+      }
+    }
+  }
+  input.setSelectionRange(nextCaret, nextCaret);
+  update();
+}
+
 function formatRupiah(value) {
   return rupiah.format(Number.isFinite(value) ? value : 0);
 }
@@ -32,8 +79,8 @@ export function renderCalculatorPage() {
         '<section class="card calculator-input-card" aria-labelledby="calculator-input-title">' +
           '<div class="calculator-card-heading"><div><p class="eyebrow">Input perhitungan</p><h3 id="calculator-input-title">Masukkan nominal invoice</h3></div><span class="calculator-step">01</span></div>' +
           '<label class="calculator-field" for="calculator-amount"><span>Nominal harga</span>' +
-            '<div class="calculator-amount-wrap"><span aria-hidden="true">Rp</span><input id="calculator-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="Contoh: 111.000" aria-describedby="calculator-amount-help"></div>' +
-            '<small id="calculator-amount-help">Masukkan angka saja atau gunakan titik sebagai pemisah ribuan.</small>' +
+            '<div class="calculator-amount-wrap"><span aria-hidden="true">Rp</span><input id="calculator-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="1.234,56" aria-describedby="calculator-amount-help"></div>' +
+            '<small id="calculator-amount-help">Titik untuk ribuan, koma untuk desimal.</small>' +
           '</label>' +
           '<label class="calculator-field" for="calculator-price-mode"><span>Posisi nominal</span>' +
             '<select id="calculator-price-mode"><option value="inclusive">Harga sudah termasuk PPN</option><option value="exclusive">Harga belum termasuk PPN</option></select>' +
@@ -74,9 +121,14 @@ export function renderCalculatorPage() {
   const taxHelp = root.querySelector("#calculator-tax-help");
 
   function amountValue() {
-    const digits = amountInput.value.replace(/\D/g, "");
-    if (!digits) return null;
-    const value = Number(digits);
+    const raw = amountInput.value.trim();
+    if (!raw) return null;
+    const parts = raw.split(",");
+    const integerDigits = (parts[0] || "").replace(/\D/g, "");
+    const fractionDigits = (parts[1] || "").replace(/\D/g, "");
+    if (!integerDigits && !fractionDigits) return null;
+    const normalized = (integerDigits || "0") + (parts.length > 1 && fractionDigits ? "." + fractionDigits : "");
+    const value = Number(normalized);
     return Number.isFinite(value) ? value : null;
   }
 
@@ -121,7 +173,7 @@ export function renderCalculatorPage() {
           : "Nominal yang dimasukkan adalah DPP sebelum PPN; PPN ditambahkan untuk memperoleh total invoice.");
   }
 
-  amountInput.addEventListener("input", update);
+  amountInput.addEventListener("input", () => handleAmountInput(amountInput, update));
   priceMode.addEventListener("change", update);
   taxMode.addEventListener("change", update);
   pphEnabled.addEventListener("change", () => {
