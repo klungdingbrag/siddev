@@ -120,6 +120,13 @@
   letter-spacing: .01em;
 }
 
+.calculator-amount-wrap input::placeholder {
+  color: #98a2b3;
+  font-weight: 400;
+  opacity: .42;
+  letter-spacing: 0;
+}
+
 .calculator-rate-wrap input {
   min-height: 42px;
 }
