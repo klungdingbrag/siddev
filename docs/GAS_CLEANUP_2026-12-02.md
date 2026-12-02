@@ -65,3 +65,13 @@ Source inspection on `ui/ux-polish-v3` confirms:
 - A browser timeout alone cannot establish whether GAS timed out, SID Retail was slow, or the browser deadline expired while GAS continued running. No code or deployment change was made in response to this observation.
 
 For the next occurrence, correlate the browser timestamp with the GAS execution log for action `piutang`; record the last completed `BATCH n: rows`, each `SID RETAIL REQUEST` duration, retries, and `TOTAL WAKTU LAPORAN`. This will show whether time is spent in SID Retail calls or in the report logic. Avoid repeated manual refreshes while one attempt is still running, since each refresh starts another full report request.
+
+## Pre-cleanup vs post-cleanup Piutang comparison — 2026-12-02
+
+Compared the user's pre-cleanup archive (`admin2/ux-polish-v3.zip`) with the deployed post-cleanup archive (`admin3/ux-polish-v3.zip`):
+
+- `Code.gs` is byte-for-byte identical in both archives (SHA-256 `e4b9f2eddbed6a4a6c9d09a9c47cef3276e9716c890b629de46570078836d834`). This includes the `piutang` dispatcher, `getPiutangPelangganLaporan()`, `fetchOutstandingSalesInBatches()`, and their shared SID Retail request helpers.
+- `Dashboard_Analytics_V1.gs` and `SidRetail_Api_Compatibility_Diagnostic_V1.gs` are also byte-for-byte identical.
+- Across all GAS files, the pre-cleanup archive has 140 function declarations and the post-cleanup archive has the same 140 unique function names. No function was removed, added, or duplicated.
+
+**Conclusion:** the file consolidation did not change the Piutang report implementation or its request path. The 45-second browser deadline and 2,000-row keyset batches were already present in the compared sources. The intermittent timeout is therefore not explained by a significant Piutang code difference introduced by cleanup. No production code was changed. The GAS execution log from a timed-out attempt is still needed to identify which batch/SID Retail call is slow.
