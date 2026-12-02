@@ -5875,3 +5875,87 @@ function buildPiutangPdfCompanyHeaderHtml_(logoDataUri) {
     '</div>' +
   '</div>';
 }
+
+/**
+ * PIUTANG BATCH LATENCY DIAGNOSTIC V1
+ *
+ * Read-only benchmark of the first outstanding-sales page at LIMIT 500 and
+ * LIMIT 1000. It makes one SELECT request per size, without retry, so the
+ * measurements do not add retry load to SID Retail. It does not alter the
+ * production piutang action or write data.
+ *
+ * Run manually from the Apps Script editor and inspect Execution log.
+ */
+function diagnosePiutangBatchLatencyV1() {
+  const sizes = [500, 1000];
+  const results = [];
+  const diagnosticStartedAt = Date.now();
+
+  Logger.log('======================================');
+  Logger.log('PIUTANG BATCH LATENCY DIAGNOSTIC V1');
+  Logger.log('MODE: READ-ONLY | ONE REQUEST PER SIZE | NO RETRY');
+  Logger.log('======================================');
+
+  sizes.forEach(function(limit, index) {
+    const queryStartedAt = Date.now();
+    const query =
+      'SELECT kode,tanggal,pelanggan,nama_pelanggan,jt,piutang ' +
+      'FROM penjualan ' +
+      'WHERE piutang > 0 ' +
+      'ORDER BY kode ' +
+      'LIMIT ' + limit;
+
+    Logger.log('PIUTANG BATCH SIZE TEST START | LIMIT=' + limit);
+
+    try {
+      const response = sidRetailQuery(query);
+      const rows = Array.isArray(response && response.data)
+        ? response.data
+        : [];
+      const elapsedMs = Date.now() - queryStartedAt;
+
+      Logger.log(
+        'PIUTANG BATCH SIZE TEST SUCCESS | LIMIT=' + limit +
+        ' | ROWS=' + rows.length +
+        ' | ELAPSED_MS=' + elapsedMs
+      );
+      results.push({
+        limit: limit,
+        rows: rows.length,
+        elapsed_ms: elapsedMs,
+        status: 'success'
+      });
+    } catch (error) {
+      const elapsedMs = Date.now() - queryStartedAt;
+      const message = error && error.message ? error.message : String(error);
+
+      Logger.log(
+        'PIUTANG BATCH SIZE TEST FAILED | LIMIT=' + limit +
+        ' | ELAPSED_MS=' + elapsedMs +
+        ' | ERROR=' + message
+      );
+      results.push({
+        limit: limit,
+        rows: 0,
+        elapsed_ms: elapsedMs,
+        status: 'error',
+        error: message
+      });
+    }
+
+    if (index < sizes.length - 1) {
+      Utilities.sleep(1000);
+    }
+  });
+
+  const totalElapsedMs = Date.now() - diagnosticStartedAt;
+  Logger.log('PIUTANG BATCH DIAGNOSTIC RESULTS: ' + JSON.stringify(results));
+  Logger.log('PIUTANG BATCH DIAGNOSTIC TOTAL_MS: ' + totalElapsedMs);
+  Logger.log('PIUTANG BATCH LATENCY DIAGNOSTIC COMPLETE');
+
+  return {
+    status: 'diagnostic_complete',
+    total_elapsed_ms: totalElapsedMs,
+    results: results
+  };
+}
