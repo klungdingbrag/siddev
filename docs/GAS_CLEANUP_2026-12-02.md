@@ -35,3 +35,21 @@ This is a source-file consolidation. Function names and function bodies were ret
 No live Apps Script project or deployment was modified by this GitHub cleanup. Before syncing, keep a backup of the current GAS project. Replace the four merged destination files from this branch, verify the six-file list, then remove the four standalone originals from the GAS editor. Keep `.clasp.json` and `appsscript.json` unchanged. Save and create a new deployment version only after reviewing the synchronized source.
 
 This audit was static. It does not certify a runtime deployment or generated PDFs.
+
+## Runtime status — 2026-12-02
+
+The user reports that after redeploying GAS, all pages opened normally. A separate read-only desktop smoke check was performed against `https://admin.tbnusantara.com` on 2026-12-02:
+
+- Dashboard loaded sales, transaction, profit, and receivables figures.
+- Pelanggan loaded 272 records and its customer detail opened. Initial list load took about 27 seconds.
+- Tabungan Pelanggan loaded 43 records; a savings-history dialog loaded 8 transactions in about 15 seconds.
+- Hutang Supplier loaded 78 suppliers and 302 outstanding notes; a supplier detail opened in about 13 seconds.
+- Invoice form and stored-draft list opened. No invoice was saved and no PDF was generated.
+- Price List Nippon Paint loaded 29 products. The manual color HPP calculation updated locally from Rp 180.933 + Rp 5.000 to Rp 185.933.
+- Bonus Tukang loaded the 2027 period and 20 active entries; a detail dialog opened.
+- Kalkulator Pajak produced the expected local calculation for Rp 111.000: DPP Rp 100.000, PPN Rp 11.000, DPP Nilai Lain Rp 91.666,67; with PPh 1,5%, net payable Rp 109.500 and the separate amount after removing PPN and PPh Rp 98.500.
+- Data Barang displayed its existing “modul belum diaktifkan” state.
+
+**Open observation:** during this same desktop check, the Piutang page remained in its loading state and then showed `API "piutang" gagal: timeout setelah 45 detik`. Its totals were zero after the timeout. The page also displayed the old loading label “Development backend”. No browser console error/warning was recorded, but the in-app API timeout is a real runtime failure and means this check cannot certify every page as healthy. Retest Piutang after server load settles before treating the issue as resolved.
+
+This was a read-only smoke check, not exhaustive function-by-function certification. No invoice, bonus payment, supplier payment, WhatsApp message, or production PDF was created. The runtime results above describe the checked session; the user's report of normal behavior after redeployment is recorded separately and should be rechecked against the intermittent Piutang timeout.
