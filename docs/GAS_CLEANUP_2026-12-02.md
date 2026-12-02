@@ -75,3 +75,15 @@ Compared the user's pre-cleanup archive (`admin2/ux-polish-v3.zip`) with the dep
 - Across all GAS files, the pre-cleanup archive has 140 function declarations and the post-cleanup archive has the same 140 unique function names. No function was removed, added, or duplicated.
 
 **Conclusion:** the file consolidation did not change the Piutang report implementation or its request path. The 45-second browser deadline and 2,000-row keyset batches were already present in the compared sources. The intermittent timeout is therefore not explained by a significant Piutang code difference introduced by cleanup. No production code was changed. The GAS execution log from a timed-out attempt is still needed to identify which batch/SID Retail call is slow.
+
+## Piutang GAS diagnostic result — 2026-12-02 20:57–21:00 WIB
+
+A manual read-only run of `getPiutangPelangganLaporan()` completed in `139.322 s` and processed the complete report:
+
+- Batch 1, 2,000 rows: first SID Retail request returned HTTP 504 after about 62 seconds; the retry returned HTTP 200 after about 43 seconds.
+- Batch 2, 502 rows: SID Retail returned HTTP 200 after about 32 seconds.
+- Final result: 2,502 outstanding transactions, 272 customers, total outstanding Rp 2.271.496.928, unclassified Rp 0.
+
+This confirms that the GAS report can complete, while SID Retail response latency and one HTTP 504 make the synchronous report much longer than the browser's 45-second `piutang` deadline. It also confirms this incident is not explained by the GAS file cleanup: the same report source was present before and after consolidation. The separate 30-second desktop error still needs its exact action identified; this log specifically documents the `piutang` report run.
+
+No production logic was changed. A timeout increase could let this observed 139-second run return, but would leave users waiting over two minutes and may still fail during longer outages. A more durable option is to request/aggregate the report in bounded stages with visible progress and retain the last successful client cache; choose the batch size from current SID Retail timings before changing the contract.
