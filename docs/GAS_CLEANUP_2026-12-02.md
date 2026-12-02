@@ -87,3 +87,11 @@ A manual read-only run of `getPiutangPelangganLaporan()` completed in `139.322 s
 This confirms that the GAS report can complete, while SID Retail response latency and one HTTP 504 make the synchronous report much longer than the browser's 45-second `piutang` deadline. It also confirms this incident is not explained by the GAS file cleanup: the same report source was present before and after consolidation. The separate 30-second desktop error still needs its exact action identified; this log specifically documents the `piutang` report run.
 
 No production logic was changed. A timeout increase could let this observed 139-second run return, but would leave users waiting over two minutes and may still fail during longer outages. A more durable option is to request/aggregate the report in bounded stages with visible progress and retain the last successful client cache; choose the batch size from current SID Retail timings before changing the contract.
+
+## Next diagnostic step: compare 500-row and 1,000-row reads
+
+Added the standalone manual function `diagnosePiutangBatchLatencyV1()` to `code/Code.gs` on this branch. It issues only two read-only SELECT queries against the first outstanding-sales page: one with LIMIT 500 and one with LIMIT 1000. Each is attempted once, without retry, to avoid adding retry traffic. It logs the HTTP result, row count, and elapsed milliseconds for each size.
+
+This function is not connected to `doGet`, does not alter the production `piutang` action, and writes no data. Run it once from the Apps Script editor while no other Piutang diagnostic is running. Its result will determine which page size to use when designing the staged read path. This is a diagnostic source addition only; it must be copied to the GAS project before the user can run it.
+
+Commit: `7fca977851cfaad85f0ae84af7f05862c0841e97`.
