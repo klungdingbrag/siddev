@@ -53,3 +53,15 @@ The user reports that after redeploying GAS, all pages opened normally. A separa
 **Open observation:** during this same desktop check, the Piutang page remained in its loading state and then showed `API "piutang" gagal: timeout setelah 45 detik`. Its totals were zero after the timeout. The page also displayed the old loading label “Development backend”. No browser console error/warning was recorded, but the in-app API timeout is a real runtime failure and means this check cannot certify every page as healthy. Retest Piutang after server load settles before treating the issue as resolved.
 
 This was a read-only smoke check, not exhaustive function-by-function certification. No invoice, bonus payment, supplier payment, WhatsApp message, or production PDF was created. The runtime results above describe the checked session; the user's report of normal behavior after redeployment is recorded separately and should be rechecked against the intermittent Piutang timeout.
+
+## Piutang follow-up — 2026-12-02
+
+The user confirmed that the Piutang timeout happens intermittently. A subsequent manual refresh in the desktop session reproduced the same `API "piutang" gagal: timeout setelah 45 detik` result.
+
+Source inspection on `ui/ux-polish-v3` confirms:
+
+- The browser requests action `piutang`; `assets/js/api/client.js` applies a 45-second deadline to that action.
+- The GAS handler `getPiutangPelangganLaporan()` builds the report by fetching outstanding sales in keyset batches of 2,000 rows, with retries and a 150 ms delay between batches.
+- A browser timeout alone cannot establish whether GAS timed out, SID Retail was slow, or the browser deadline expired while GAS continued running. No code or deployment change was made in response to this observation.
+
+For the next occurrence, correlate the browser timestamp with the GAS execution log for action `piutang`; record the last completed `BATCH n: rows`, each `SID RETAIL REQUEST` duration, retries, and `TOTAL WAKTU LAPORAN`. This will show whether time is spent in SID Retail calls or in the report logic. Avoid repeated manual refreshes while one attempt is still running, since each refresh starts another full report request.
