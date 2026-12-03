@@ -118,3 +118,5 @@ Static syntax validation completed on 2026-12-03 for `code/Code.gs`, `assets/js/
 ## Piutang cache return behavior — 2026-12-03
 
 Piutang and Hutang Supplier both use a 2-minute fresh-cache window. On a return with a fresh cache, Piutang renders it immediately and skips the API request. Once it is older than 2 minutes, Piutang renders the last successful data first and refreshes in the background. Updated the stale-cache indicator so the table remains visible and the Refresh button shows that update is in progress; first load without cache still shows batch progress. Cache duration remains unchanged to preserve financial-data freshness.
+
+The Piutang heading now displays the last successful data update timestamp in Asia/Jakarta time. During refresh it shows the in-progress state alongside the last successful timestamp; after success the timestamp advances, and on failure it returns to the prior successful time. This is frontend-only and requires no GAS redeployment.
