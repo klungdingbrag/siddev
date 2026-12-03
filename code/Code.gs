@@ -5480,6 +5480,9 @@ function apiV1Dispatch_(action, request) {
     case 'piutang':
       return getPiutangPelangganLaporan();
 
+    case 'piutangPage':
+      return getPiutangPelangganPageV1_(request.cursor, request.limit);
+
     /*
      * DASHBOARD ANALYTICS V1
      * ----------------------
@@ -5957,5 +5960,187 @@ function diagnosePiutangBatchLatencyV1() {
     status: 'diagnostic_complete',
     total_elapsed_ms: totalElapsedMs,
     results: results
+  };
+}
+
+/**
+ * PIUTANG PAGED READ V1
+ *
+ * Returns one bounded page of report rows. The existing synchronous
+ * getPiutangPelangganLaporan() action remains unchanged for compatibility.
+ * One SID Retail SELECT is issued per API request; the browser requests
+ * subsequent pages using next_cursor and shows progress between requests.
+ */
+function getPiutangPelangganPageV1_(cursor, limit) {
+  const pageStartedAt = Date.now();
+  const normalizedCursor = String(cursor || '').trim();
+  const parsedLimit = parseInt(String(limit || ''), 10);
+  const pageSize = Number.isFinite(parsedLimit) && parsedLimit > 0
+    ? Math.min(parsedLimit, 1000)
+    : 1000;
+
+  let query =
+    'SELECT kode,tanggal,pelanggan,nama_pelanggan,jt,piutang ' +
+    'FROM penjualan ' +
+    'WHERE piutang > 0 ';
+
+  if (normalizedCursor) {
+    query += "AND kode > '" + normalizedCursor.replace(/'/g, "''") + "' ";
+  }
+
+  // Fetch one extra row to determine has_more without a final empty request.
+  query += 'ORDER BY kode LIMIT ' + (pageSize + 1);
+
+  Logger.log(
+    'PIUTANG PAGE START | CURSOR=' + (normalizedCursor || '(awal)') +
+    ' | PAGE_SIZE=' + pageSize
+  );
+
+  // Deliberately one attempt per page. A returned 502/503/504 can be retried
+  // by the client as a separate bounded page request.
+  const response = sidRetailQuery(query);
+  let transactions = Array.isArray(response && response.data)
+    ? response.data
+    : [];
+  const hasMore = transactions.length > pageSize;
+  if (hasMore) transactions = transactions.slice(0, pageSize);
+
+  let nextCursor = '';
+  if (transactions.length) {
+    nextCursor = String(transactions[transactions.length - 1].kode || '').trim();
+    if (!nextCursor) {
+      throw new Error('Halaman Piutang tidak memiliki kode pada baris terakhir.');
+    }
+    if (normalizedCursor && nextCursor <= normalizedCursor) {
+      throw new Error(
+        'Cursor Piutang tidak bergerak. Cursor=' + normalizedCursor +
+        ', kode terakhir=' + nextCursor
+      );
+    }
+  }
+
+  const report = aggregatePiutangPageRowsV1_(transactions);
+  report.cursor = normalizedCursor;
+  report.next_cursor = nextCursor;
+  report.has_more = hasMore;
+  report.page_size = pageSize;
+  report.page_rows = transactions.length;
+
+  Logger.log(
+    'PIUTANG PAGE COMPLETE | CURSOR=' + (normalizedCursor || '(awal)') +
+    ' | ROWS=' + transactions.length +
+    ' | HAS_MORE=' + hasMore +
+    ' | NEXT_CURSOR=' + (nextCursor || '(none)') +
+    ' | ELAPSED_MS=' + (Date.now() - pageStartedAt)
+  );
+
+  return report;
+}
+
+/**
+ * Aggregates only one page of sales rows using the same aging rules as V3.
+ * The browser merges customer rows from completed pages before showing totals.
+ */
+function aggregatePiutangPageRowsV1_(transactions) {
+  const today = startOfDay(new Date());
+  const customerMap = {};
+  let totalPiutang = 0;
+  let totalUnclassified = 0;
+  let totalProcessedTransactions = 0;
+
+  transactions.forEach(function(row) {
+    const kode = String(row.pelanggan || '').trim();
+    const piutang = parseMoney(row.piutang);
+    if (!kode || piutang <= 0) return;
+
+    if (!customerMap[kode]) {
+      customerMap[kode] = {
+        kd_pelanggan: kode,
+        nm_pelanggan: String(row.nama_pelanggan || '').trim(),
+        belum_jatuh_tempo: 0,
+        aging_1_30: 0,
+        aging_31_60: 0,
+        aging_61_90: 0,
+        aging_91_120: 0,
+        aging_121_plus: 0,
+        total_piutang: 0,
+        outstanding_notes: 0,
+        oldest_aging_days: null,
+        unclassified: 0
+      };
+    } else if (!customerMap[kode].nm_pelanggan && row.nama_pelanggan) {
+      customerMap[kode].nm_pelanggan = String(row.nama_pelanggan).trim();
+    }
+
+    const customer = customerMap[kode];
+    const tanggalTransaksi = parseSidDate(row.tanggal);
+    const jtHari = parseJtDays(row.jt);
+    let bucket = 'unclassified';
+    let umurHari = null;
+
+    if (tanggalTransaksi && jtHari !== null) {
+      const jatuhTempo = addDays(tanggalTransaksi, jtHari);
+      umurHari = Math.floor(
+        (today.getTime() - jatuhTempo.getTime()) / 86400000
+      );
+
+      if (umurHari <= 0) bucket = 'belum_jatuh_tempo';
+      else if (umurHari <= 30) bucket = 'aging_1_30';
+      else if (umurHari <= 60) bucket = 'aging_31_60';
+      else if (umurHari <= 90) bucket = 'aging_61_90';
+      else if (umurHari <= 120) bucket = 'aging_91_120';
+      else bucket = 'aging_121_plus';
+    }
+
+    customer[bucket] += piutang;
+    customer.total_piutang += piutang;
+    customer.outstanding_notes++;
+    if (umurHari !== null && Number.isFinite(umurHari)) {
+      customer.oldest_aging_days = customer.oldest_aging_days === null
+        ? umurHari
+        : Math.max(customer.oldest_aging_days, umurHari);
+    }
+    if (bucket === 'unclassified') {
+      customer.unclassified += piutang;
+      totalUnclassified += piutang;
+    }
+
+    totalPiutang += piutang;
+    totalProcessedTransactions++;
+  });
+
+  const data = Object.keys(customerMap).map(function(kode) {
+    const item = customerMap[kode];
+    return {
+      kd_pelanggan: item.kd_pelanggan,
+      nm_pelanggan: item.nm_pelanggan || item.kd_pelanggan,
+      telp: '',
+      alamat: '',
+      belum_jatuh_tempo: item.belum_jatuh_tempo,
+      aging_1_30: item.aging_1_30,
+      aging_31_60: item.aging_31_60,
+      aging_61_90: item.aging_61_90,
+      aging_91_120: item.aging_91_120,
+      aging_121_plus: item.aging_121_plus,
+      total_piutang: item.total_piutang,
+      outstanding_notes: item.outstanding_notes,
+      oldest_aging_days: item.oldest_aging_days,
+      unclassified: item.unclassified
+    };
+  });
+
+  data.sort(function(a, b) {
+    return String(a.nm_pelanggan).localeCompare(String(b.nm_pelanggan), 'id');
+  });
+
+  return {
+    status: 'success',
+    mode: 'transaction-first-page-v1',
+    data: data,
+    total_transactions: transactions.length,
+    total_processed_transactions: totalProcessedTransactions,
+    total_pelanggan: data.length,
+    total_piutang: totalPiutang,
+    total_unclassified: totalUnclassified
   };
 }
