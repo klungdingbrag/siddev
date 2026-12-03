@@ -32,3 +32,7 @@ Pemeriksaan baca-saja pada aplikasi live menggunakan viewport tablet portrait 76
 4. Ulangi pemeriksaan kartu Hutang Supplier setelah data berhasil dimuat dan pastikan bundle live sama dengan branch.
 
 Audit ini hanya menghasilkan temuan dan rekomendasi. Tidak ada perubahan CSS, JavaScript, endpoint, query, atau aturan bisnis yang dibuat.
+
+## Follow-up: Tabungan cards
+
+Implemented the first audit item in `assets/css/tabungan-pelanggan.css`: savings cards now have a visible surface and border, and the name/code header has explicit spacing and wrapping for long names. Bumped the stylesheet version in `index.html` so the browser fetches the updated CSS. No data, API, or business logic changed. CSS source was reviewed; visual confirmation remains pending until the frontend is published and checked on tablet.
