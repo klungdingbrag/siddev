@@ -147,6 +147,8 @@ async function loadData(mountId, showStale) {
   state.loading = true;
   const button = document.querySelector("#savings-refresh");
   button.disabled = true;
+  button.classList.add("ui-busy");
+  button.setAttribute("aria-busy", "true");
   button.textContent = "↻ Memuat...";
   if (!state.rows.length) setState("loading", "Memuat data tabungan...");
   else setFreshness(state.loadedAt, "Memperbarui data…");
@@ -172,6 +174,8 @@ async function loadData(mountId, showStale) {
     if (isMounted(mountId)) {
       state.loading = false;
       button.disabled = false;
+      button.classList.remove("ui-busy");
+      button.setAttribute("aria-busy", "false");
       button.textContent = "↻ Refresh";
     }
   }
