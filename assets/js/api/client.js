@@ -55,6 +55,7 @@ const API_TIMEOUTS = Object.freeze({
   health: 12000,
   serverHealth: 12000,
   piutang: 45000,
+  piutangPage: 75000,
   customerPiutangDetail: 30000,
   tabungan: 30000,
   dashboardSalesDaily: 30000,
