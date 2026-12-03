@@ -112,3 +112,5 @@ The page endpoint has a 35-second browser deadline and does not use the generic 
 ### Validation boundary
 
 Static source checks confirmed the new UI calls `piutangPage` instead of `piutang`, request timeout/retry behavior is scoped to this action, and the old GAS action is still present. The live deployment has not been updated by this GitHub commit, and no live browser verification has yet been performed. Diagnostic timing previously observed 500 rows in 1.798 s and 1,000 rows in 2.338 s; production latency can still vary.
+
+Static syntax validation completed on 2026-12-03 for `code/Code.gs`, `assets/js/pages/piutang.js`, `assets/js/api/endpoints.js`, `assets/js/api/client.js`, and `assets/js/app.js`; all parsed successfully. This does not replace the post-deployment runtime check.
