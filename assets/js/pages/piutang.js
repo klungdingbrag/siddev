@@ -4,6 +4,7 @@ import { api } from "../api/endpoints.js?v=20261203-piutang-paged-v1";
 const state = {
   loaded: false,
   loading: false,
+  dataSavedAt: null,
   rows: [],
   filtered: [],
   page: 1,
@@ -63,7 +64,7 @@ function isPiutangMounted(mountId) {
 export function renderPiutangPage() {
   piutangMountId += 1;
   root().innerHTML =
-    '<section class="page-heading"><div><p class="eyebrow">Laporan</p><h2>Piutang Pelanggan</h2><p class="page-description">Aging piutang berdasarkan transaksi outstanding.</p></div><button id="piutang-refresh" class="btn btn-primary">↻ Refresh</button></section>' +
+    '<section class="page-heading"><div><p class="eyebrow">Laporan</p><h2>Piutang Pelanggan</h2><p class="page-description">Aging piutang berdasarkan transaksi outstanding.</p></div><div class="piutang-heading-actions"><small id="piutang-updated-at" class="piutang-updated-at" aria-live="polite">Data belum dimuat</small><button id="piutang-refresh" class="btn btn-primary">↻ Refresh</button></div></section>' +
     '<section class="summary-grid">' +
       '<article class="summary-card"><span>Total Pelanggan</span><strong id="sum-customers">—</strong><small>pelanggan memiliki piutang</small></article>' +
       '<article class="summary-card"><span>Total Piutang</span><strong id="sum-total">—</strong><small>saldo outstanding</small></article>' +
@@ -203,7 +204,7 @@ async function refreshPiutangFromBackend(isManualRefresh) {
   state.loading = true;
 
   try {
-    if (isManualRefresh) setRefreshState(true);
+    setRefreshState(true);
 
     const result = await loadPiutangReportByPages(mountId);
     if (!result || !isPiutangMounted(mountId)) return;
@@ -220,6 +221,7 @@ async function refreshPiutangFromBackend(isManualRefresh) {
     const savedAt = Date.now();
 
     writePiutangCache(result, savedAt);
+    state.dataSavedAt = savedAt;
     state.rows = normalizedRows;
     state.loaded = true;
     state.page = 1;
@@ -307,13 +309,13 @@ function applyPiutangData(result, savedAt) {
   if (!rows) return false;
 
   state.rows = rows.filter(r => money(r.total_piutang) > 0);
+  state.dataSavedAt = Number(savedAt) || Date.now();
   state.loaded = true;
   state.page = 1;
   updateSummary(result);
   filterAndRender();
 
-  const age = Date.now() - Number(savedAt || Date.now());
-  setRefreshState(false, age);
+  setRefreshState(false);
   return true;
 }
 
@@ -357,7 +359,20 @@ function writePiutangCache(result, savedAt = Date.now()) {
   }
 }
 
-function setRefreshState(active, ageMs = null) {
+function formatPiutangUpdatedAt(savedAt) {
+  const value = Number(savedAt);
+  if (!Number.isFinite(value) || value <= 0) return "Data belum dimuat";
+  const formatted = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date(value));
+  return "Terakhir diperbarui: " + formatted;
+}
+
+function setPiutangUpdatedAt(message = "") {
+  const status = document.querySelector("#piutang-updated-at");
+  if (!status) return;
+  status.textContent = message || formatPiutangUpdatedAt(state.dataSavedAt);
+}
+
+function setRefreshState(active) {
   const button = document.querySelector("#piutang-refresh");
   if (!button) return;
 
@@ -366,12 +381,14 @@ function setRefreshState(active, ageMs = null) {
     button.classList.add("ui-busy");
     button.dataset.originalText = button.dataset.originalText || button.textContent;
     button.textContent = "Memperbarui...";
+    setPiutangUpdatedAt(state.dataSavedAt ? "Memperbarui... · " + formatPiutangUpdatedAt(state.dataSavedAt) : "Memuat data Piutang...");
     return;
   }
 
   button.disabled = false;
   button.classList.remove("ui-busy");
   button.textContent = button.dataset.originalText || "↻ Refresh";
+  setPiutangUpdatedAt();
 }
 
 function extractPiutangRows(result) {
