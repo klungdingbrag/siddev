@@ -36,3 +36,5 @@ Audit ini hanya menghasilkan temuan dan rekomendasi. Tidak ada perubahan CSS, Ja
 ## Follow-up: Tabungan cards
 
 Implemented the first audit item in `assets/css/tabungan-pelanggan.css`: savings cards now have a visible surface and border, and the name/code header has explicit spacing and wrapping for long names. Bumped the stylesheet version in `index.html` so the browser fetches the updated CSS. No data, API, or business logic changed. CSS source was reviewed; visual confirmation remains pending until the frontend is published and checked on tablet.
+
+Follow-up refinement: changed the savings card header from space-between to a fixed 12 px gap, so the code stays next to the name on wide cards instead of being pushed to the far edge. The name remains shrinkable and wraps on narrow cards. Stylesheet URL is now `20261203-savings-tablet-card-v2`.
