@@ -199,7 +199,7 @@ async function loadPiutang(force = false) {
 
 async function refreshPiutangFromBackend(isManualRefresh) {
   const mountId = piutangMountId;
-  if (isManualRefresh) state.loading = true;
+  state.loading = true;
 
   try {
     if (isManualRefresh) setRefreshState(true);
@@ -238,10 +238,8 @@ async function refreshPiutangFromBackend(isManualRefresh) {
       showToast("Refresh piutang gagal: " + (error.message || "Unknown error"), true);
     }
   } finally {
-    if (isManualRefresh && isPiutangMounted(mountId)) {
-      state.loading = false;
-      setRefreshState(false);
-    }
+    state.loading = false;
+    if (isManualRefresh && isPiutangMounted(mountId)) setRefreshState(false);
   }
 }
 
