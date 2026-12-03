@@ -1885,3 +1885,30 @@ button, input, select {
   .supplier-detail-table th:nth-child(5),
   .supplier-detail-table td:nth-child(5) { min-width: 124px; }
 }
+
+
+.piutang-heading-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.piutang-updated-at {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: right;
+}
+
+@media (max-width: 800px) {
+  .piutang-heading-actions {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .piutang-updated-at {
+    text-align: left;
+  }
+}
