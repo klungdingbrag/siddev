@@ -385,7 +385,7 @@ function setDashboardLoading(isLoading, { background = false } = {}) {
     refresh.disabled = isLoading;
     refresh.setAttribute("aria-busy", isLoading ? "true" : "false");
     refresh.innerHTML = isLoading
-      ? `<span class="dashboard-refresh-content">${background ? "Memperbarui…" : '<span class="dashboard-refresh-spinner" aria-hidden="true"></span><span>Memuat…</span>'}</span>`
+      ? `<span class="dashboard-refresh-content"><span class="dashboard-refresh-spinner" aria-hidden="true"></span><span>${background ? "Memperbarui…" : "Memuat…"}</span></span>`
       : '<span class="dashboard-refresh-content">Refresh</span>';
   }
 
