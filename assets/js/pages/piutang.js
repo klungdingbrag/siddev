@@ -176,6 +176,7 @@ async function loadPiutang(force = false) {
   // di background agar perpindahan menu tetap terasa ringan.
   if (!force && cached) {
     applyPiutangData(cached.result, cached.savedAt);
+    setRefreshState(true);
     refreshPiutangFromBackend(false);
     return;
   }
@@ -239,8 +240,14 @@ async function refreshPiutangFromBackend(isManualRefresh) {
     }
   } finally {
     state.loading = false;
-    if (isManualRefresh && isPiutangMounted(mountId)) setRefreshState(false);
+    if (isPiutangMounted(mountId)) setRefreshState(false);
   }
+}
+
+function setPiutangProgress(message, mountId) {
+  if (!isPiutangMounted(mountId)) return;
+  // Data cache tetap tampil selama pembaruan latar belakang.
+  if (!state.loaded) setState("loading", message);
 }
 
 const PIUTANG_PAGE_SIZE = 1000;
@@ -254,7 +261,7 @@ async function loadPiutangReportByPages(mountId) {
   while (pages < 100) {
     if (!isPiutangMounted(mountId)) return null;
     pages += 1;
-    setState("loading", "Mengambil batch Piutang " + pages + " (maksimal 1.000 nota)...");
+    setPiutangProgress("Mengambil batch Piutang " + pages + " (maksimal 1.000 nota)...", mountId);
     const page = await api.piutangPage(cursor, PIUTANG_PAGE_SIZE);
     if (!isPiutangMounted(mountId)) return null;
     if (!page || !Array.isArray(page.data)) throw new Error("Struktur respons batch Piutang tidak dikenali.");
@@ -265,7 +272,7 @@ async function loadPiutangReportByPages(mountId) {
     totals.total_piutang += money(page.total_piutang);
     totals.total_unclassified += money(page.total_unclassified);
     page.data.forEach(row => mergePiutangCustomer(merged, row));
-    setState("loading", "Batch " + pages + " selesai. " + number.format(processed) + " nota sudah dibaca" + (page.has_more ? "; mengambil batch berikutnya..." : "..."));
+    setPiutangProgress("Batch " + pages + " selesai. " + number.format(processed) + " nota sudah dibaca" + (page.has_more ? "; mengambil batch berikutnya..." : "..."), mountId);
     if (!page.has_more) {
       const data = Array.from(merged.values()).sort((a, b) => String(a.nm_pelanggan || a.kd_pelanggan || "").localeCompare(String(b.nm_pelanggan || b.kd_pelanggan || ""), "id"));
       return { status: "success", mode: "transaction-first-paginated-v1", data: data, total_transactions: totals.total_transactions, total_processed_transactions: totals.total_processed_transactions, total_piutang: totals.total_piutang, total_unclassified: totals.total_unclassified, total_pelanggan: merged.size };
