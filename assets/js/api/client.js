@@ -55,7 +55,7 @@ const API_TIMEOUTS = Object.freeze({
   health: 12000,
   serverHealth: 12000,
   piutang: 45000,
-  piutangPage: 75000,
+  piutangPage: 35000,
   customerPiutangDetail: 30000,
   tabungan: 30000,
   dashboardSalesDaily: 30000,
@@ -101,7 +101,7 @@ async function requestApi(action, { params = {}, method = "GET", body = null } =
 
       if (!response.ok) {
         const finalUrl = response.url || url;
-        const retryable = [404, 502, 503, 504].includes(response.status);
+        const retryable = action !== "piutangPage" && [404, 502, 503, 504].includes(response.status);
 
         lastError = new Error(
           `HTTP ${response.status} saat memanggil API ${action}. URL akhir: ${finalUrl}` +
@@ -151,6 +151,7 @@ async function requestApi(action, { params = {}, method = "GET", body = null } =
 
       if (
         attempt === 0 &&
+        action !== "piutangPage" &&
         error?.name !== "AbortError" &&
         /Failed to fetch|NetworkError|Load failed|fetch failed/i.test(message)
       ) {
