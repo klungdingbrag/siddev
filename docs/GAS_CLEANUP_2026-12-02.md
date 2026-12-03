@@ -95,3 +95,20 @@ Added the standalone manual function `diagnosePiutangBatchLatencyV1()` to `code/
 This function is not connected to `doGet`, does not alter the production `piutang` action, and writes no data. Run it once from the Apps Script editor while no other Piutang diagnostic is running. Its result will determine which page size to use when designing the staged read path. This is a diagnostic source addition only; it must be copied to the GAS project before the user can run it.
 
 Commit: `7fca977851cfaad85f0ae84af7f05862c0841e97`.
+
+
+## Piutang staged loading implementation — 2026-12-03
+
+Based on the one-shot diagnostic, the Piutang page now uses the existing `piutangPage` read-only GAS action in sequential keyset pages of 1,000 sale rows. The UI shows which batch is running and how many transaction rows have been read. Customer aging summaries are merged in memory, and the page updates its table and session cache only after the final page succeeds. If a request fails, a previously loaded table/cache remains available; an incomplete run is never written to cache.
+
+The page endpoint has a 35-second browser deadline and does not use the generic automatic retry for HTTP/network failures. This bounds one attempt and prevents an implicit second long-running SID Retail query. The existing `piutang` report action remains in GAS for compatibility, but the Piutang screen now uses `piutangPage`. No write query or SID Retail mutation was added.
+
+### Sync and deployment
+
+1. In Apps Script, update `Code.gs` from this branch so the dispatcher and `getPiutangPelangganPageV1_` helpers are present. Save and deploy a new Web App version.
+2. Publish the current frontend files from this branch, including `assets/js/pages/piutang.js`, `assets/js/api/endpoints.js`, and `assets/js/api/client.js`.
+3. Open Piutang and refresh. Confirm the log/network shows sequential `piutangPage` requests with cursors and a completed customer list. If a page exceeds 35 seconds or returns an error, the old cached list remains; use the GAS execution log to identify the slow cursor/query before retrying.
+
+### Validation boundary
+
+Static source checks confirmed the new UI calls `piutangPage` instead of `piutang`, request timeout/retry behavior is scoped to this action, and the old GAS action is still present. The live deployment has not been updated by this GitHub commit, and no live browser verification has yet been performed. Diagnostic timing previously observed 500 rows in 1.798 s and 1,000 rows in 2.338 s; production latency can still vary.
