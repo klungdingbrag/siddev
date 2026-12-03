@@ -189,7 +189,7 @@ async function loadPiutang(force = false) {
   }
 
   state.loading = true;
-  setState("loading", "Mengambil data piutang dari Development backend...");
+  setState("loading", "Mengambil data piutang dari SID Retail...");
   try {
     await refreshPiutangFromBackend(false);
   } finally {
@@ -204,8 +204,8 @@ async function refreshPiutangFromBackend(isManualRefresh) {
   try {
     if (isManualRefresh) setRefreshState(true);
 
-    const result = await api.piutang();
-    if (!isPiutangMounted(mountId)) return;
+    const result = await loadPiutangReportByPages(mountId);
+    if (!result || !isPiutangMounted(mountId)) return;
     const rows = extractPiutangRows(result);
 
     if (!rows) {
@@ -234,6 +234,7 @@ async function refreshPiutangFromBackend(isManualRefresh) {
       renderTable();
       setState("error", error.message || "Gagal mengambil data piutang.");
     } else {
+      document.querySelector("#piutang-state")?.classList.add("hidden");
       showToast("Refresh piutang gagal: " + (error.message || "Unknown error"), true);
     }
   } finally {
@@ -242,6 +243,58 @@ async function refreshPiutangFromBackend(isManualRefresh) {
       setRefreshState(false);
     }
   }
+}
+
+const PIUTANG_PAGE_SIZE = 1000;
+
+async function loadPiutangReportByPages(mountId) {
+  const merged = new Map();
+  const totals = { total_transactions: 0, total_processed_transactions: 0, total_piutang: 0, total_unclassified: 0 };
+  let cursor = "";
+  let pages = 0;
+  let processed = 0;
+  while (pages < 100) {
+    if (!isPiutangMounted(mountId)) return null;
+    pages += 1;
+    setState("loading", "Mengambil batch Piutang " + pages + " (maksimal 1.000 nota)...");
+    const page = await api.piutangPage(cursor, PIUTANG_PAGE_SIZE);
+    if (!isPiutangMounted(mountId)) return null;
+    if (!page || !Array.isArray(page.data)) throw new Error("Struktur respons batch Piutang tidak dikenali.");
+    const pageRows = Number(page.total_transactions || page.page_rows || 0);
+    processed += pageRows;
+    totals.total_transactions += pageRows;
+    totals.total_processed_transactions += Number(page.total_processed_transactions || 0);
+    totals.total_piutang += money(page.total_piutang);
+    totals.total_unclassified += money(page.total_unclassified);
+    page.data.forEach(row => mergePiutangCustomer(merged, row));
+    setState("loading", "Batch " + pages + " selesai. " + number.format(processed) + " nota sudah dibaca" + (page.has_more ? "; mengambil batch berikutnya..." : "..."));
+    if (!page.has_more) {
+      const data = Array.from(merged.values()).sort((a, b) => String(a.nm_pelanggan || a.kd_pelanggan || "").localeCompare(String(b.nm_pelanggan || b.kd_pelanggan || ""), "id"));
+      return { status: "success", mode: "transaction-first-paginated-v1", data: data, total_transactions: totals.total_transactions, total_processed_transactions: totals.total_processed_transactions, total_piutang: totals.total_piutang, total_unclassified: totals.total_unclassified, total_pelanggan: merged.size };
+    }
+    const nextCursor = String(page.next_cursor || "").trim();
+    if (!nextCursor || nextCursor === cursor) throw new Error("Cursor Piutang tidak bergerak; proses dihentikan untuk mencegah pengulangan.");
+    cursor = nextCursor;
+  }
+  throw new Error("Piutang melewati batas 100 batch. Data sebelumnya tetap dipertahankan.");
+}
+
+function mergePiutangCustomer(map, row) {
+  const code = String((row && row.kd_pelanggan) || "").trim();
+  if (!code) return;
+  const keys = ["belum_jatuh_tempo", "aging_1_30", "aging_31_60", "aging_61_90", "aging_91_120", "aging_121_plus", "total_piutang", "outstanding_notes", "unclassified"];
+  let current = map.get(code);
+  if (!current) {
+    current = { kd_pelanggan: code, nm_pelanggan: String(row.nm_pelanggan || code), telp: row.telp || "", alamat: row.alamat || "", oldest_aging_days: null };
+    keys.forEach(key => { current[key] = 0; });
+    map.set(code, current);
+  }
+  if ((!current.nm_pelanggan || current.nm_pelanggan === code) && row.nm_pelanggan) current.nm_pelanggan = String(row.nm_pelanggan);
+  if (!current.telp && row.telp) current.telp = row.telp;
+  if (!current.alamat && row.alamat) current.alamat = row.alamat;
+  keys.forEach(key => { current[key] += money(row[key]); });
+  const age = Number(row.oldest_aging_days);
+  if (Number.isFinite(age)) current.oldest_aging_days = current.oldest_aging_days === null ? age : Math.max(current.oldest_aging_days, age);
 }
 
 function applyPiutangData(result, savedAt) {
