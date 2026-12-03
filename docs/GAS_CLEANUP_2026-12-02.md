@@ -114,3 +114,7 @@ The page endpoint has a 35-second browser deadline and does not use the generic 
 Static source checks confirmed the new UI calls `piutangPage` instead of `piutang`, request timeout/retry behavior is scoped to this action, and the old GAS action is still present. The live deployment has not been updated by this GitHub commit, and no live browser verification has yet been performed. Diagnostic timing previously observed 500 rows in 1.798 s and 1,000 rows in 2.338 s; production latency can still vary.
 
 Static syntax validation completed on 2026-12-03 for `code/Code.gs`, `assets/js/pages/piutang.js`, `assets/js/api/endpoints.js`, `assets/js/api/client.js`, and `assets/js/app.js`; all parsed successfully. This does not replace the post-deployment runtime check.
+
+## Piutang cache return behavior — 2026-12-03
+
+Piutang and Hutang Supplier both use a 2-minute fresh-cache window. On a return with a fresh cache, Piutang renders it immediately and skips the API request. Once it is older than 2 minutes, Piutang renders the last successful data first and refreshes in the background. Updated the stale-cache indicator so the table remains visible and the Refresh button shows that update is in progress; first load without cache still shows batch progress. Cache duration remains unchanged to preserve financial-data freshness.
