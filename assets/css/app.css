@@ -1908,6 +1908,13 @@ button, input, select {
     align-items: stretch;
   }
 
+  .piutang-heading-actions #piutang-refresh {
+    align-self: center;
+    width: auto;
+    min-width: 140px;
+    justify-content: center;
+  }
+
   .piutang-updated-at {
     text-align: left;
   }
