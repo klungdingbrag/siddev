@@ -203,3 +203,32 @@ Pemeriksaan ulang dilakukan setelah cache key baru diterapkan. Browser live memu
 - Tombol cetak membuka tab `about:blank` pada browser QA dan tidak menghasilkan halaman pratinjau yang dapat diperiksa. Tidak ada perubahan pada `invoice.css`; hasil cetak tetap memerlukan verifikasi manual di browser/printer pengguna.
 
 Catatan browser sebelumnya yang menyebut cache CSS lama dan API Dashboard offline menggambarkan sesi awal saja. Hasil follow-up di atas menggantikannya untuk kondisi terbaru. Validasi visual desktop/tablet berhasil; validasi modal dan hasil cetak masih tertunda karena batas layanan/browser pada sesi ini.
+
+
+## Audit token warna dan cleanup — 2026-12-04
+
+**Branch:** `ui/ux-polish-v3`  
+**Ruang lingkup:** pemetaan token tema global dan penghapusan deklarasi identik yang tidak mengubah cascade. CSS khusus Invoice, Kalkulator, Tabungan, Nippon Paint, Bonus Tukang, serta aturan PDF/cetak dan breakpoint halaman tetap terpisah.
+
+### Peta token saat ini
+
+| Kelompok | Sumber | Token/peran |
+| --- | --- | --- |
+| Permukaan dan teks dasar | `app.css` | `--bg`, `--surface`, `--surface-soft`, `--border`, `--text`, `--muted` |
+| Aksen dasar | `app.css` | `--accent`, `--accent-soft`, `--success` |
+| Warna dasar shell | `app.css` | `--sidebar`, `--sidebar-muted`; nilai gelap masih dipakai sebagai aturan dasar/fallback |
+| Aksen dan status komponen | `ui-polish.css` | `--ui-primary`, `--ui-success`, `--ui-danger`, `--ui-warning`, warna fokus dan varian lembut |
+| Bentuk dan elevasi | kedua stylesheet | radius serta bayangan dasar/komponen |
+
+Sidebar yang tampil terang berasal dari override `.sidebar` di `ui-polish.css`. Token dasar sidebar belum dihapus karena pemindahan atau penyatuan token perlu audit cascade tersendiri. File `index.html` memuat `app.css` lebih dahulu, kemudian `ui-polish.css`, lalu CSS khusus halaman.
+
+Nilai yang sama saat ini muncul pada token berbeda: `#ffffff` untuk `--surface`/`--ui-surface-raised`, `#15803d` untuk `--success`/`--ui-success-dark`, dan `16px` untuk `--radius`/`--ui-radius-lg`. Token-token tersebut dipertahankan karena mewakili peran berbeda; menyatukannya bukan duplikasi deklarasi yang terbukti aman.
+
+### Duplikasi yang diperiksa
+
+- Dihapus dari aturan responsif `.mobile-menu-toggle` di `ui-polish.css`: `border-radius: 11px`, karena deklarasi identik sudah ada pada selector dan breakpoint yang sama di `app.css`.
+- Dihapus dari `.mobile-menu-toggle span` di `ui-polish.css`: `background: currentColor`, juga identik pada selector dan breakpoint yang sama di `app.css`.
+- `.modal-panel { border-radius: 18px; }` terlihat identik, tetapi dipertahankan. Posisi aturan tersebut memengaruhi hasil pada rentang tablet ketika bertemu radius responsif dari `app.css`; menghapusnya dapat mengubah sudut panel.
+- Tidak ada nilai token warna yang disatukan atau palet yang diganti. Perubahan deklarasi di atas mempertahankan nilai hasil cascade.
+
+Cache key `ui-polish.css` diperbarui di `index.html` agar browser meminta stylesheet yang sudah dirapikan.
