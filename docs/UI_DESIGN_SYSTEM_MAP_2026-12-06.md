@@ -127,7 +127,10 @@ Ini adalah panduan konsistensi untuk perubahan berikutnya, bukan instruksi mengg
 | 2. Klasifikasi duplikasi aman | Tandai duplikat identik per selector, deklarasi, urutan, dan media query; jangan hapus override yang berdampak | **SELESAI — source-level** |
 | 3. Pembersihan duplikat source | Hapus pengulangan identik yang selector-nya tunggal; pertahankan deklarasi terakhir | **SELESAI — 42 deklarasi; 13 kandidat grouped-selector ditahan** |
 | 4. Pertahankan batas stylesheet | Invoice, Kalkulator, PDF, serta breakpoint khusus tetap terpisah tanpa alasan teknis untuk menggabungkan | **DIJAGA — tidak digabung** |
-| 5. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak | **SELESAI — user meninjau dan melaporkan normal (2026-12-06)** |\n| 6. Konsolidasi token/alias | Alias exact-equivalent diarahkan ke token dasar; nilai berbeda dipertahankan | **SELESAI — 3 alias setara** |\n| 7. Verifikasi pasca-alias | Pastikan halaman root tetap normal setelah build terbaru | **MENUNGGU build/refresh branch** |\n
+| 5. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak | **SELESAI — pengguna melaporkan normal (2026-12-06)** |
+| 6. Konsolidasi token/alias | Alias exact-equivalent diarahkan ke token dasar; nilai berbeda dipertahankan | **SELESAI — 3 alias setara** |
+| 7. Verifikasi pasca-alias | Pastikan root menampilkan build yang memuat perubahan | **MENUNGGU build/refresh branch** |
+
 ### Kriteria penyelesaian tahap 2
 
 Sebuah aturan hanya boleh disebut duplikat aman jika selector, deklarasi, konteks media, urutan cascade, dan pengaruh computed style sudah dibandingkan. Catat duplikat yang dihapus, file/selector, serta bukti bahwa nilai akhir cascade tetap sama. Perubahan visual dan pembersihan source harus menjadi kelompok terpisah bila memungkinkan.
@@ -185,6 +188,16 @@ Perubahan source di atas tidak dimaksudkan mengubah hasil cascade; setiap deklar
 
 ## Kelanjutan rencana
 
-Pembersihan duplikat source selesai untuk kandidat yang aman. Langkah berikutnya adalah pemeriksaan visual branch pada desktop, tablet, mobile, modal, serta cetak. Tinjauan langsung yang sudah tersedia hanya halaman Tabungan Pelanggan pada viewport sempit; situs yang terbuka adalah production branch `main`, bukan preview branch pengembangan.
+Pengguna mengonfirmasi pada 2026-12-06 bahwa branch `ui/ux-polish-v3` kini menjadi root dan hasil tinjauan sementara berjalan normal. Snapshot visual yang saya amati sendiri tetap terbatas pada halaman Tabungan Pelanggan pada viewport sempit.
 
-Setelah pemeriksaan visual, barulah alias token dipertimbangkan. Nilai aksen yang berbeda seperti `#1f6feb` dan `#2563eb` tidak disamakan sebelum dampak setiap penggunaannya diketahui.
+Audit nilai token menemukan tiga pasangan dengan nilai literal sama persis. Ketiganya sekarang menggunakan alias ke token dasar:
+
+| Alias UI | Token dasar | Nilai computed sebelum/sesudah |
+| --- | --- | --- |
+| `--ui-surface-raised` | `--surface` | `#ffffff` |
+| `--ui-success-dark` | `--success` | `#15803d` |
+| `--ui-radius-lg` | `--radius` | `16px` |
+
+Tidak ada penyamaan untuk token yang nilainya berbeda. Contoh: `--accent: #1f6feb` tetap berbeda dari `--ui-primary: #2563eb`; nilai border, teks muted, shadow, dan permukaan lembut juga dipertahankan. Tiga alias di atas menunjuk ke nilai computed yang sama.
+
+Langkah berikutnya adalah memastikan root sudah menampilkan build yang memuat tiga alias tersebut. Pembersihan 13 kandidat selector-list tetap ditahan dan dapat diaudit terpisah bila nanti ada manfaat yang jelas.
