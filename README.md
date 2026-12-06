@@ -3,9 +3,10 @@
 > **Project:** TB Nusantara SID Retail  
 > **Repository:** `klungdingbrag/siddev`  
 > **Current milestone:** Frontend V1 + Development Backend Integration  
-> **Stable baseline:** `stable/2026-10-05`  
-> **Current active branch:** `main`  
-> **Status:** Stable foundation / `main` is the active branch for `admin.tbnusantara.com`
+> **Stable branch:** `main`  
+> **Active development branch:** `ui/ux-polish-v3`  
+> **Status:** `main` holds the accepted stable version; ongoing reviewed work is developed and documented on `ui/ux-polish-v3`.  
+> **Branch and change log:** [docs/BRANCH_AND_CHANGELOG.md](docs/BRANCH_AND_CHANGELOG.md)
 
 ---
 
