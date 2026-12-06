@@ -390,8 +390,7 @@ button, input, select {
 .detail-total-card small { font-size: 11px; }
 .detail-heading { font-weight: 700; margin: 20px 0 10px; }
 .detail-table { min-width: 650px; }
-.detail-table th, .detail-table td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 12px; white-space: nowrap; }
-.detail-table th { }
+.detail-table th, .detail-table td { padding: 10px; }
 .detail-loading, .detail-error, .empty-cell { padding: 30px 10px; text-align: center; color: var(--muted); }
 .detail-error { display: grid; gap: 6px; color: #b42318; }
 
