@@ -125,11 +125,11 @@ Ini adalah panduan konsistensi untuk perubahan berikutnya, bukan instruksi mengg
 | --- | --- | --- |
 | 1. Peta token dan komponen | Inventaris warna, tipografi, pola komponen, pemilik CSS, istilah, dan batas pemeriksaan | **SELESAI** |
 | 2. Klasifikasi duplikasi aman | Tandai duplikat identik per selector, deklarasi, urutan, dan media query; jangan hapus override yang berdampak | **SELESAI — source-level** |
-| 3. Pembersihan duplikat source | Hapus pengulangan identik yang selector-nya tunggal; pertahankan deklarasi terakhir | **SELESAI — 42 deklarasi; 13 kandidat grouped-selector ditahan** |
+| 3. Pembersihan duplikat source | Hapus pengulangan identik yang selector-nya tunggal; pertahankan deklarasi terakhir | **SELESAI — 46 deklarasi identik dibersihkan** |
 | 4. Pertahankan batas stylesheet | Invoice, Kalkulator, PDF, serta breakpoint khusus tetap terpisah tanpa alasan teknis untuk menggabungkan | **DIJAGA — tidak digabung** |
 | 5. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak | **SELESAI — pengguna melaporkan normal (2026-12-06)** |
 | 6. Konsolidasi token/alias | Alias exact-equivalent diarahkan ke token dasar; nilai berbeda dipertahankan | **SELESAI — 3 alias setara** |
-| 7. Verifikasi pasca-alias | Pastikan root menampilkan build yang memuat perubahan | **MENUNGGU build dan refresh browser** |
+| 7. Audit selector gabungan | Tinjau deklarasi berulang yang berada dalam selector-list | **SELESAI — aturan tabel dibersihkan; fokus dipertahankan** |\n| 8. Verifikasi pasca-cleanup | Pastikan root memuat cache key terbaru dan tetap normal | **MENUNGGU build/refresh** |
 
 ### Kriteria penyelesaian tahap 2
 
@@ -174,14 +174,14 @@ Pembersihan dibatasi pada aturan yang memiliki selector tunggal dan deklarasi id
 
 | File | Deklarasi pengulangan yang dihapus |
 | --- | ---: |
-| `app.css` | 13 |
+| `app.css` | 17 |
 | `ui-polish.css` | 4 |
 | `invoice.css` | 6 |
 | `tabungan-pelanggan.css` | 1 |
 | `bonus-tukang.css` | 18 |
-| **Total** | **42** |
+| **Total** | **46** |
 
-Pemeriksaan awal menemukan 55 kelompok kandidat. Sebanyak 13 kelompok yang muncul pada selector-list (satu deklarasi berlaku untuk beberapa selector sekaligus) sengaja tidak dihapus pada tahap ini. Kelompok tersebut perlu dibandingkan satu per satu agar pembersihan untuk satu selector tidak menghilangkan deklarasi yang masih dibutuhkan selector lain.
+Pemeriksaan awal menemukan pengulangan yang sama pada beberapa selector-list. Audit lanjutan menemukan deklarasi tabel detail yang identik pada blok selector-list yang sama; empat deklarasi berulang dan satu blok kosong dibersihkan dengan mempertahankan padding awal serta seluruh aturan akhir. Dua selector fokus yang berulang (`input:focus-visible` dan `select:focus-visible`) masih berbagi deklarasi di dua kelompok aksesibilitas yang berbeda, sehingga dipertahankan.
 
 Perubahan source di atas tidak dimaksudkan mengubah hasil cascade; setiap deklarasi identik menyisakan salinan terakhir pada selector tunggal dan konteks media yang sama. Tidak ada penggabungan token, perubahan warna, breakpoint, font, layout, fungsi, atau markup. Tinjauan visual pada seluruh halaman tetap menjadi langkah verifikasi tersendiri; user mengonfirmasi `ui/ux-polish-v3` kini menjadi branch root dan halaman berjalan normal.
 
@@ -200,4 +200,4 @@ Audit nilai token menemukan tiga pasangan dengan nilai literal sama persis. Keti
 
 Tidak ada penyamaan untuk token yang nilainya berbeda. Contoh: `--accent: #1f6feb` tetap berbeda dari `--ui-primary: #2563eb`; nilai border, teks muted, shadow, dan permukaan lembut juga dipertahankan. Tiga alias di atas menunjuk ke nilai computed yang sama.
 
-Cache key stylesheet diperbarui pada `index.html` menjadi `20261206-token-alias-v1` agar browser mengambil CSS terkini. Langkah berikutnya adalah memastikan root sudah memuat build baru tersebut. Pembersihan 13 kandidat selector-list tetap ditahan dan dapat diaudit terpisah bila nanti ada manfaat yang jelas.
+Cache key stylesheet diperbarui pada `index.html` menjadi `20261206-token-alias-v1` agar browser mengambil CSS terkini. Cache key untuk seluruh stylesheet yang berubah telah diperbarui di `index.html`. Langkah berikutnya adalah memastikan root telah memuat build terbaru dan tetap normal. Dua aturan focus-visible tetap dipertahankan demi aksesibilitas.
