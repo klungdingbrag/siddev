@@ -380,18 +380,18 @@ button, input, select {
 .modal-close { border: 0; background: transparent; font-size: 28px; cursor: pointer; color: var(--muted); }
 .modal-body { padding: 20px 22px; }
 .modal-open { overflow: hidden; }
-.detail-customer { display: grid; grid-template-columns: 1.3fr 1.5fr 1fr; gap: 12px; }
-.detail-customer div { border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-.detail-customer span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 5px; }
-.detail-customer strong { font-size: 13px; word-break: break-word; }
+.detail-customer { grid-template-columns: 1.3fr 1.5fr 1fr; }
+.detail-customer div { border-radius: 10px; padding: 12px; }
+.detail-customer span { margin-bottom: 5px; }
+.detail-customer strong { font-size: 13px; }
 .detail-total-card { margin: 16px 0; background: var(--accent-soft); border-radius: 12px; padding: 16px; }
 .detail-total-card span, .detail-total-card small { display: block; color: var(--muted); }
 .detail-total-card strong { display: block; font-size: 24px; margin: 5px 0; }
 .detail-total-card small { font-size: 11px; }
 .detail-heading { font-weight: 700; margin: 20px 0 10px; }
-.detail-table { width: 100%; border-collapse: collapse; min-width: 650px; }
+.detail-table { min-width: 650px; }
 .detail-table th, .detail-table td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 12px; white-space: nowrap; }
-.detail-table th { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+.detail-table th { }
 .detail-loading, .detail-error, .empty-cell { padding: 30px 10px; text-align: center; color: var(--muted); }
 .detail-error { display: grid; gap: 6px; color: #b42318; }
 
@@ -1122,7 +1122,6 @@ button, input, select {
 }
 
 .dashboard-profit-bar:hover {
-  opacity: 1;
   filter: brightness(.96) saturate(1.08);
 }
 
