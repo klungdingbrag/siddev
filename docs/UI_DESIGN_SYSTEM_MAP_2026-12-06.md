@@ -125,8 +125,8 @@ Ini adalah panduan konsistensi untuk perubahan berikutnya, bukan instruksi mengg
 | --- | --- | --- |
 | 1. Peta token dan komponen | Inventaris warna, tipografi, pola komponen, pemilik CSS, istilah, dan batas pemeriksaan | **SELESAI** |
 | 2. Klasifikasi duplikasi aman | Tandai duplikat identik per selector, deklarasi, urutan, dan media query; jangan hapus override yang berdampak | **SELESAI — source-level** |
-| 3. Konsolidasi kompatibel | Bersihkan deklarasi yang terklasifikasi aman; satukan alias/token hanya jika computed style tidak berubah | **BERIKUTNYA** |
-| 4. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak setelah setiap kelompok perubahan | **MENUNGGU setelah tahap 3** |
+| 3. Pembersihan duplikat source | Hapus pengulangan identik yang selector-nya tunggal; pertahankan deklarasi terakhir | **SELESAI — 42 deklarasi; 13 kandidat grouped-selector ditahan** |
+| 4. Konsolidasi token/alias | Satukan alias hanya jika computed style dan kontras tetap sama | **BERIKUTNYA** |\n| 5. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak setelah perubahan style | **MENUNGGU preview branch** |
 
 ### Kriteria penyelesaian tahap 2
 
@@ -163,3 +163,21 @@ Pemeriksaan source terbaru mengambil tujuh stylesheet yang dimuat dari `index.ht
 Klasifikasi ini menandai kandidat duplikasi pada source yang selector, properti, nilai, dan konteks media-nya sama di dalam file yang sama. Pengulangan dengan nilai berbeda, breakpoint berbeda, atau stylesheet berbeda tidak dihitung sebagai duplikat aman dan tetap dipertahankan sebagai kemungkinan override. Contoh kelompok yang terdeteksi antara lain aturan detail pelanggan/tabel di `app.css`, kontrol tombol/fokus di `ui-polish.css`, beberapa aturan ringkasan dan tanda tangan di `invoice.css`, serta aturan tabel/periode di `bonus-tukang.css`.
 
 Tahap 2 selesai sebagai **klasifikasi source-level**, bukan sebagai bukti visual. Tidak ada CSS yang diubah pada tahap ini. Tahap berikutnya adalah menghapus pengulangan identik secara terukur sambil mempertahankan satu deklarasi yang berlaku, lalu memeriksa hasil pada desktop, tablet, mobile, modal, dan cetak. Aturan Invoice/PDF dan layout halaman tetap dipisah.
+
+
+## Catatan hasil pembersihan source — 2026-12-06
+
+Pembersihan dibatasi pada aturan yang memiliki selector tunggal dan deklarasi identik berulang dalam stylesheet/konteks media yang sama. Di setiap kelompok, deklarasi terakhir dipertahankan; aturan berbeda nilainya dan aturan lintas stylesheet tidak disentuh.
+
+| File | Deklarasi pengulangan yang dihapus |
+| --- | ---: |
+| `app.css` | 13 |
+| `ui-polish.css` | 4 |
+| `invoice.css` | 6 |
+| `tabungan-pelanggan.css` | 1 |
+| `bonus-tukang.css` | 18 |
+| **Total** | **42** |
+
+Pemeriksaan awal menemukan 55 kelompok kandidat. Sebanyak 13 kelompok yang muncul pada selector-list (satu deklarasi berlaku untuk beberapa selector sekaligus) sengaja tidak dihapus pada tahap ini. Kelompok tersebut perlu dibandingkan satu per satu agar pembersihan untuk satu selector tidak menghilangkan deklarasi yang masih dibutuhkan selector lain.
+
+Perubahan source di atas tidak dimaksudkan mengubah hasil cascade; setiap deklarasi identik menyisakan salinan terakhir pada selector tunggal dan konteks media yang sama. Tidak ada penggabungan token, perubahan warna, breakpoint, font, layout, fungsi, atau markup. Tinjauan visual pada seluruh halaman tetap menjadi langkah verifikasi tersendiri; situs live memakai `main`, sementara perubahan ini ada pada branch pengembangan.
