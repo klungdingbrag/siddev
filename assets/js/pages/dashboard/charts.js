@@ -23,10 +23,24 @@ export function renderLineChart(container, rows, helpers) {
     return { ...row, x, y };
   });
 
-  const path = points.map((point, index) => `${index ? "L" : "M"} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" ");
+  const path = points.length < 2
+    ? `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)}`
+    : `M ${points[0].x.toFixed(2)} ${points[0].y.toFixed(2)} ` + points.slice(0, -1).map((point, index) => {
+      const next = points[index + 1];
+      const previous = points[Math.max(0, index - 1)];
+      const following = points[Math.min(points.length - 1, index + 2)];
+      const dx = next.x - point.x;
+      const minY = Math.min(point.y, next.y);
+      const maxY = Math.max(point.y, next.y);
+      const startTangent = (next.y - previous.y) / 2;
+      const endTangent = (following.y - point.y) / 2;
+      const control1Y = Math.max(minY, Math.min(maxY, point.y + startTangent / 3));
+      const control2Y = Math.max(minY, Math.min(maxY, next.y - endTangent / 3));
+      return `C ${(point.x + dx / 3).toFixed(2)} ${control1Y.toFixed(2)}, ${(next.x - dx / 3).toFixed(2)} ${control2Y.toFixed(2)}, ${next.x.toFixed(2)} ${next.y.toFixed(2)}`;
+    }).join(" ");
   const area = `${path} L ${points[points.length - 1].x.toFixed(2)} ${pad.top + plotH} L ${points[0].x.toFixed(2)} ${pad.top + plotH} Z`;
 
-  const yTicks = [0, .25, .5, .75, 1].map((ratio) => ({
+  const yTicks = [0, .5, 1].map((ratio) => ({
     y: pad.top + plotH - ratio * plotH,
     value: max * ratio
   }));
