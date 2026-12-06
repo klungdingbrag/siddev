@@ -935,7 +935,6 @@ button, input, select {
   grid-template-columns: minmax(0, 2.2fr) minmax(300px, 1fr);
   grid-template-areas:
     "sales calendar"
-    "sales-30 calendar"
     "monthly daily"
     "definition definition";
   gap: 16px;
@@ -948,10 +947,6 @@ button, input, select {
 
 .dashboard-chart-grid > .dashboard-calendar-panel {
   grid-area: calendar;
-}
-
-.dashboard-chart-grid > .dashboard-sales-30day-panel {
-  grid-area: sales-30;
 }
 
 .dashboard-chart-grid > .dashboard-chart-panel:not(.dashboard-chart-wide):not(.dashboard-chart-daily-profit) {
@@ -1226,7 +1221,6 @@ button, input, select {
     grid-template-columns: 1fr;
     grid-template-areas:
       "sales"
-      "sales-30"
       "calendar"
       "monthly"
       "daily"
