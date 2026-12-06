@@ -19,7 +19,7 @@
 .savings-table td:nth-child(3) { line-height: 1.45; color: var(--text-muted, #64748b); }
 .savings-amount { text-align: right !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .savings-detail-button { min-width: 78px; }
-.savings-data-card { gap: 12px; }
+.savings-data-card { }
 .savings-data-card dl { display: grid; gap: 12px; margin: 0; }
 .savings-data-card dl > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
 .savings-data-card dt { color: var(--text-muted, #64748b); font-size: .82rem; }
