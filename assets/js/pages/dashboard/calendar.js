@@ -1,7 +1,7 @@
 // Calendar renderer. Period state, normalized data, and shared formatting remain in dashboard.js.
 
 export function renderDashboardCalendar(rows, period, helpers) {
-  const { year, month } = period;
+  const { year, month, totalOmzet } = period;
   const { pad2, monthLabel, escapeHtml, formatRupiah } = helpers;
   const container = document.querySelector("#dashboard-calendar");
   if (!container) return;
@@ -55,6 +55,10 @@ export function renderDashboardCalendar(rows, period, helpers) {
       <div class="dashboard-calendar-legend">
         <span><i></i> Ada transaksi</span>
       </div>
+    </div>
+    <div class="dashboard-calendar-month-total" aria-label="Total penjualan bulan ${escapeHtml(monthLabel(month))} ${year}">
+      <span>Total Penjualan</span>
+      <strong>${escapeHtml(totalOmzet === null || totalOmzet === undefined ? "—" : formatRupiah(totalOmzet))}</strong>
     </div>
     <div class="dashboard-calendar-weekdays">
       ${["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((day) => `<span>${day}</span>`).join("")}
