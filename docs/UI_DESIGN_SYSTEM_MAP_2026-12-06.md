@@ -1,0 +1,145 @@
+# Peta Token dan Komponen UI — 2026-12-06
+
+**Branch:** `ui/ux-polish-v3`  
+**Status tahap:** **SELESAI — pemetaan source-level**  
+**Perubahan runtime/CSS:** tidak ada. Dokumen ini hanya mencatat kondisi source dan urutan kerja berikutnya.  
+**Batas visual:** snapshot browser yang tersedia pada audit ini adalah halaman Tabungan Pelanggan pada viewport sempit. Halaman lain, desktop/tablet, modal, dan cetak belum diperiksa visual secara menyeluruh pada sesi ini.
+
+## Ringkasan
+
+Aplikasi menggunakan vanilla CSS, bukan Tailwind. Font utama adalah Inter dengan fallback system UI. Tampilan memakai dasar netral terang, biru sebagai warna aksi utama, dan warna semantik untuk sukses, peringatan, serta error.
+
+Pola visualnya sudah cukup konsisten, tetapi implementasinya tersebar dalam dua lapisan global dan beberapa stylesheet khusus halaman. Variasi lama dan baru berjalan berdampingan. Ini bukan alasan untuk melakukan migrasi besar; peta ini menjadi acuan agar perapihan berikutnya sempit dan bisa ditinjau per tahap.
+
+## Urutan stylesheet
+
+Dari `index.html`:
+
+1. `assets/css/app.css` — fondasi tipografi, shell, navigasi, heading, tombol dasar, panel, kartu ringkasan, toolbar, tabel, modal, layout Dashboard, dan breakpoint umum.
+2. `assets/css/ui-polish.css` — token `--ui-*`, fokus dan hover, ikon aksi, spinner, penyempurnaan visual, tema sidebar terang, serta override responsif untuk komponen bersama.
+3. `assets/css/invoice.css` — editor dan pratinjau Invoice, detail dokumen, serta aturan print A4. Banyak penyesuaian historis ditambahkan bertahap.
+4. `assets/css/calculator.css` — kalkulator pajak dan kontrol input.
+5. `assets/css/tabungan-pelanggan.css` — daftar/kartu tabungan, riwayat, modal, dan status.
+6. `assets/css/nippon-price-list.css` — daftar harga Nippon Paint, kalkulator HPP warna, serta status cache.
+7. `assets/css/bonus-tukang.css` — periode, ringkasan, tabel/kartu tukang, detail proyek, dialog, dan status cache.
+
+Urutan muat adalah bagian dari cascade. Kesamaan selector tidak cukup untuk menyatakan duplikat; aturan yang datang belakangan dapat menjadi override yang disengaja.
+
+## Peta token
+
+### Fondasi `app.css`
+
+| Token | Nilai | Peran |
+| --- | --- | --- |
+| `--bg` | `#f4f6f8` | Latar aplikasi |
+| `--surface` | `#ffffff` | Permukaan kartu/panel |
+| `--surface-soft` | `#f8fafc` | Permukaan sekunder |
+| `--border` | `#e4e8ed` | Garis pemisah |
+| `--text` | `#17202a` | Teks utama |
+| `--muted` | `#6b7280` | Teks sekunder |
+| `--accent` | `#1f6feb` | Aksen/aksi utama dasar |
+| `--accent-soft` | `#eaf2ff` | Latar aksen lembut |
+| `--success` | `#15803d` | Keberhasilan |
+| `--sidebar` | `#101828` | Nilai awal sidebar; kemudian ditimpa tema terang |
+| `--sidebar-muted` | `#98a2b3` | Teks sidebar awal |
+| `--radius` | `16px` | Radius kartu umum |
+| `--shadow` | `0 8px 30px rgba(16,24,40,.06)` | Bayangan kartu umum |
+
+### Lapisan `ui-polish.css`
+
+Token yang terlihat pada deklarasi `:root`:
+
+| Token | Nilai | Peran |
+| --- | --- | --- |
+| `--ui-primary` / `--ui-primary-dark` | `#2563eb` / `#1d4ed8` | Aksi biru dan hover |
+| `--ui-success` / `--ui-success-dark` | `#16a34a` / `#15803d` | Status/aksi hijau |
+| `--ui-danger` | `#dc2626` | Error/destruktif |
+| `--ui-warning` | `#d97706` | Peringatan |
+| `--ui-focus` | `rgba(37,99,235,.18)` | Cincin fokus |
+| `--ui-shadow-soft` / `--ui-shadow-action` | `0 8px 24px rgba(16,24,40,.07)` / `0 5px 14px rgba(16,24,40,.10)` | Elevasi lembut/aksi |
+
+Dokumentasi audit terdahulu mencatat token UI tambahan yang juga didefinisikan di file ini: `--ui-surface-raised`, `--ui-surface-subtle`, `--ui-border-soft`, `--ui-border-strong`, `--ui-text-strong`, `--ui-text-body`, `--ui-text-muted`, `--ui-primary-soft`, `--ui-success-soft`, `--ui-danger-soft`, `--ui-warning-soft`, `--ui-radius-sm/md/lg`, dan `--ui-shadow-card/hover`.
+
+### Token halaman dan nilai langsung
+
+- Beberapa halaman memakai token global, tetapi juga mengandalkan alias seperti `--text-muted`, `--text-color`, `--border-color`, `--primary`, dan `--ui-border-soft` dengan fallback.
+- Invoice, Kalkulator, Bonus Tukang, dan sebagian status halaman memiliki nilai warna langsung (misalnya navy kop Invoice, warna status, atau latar khusus). Nilai ini berfungsi sebagai aksen/semantik lokal, tetapi belum seluruhnya menjadi alias token.
+- Perbedaan biru `#1f6feb` dan `#2563eb` adalah dua nilai aksen yang sama-sama hidup. Belum ada bukti visual bahwa perbedaan ini merusak halaman; konsolidasi nilai perlu dilakukan hanya setelah pemetaan pemakaian dan tinjauan cascade.
+- Status sukses, warning, dan error memakai beberapa gradasi yang berbeda antarhalaman. Pertahankan warna khusus yang memiliki makna atau kebutuhan kontras sebelum menyamakan nilainya.
+
+## Peta tipografi dan angka
+
+| Area | Pola source saat ini | Catatan |
+| --- | --- | --- |
+| Font aplikasi | Inter, ui-sans-serif, system-ui, Segoe UI, sans-serif | Dideklarasikan pada `html, body` di `app.css`; kontrol form mewarisi font |
+| Hierarki halaman | eyebrow kecil uppercase, heading halaman, deskripsi muted | Pola umum ada, ukuran tertentu diatur ulang di stylesheet halaman |
+| Form | Label tebal kecil, bantuan lebih kecil dan muted | Kalkulator dan halaman lain memiliki ukuran lokal |
+| Data angka | `font-variant-numeric: tabular-nums` pada banyak nominal/jumlah | Baik untuk perataan angka; belum universal di setiap angka tabel |
+| Invoice cetak | Ukuran eksplisit dalam pt pada media print | Tetap lokal agar hasil cetak tidak terkena skala layar |
+
+Belum ada satu skala tipografi bernama seperti `--font-size-*` atau `--line-height-*` yang dipakai lintas halaman. Nilai px/rem/pt campuran di halaman khusus merupakan kebutuhan berbeda, terutama untuk cetak.
+
+## Peta komponen
+
+| Komponen | Selector/pola utama | Pemilik utama | Status konsistensi |
+| --- | --- | --- | --- |
+| Shell dan sidebar | `#app`, `.sidebar`, `.app-shell`, `.nav-item`, `.brand` | `app.css`, tema/override `ui-polish.css` | Layout dasar dan warna dipisah; sidebar akhir bertema terang |
+| Heading halaman | `.page-heading`, `.eyebrow`, `.page-description` dan modifier halaman | `app.css` + halaman | Pola sama, alignment/breakpoint bervariasi secara disengaja |
+| Tombol umum | `.btn`, `.btn-primary`, `.btn-light` | `app.css`, diperhalus `ui-polish.css` | Basis bersama ada; tombol khusus masih memiliki styling lokal |
+| Aksi kecil | `.icon-btn`, `.mini-action`, `.action-icon` | `app.css`, `ui-polish.css` | SVG action icon memiliki ukuran stabil; beberapa kontrol tetap memakai karakter/glyph |
+| Panel/kartu | `.card.panel`, `.summary-card`, `.stat-card`, kartu halaman | `app.css` + CSS halaman | Permukaan netral dan border serupa; radius, padding, shadow bervariasi |
+| Toolbar/pencarian | `.toolbar`, `.search-box`, `.page-size` | `app.css` + breakpoint/halaman | Desktop dan tablet mendapat susunan berbeda; perlu diuji sebelum standardisasi |
+| Tabel | `.data-table` dan tabel khusus halaman | `app.css` + CSS halaman | Header/angka memakai pola umum; grid kolom harus lokal karena jumlah/isi kolom berbeda |
+| Kartu data responsif | `.mobile-data-cards`, `.savings-data-card`, `.bonus-worker-card`, kartu Nippon | CSS global/halaman | Strategi responsif serupa, struktur markup dan breakpoint tidak sepenuhnya sama |
+| Dialog/modal | `.modal`, `.modal-panel`, dialog khusus invoice/bonus/Nippon | `app.css` + `ui-polish.css` + halaman | Overlay/fondasi bersama; ukuran dan scroll berbeda menurut konten |
+| Status/loading | `.table-state`, spinner, badge cache/status, feedback halaman | `ui-polish.css` + halaman | Makna serupa tetapi nama, warna, dan markup lokal |
+| Input/select | `input/select`, `.contact-input`, `.calculator-field`, field halaman | `app.css` + halaman | Fokus dasar bersama; beberapa halaman menetapkan ring, border, dan tinggi lokal |
+| Cetak/PDF | aturan `@media print`, khususnya Invoice; PDF lain dari GAS | `invoice.css` dan GAS | Jangan gabungkan dengan aturan layar; PDF GAS tidak diatur CSS halaman biasa |
+
+## Istilah UI yang perlu dijaga
+
+| Konsep | Bentuk yang disarankan | Aturan pemakaian |
+| --- | --- | --- |
+| Dokumen penjualan dari POS | **Nota** | Gunakan untuk nomor/riwayat transaksi POS |
+| Dokumen yang dibuat melalui halaman Invoice | **Invoice** | Gunakan untuk fitur dan dokumen Invoice |
+| Nilai uang yang masih menjadi kewajiban pelanggan | **Piutang** atau **Saldo Piutang** | Pilih sesuai konteks ringkasan vs nilai akun |
+| Nilai uang pelanggan yang disimpan | **Tabungan** atau **Saldo Tabungan** | Gunakan “Saldo Tabungan” untuk nilai nominal |
+| Informasi kesegaran hasil | **Status Data** + waktu pembaruan | Bedakan “Siap”, “Menggunakan cache”, “Memperbarui”, dan “Gagal” secara konsisten |
+| Aksi perbarui data | **Refresh** atau **Muat ulang** | Pilih satu istilah UI; kode boleh tetap menggunakan identifier teknis |
+
+Ini adalah panduan konsistensi untuk perubahan berikutnya, bukan instruksi mengganti seluruh tulisan tanpa pengecekan konteks.
+
+## Titik perhatian yang dipetakan
+
+1. `app.css` dan `ui-polish.css` sama-sama menyentuh komponen bersama. Override warna dan breakpoint sering disengaja; jangan hapus hanya karena nama selector sama.
+2. Token dasar dan `--ui-*` belum seluruhnya terhubung satu sama lain. Ini kandidat konsolidasi bertahap setelah pemakaian alias diperiksa.
+3. CSS halaman memiliki tingkat pengelompokan berbeda. `invoice.css` dan `bonus-tukang.css` memuat banyak penyesuaian bertahap; jangan format ulang besar-besaran bersamaan dengan perubahan visual.
+4. Radius kartu umum berpusat sekitar 12–16px, tetapi terdapat variasi lokal. Shadow juga lokal di beberapa kartu.
+5. Aksi tombol utama/sekunder dapat dikenali, tetapi ada tombol halaman dengan styling mandiri. Jangan mengubah semantic/warna tombol sebelum semua state (normal, hover, focus, disabled, loading) ditinjau.
+6. Ukuran breakpoint tidak tunggal: terlihat batas 420, 520, 640, 700, 760, 800, 900, 1100, 1200, 1260, dan 1400px di stylesheet. Sebagian adalah kebutuhan komponen; evaluasi per komponen, bukan menyamakan angka secara menyeluruh.
+7. Pemeriksaan visual audit ini hanya mengamati satu halaman Tabungan pada viewport sempit. Tampilan lain membutuhkan pemeriksaan browser pada tahap validasi sebelum perubahan stylesheet.
+
+## Tahapan dan status
+
+| Tahap | Hasil yang diharapkan | Status |
+| --- | --- | --- |
+| 1. Peta token dan komponen | Inventaris warna, tipografi, pola komponen, pemilik CSS, istilah, dan batas pemeriksaan | **SELESAI** |
+| 2. Klasifikasi duplikasi aman | Tandai duplikat identik per selector, deklarasi, urutan, dan media query; jangan hapus override yang berdampak | **BERIKUTNYA** |
+| 3. Konsolidasi kompatibel | Satukan alias/token hanya jika hasil computed style tidak berubah | **MENUNGGU tahap 2** |
+| 4. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak setelah setiap kelompok perubahan | **MENUNGGU perubahan tahap berikutnya** |
+
+### Kriteria penyelesaian tahap 2
+
+Sebuah aturan hanya boleh disebut duplikat aman jika selector, deklarasi, konteks media, urutan cascade, dan pengaruh computed style sudah dibandingkan. Catat duplikat yang dihapus, file/selector, serta bukti bahwa nilai akhir cascade tetap sama. Perubahan visual dan pembersihan source harus menjadi kelompok terpisah bila memungkinkan.
+
+## Referensi source
+
+- [index.html](../index.html)
+- [app.css](../assets/css/app.css)
+- [ui-polish.css](../assets/css/ui-polish.css)
+- [invoice.css](../assets/css/invoice.css)
+- [calculator.css](../assets/css/calculator.css)
+- [tabungan-pelanggan.css](../assets/css/tabungan-pelanggan.css)
+- [nippon-price-list.css](../assets/css/nippon-price-list.css)
+- [bonus-tukang.css](../assets/css/bonus-tukang.css)
+- [Audit cascade sebelumnya](CSS_AUDIT_AND_CLEANUP_2026-10-25.md)
