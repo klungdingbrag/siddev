@@ -2786,3 +2786,36 @@ button[id$="refresh"]:disabled {
   opacity: .82;
   transform: none !important;
 }
+
+
+/* ---------- Dashboard sales: softer seven-day chart ---------- */
+#dashboard-sales-chart .dashboard-grid-line {
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+  opacity: .72;
+}
+
+#dashboard-sales-chart .dashboard-line {
+  stroke-width: 3.5;
+  filter: drop-shadow(0 2px 3px rgba(37, 99, 235, .16));
+}
+
+#dashboard-sales-chart .dashboard-area {
+  opacity: .88;
+}
+
+#dashboard-sales-chart .dashboard-point {
+  stroke-width: 2.25;
+  transition: r .18s ease, stroke-width .18s ease;
+}
+
+#dashboard-sales-chart .dashboard-point:hover {
+  r: 5;
+  stroke-width: 2.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dashboard-sales-chart .dashboard-point {
+    transition: none;
+  }
+}
