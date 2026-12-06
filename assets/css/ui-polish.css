@@ -2769,7 +2769,7 @@ button[id$="refresh"] {
   font-weight: 650;
   line-height: 1.2;
   white-space: nowrap;
-  flex: 0 0 136px !important;
+  flex: 0 0 auto !important;
   align-self: center !important;
   justify-self: center !important;
 }
