@@ -124,9 +124,9 @@ Ini adalah panduan konsistensi untuk perubahan berikutnya, bukan instruksi mengg
 | Tahap | Hasil yang diharapkan | Status |
 | --- | --- | --- |
 | 1. Peta token dan komponen | Inventaris warna, tipografi, pola komponen, pemilik CSS, istilah, dan batas pemeriksaan | **SELESAI** |
-| 2. Klasifikasi duplikasi aman | Tandai duplikat identik per selector, deklarasi, urutan, dan media query; jangan hapus override yang berdampak | **BERIKUTNYA** |
-| 3. Konsolidasi kompatibel | Satukan alias/token hanya jika hasil computed style tidak berubah | **MENUNGGU tahap 2** |
-| 4. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak setelah setiap kelompok perubahan | **MENUNGGU perubahan tahap berikutnya** |
+| 2. Klasifikasi duplikasi aman | Tandai duplikat identik per selector, deklarasi, urutan, dan media query; jangan hapus override yang berdampak | **SELESAI — source-level** |
+| 3. Konsolidasi kompatibel | Bersihkan deklarasi yang terklasifikasi aman; satukan alias/token hanya jika computed style tidak berubah | **BERIKUTNYA** |
+| 4. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak setelah setiap kelompok perubahan | **MENUNGGU setelah tahap 3** |
 
 ### Kriteria penyelesaian tahap 2
 
@@ -143,3 +143,23 @@ Sebuah aturan hanya boleh disebut duplikat aman jika selector, deklarasi, kontek
 - [nippon-price-list.css](../assets/css/nippon-price-list.css)
 - [bonus-tukang.css](../assets/css/bonus-tukang.css)
 - [Audit cascade sebelumnya](CSS_AUDIT_AND_CLEANUP_2026-10-25.md)
+
+
+## Catatan hasil tahap 2 — 2026-12-06
+
+Pemeriksaan source terbaru mengambil tujuh stylesheet yang dimuat dari `index.html`, membaca 4.718 deklarasi, lalu mengelompokkan pengulangan dengan kunci file + konteks media + selector + properti + nilai yang sama.
+
+| File | Kelompok deklarasi identik berulang |
+| --- | ---: |
+| `app.css` | 21 |
+| `ui-polish.css` | 7 |
+| `invoice.css` | 6 |
+| `calculator.css` | 0 |
+| `tabungan-pelanggan.css` | 1 |
+| `nippon-price-list.css` | 0 |
+| `bonus-tukang.css` | 20 |
+| **Total** | **55** |
+
+Klasifikasi ini menandai kandidat duplikasi pada source yang selector, properti, nilai, dan konteks media-nya sama di dalam file yang sama. Pengulangan dengan nilai berbeda, breakpoint berbeda, atau stylesheet berbeda tidak dihitung sebagai duplikat aman dan tetap dipertahankan sebagai kemungkinan override. Contoh kelompok yang terdeteksi antara lain aturan detail pelanggan/tabel di `app.css`, kontrol tombol/fokus di `ui-polish.css`, beberapa aturan ringkasan dan tanda tangan di `invoice.css`, serta aturan tabel/periode di `bonus-tukang.css`.
+
+Tahap 2 selesai sebagai **klasifikasi source-level**, bukan sebagai bukti visual. Tidak ada CSS yang diubah pada tahap ini. Tahap berikutnya adalah menghapus pengulangan identik secara terukur sambil mempertahankan satu deklarasi yang berlaku, lalu memeriksa hasil pada desktop, tablet, mobile, modal, dan cetak. Aturan Invoice/PDF dan layout halaman tetap dipisah.
