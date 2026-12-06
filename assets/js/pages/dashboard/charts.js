@@ -1,7 +1,9 @@
 // Dashboard chart renderers. Data fetching, normalization, state, and caching remain in dashboard.js.
 
-export function renderLineChart(container, rows, helpers) {
+export function renderLineChart(container, rows, helpers, options = {}) {
   const { escapeHtml, formatCompactRupiah, formatRupiah } = helpers;
+  const { ariaLabel = "Grafik omzet harian" } = options;
+  const areaGradientId = "dashboard-sales-area-" + (container?.id || "chart");
   if (!container) return;
 
   if (!rows.length) {
@@ -53,9 +55,9 @@ export function renderLineChart(container, rows, helpers) {
 
   container.innerHTML = `
     <div class="dashboard-chart-stage">
-      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik omzet harian">
+      <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escapeHtml(ariaLabel)}">
       <defs>
-        <linearGradient id="dashboardSalesArea" x1="0" x2="0" y1="0" y2="1">
+        <linearGradient id="${escapeHtml(areaGradientId)}" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stop-color="rgba(37,99,235,.24)"></stop>
           <stop offset="100%" stop-color="rgba(37,99,235,0)"></stop>
         </linearGradient>
@@ -64,7 +66,7 @@ export function renderLineChart(container, rows, helpers) {
         <line x1="${pad.left}" y1="${tick.y}" x2="${width - pad.right}" y2="${tick.y}" class="dashboard-grid-line"></line>
         <text x="${pad.left - 10}" y="${tick.y + 4}" text-anchor="end" class="dashboard-axis-label">${escapeHtml(formatCompactRupiah(tick.value))}</text>
       `).join("")}
-      <path d="${area}" class="dashboard-area"></path>
+      <path d="${area}" class="dashboard-area" style="fill:url(#${escapeHtml(areaGradientId)})"></path>
       <path d="${path}" class="dashboard-line"></path>
       ${points.map((point) => `
         <circle cx="${point.x}" cy="${point.y}" r="3.5" class="dashboard-point">
