@@ -2746,3 +2746,39 @@ textarea:focus-visible {
     background: #eef1f5;
   }
 }
+
+
+/* ---------- Shared Refresh button ---------- */
+button[id$="refresh"] {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-width: 136px;
+  min-height: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--ui-primary);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-primary);
+  color: #fff;
+  box-shadow: 0 5px 15px rgba(37, 99, 235, .17);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+button[id$="refresh"]:hover:not(:disabled) {
+  border-color: var(--ui-primary-dark);
+  background: var(--ui-primary-dark);
+  color: #fff;
+  box-shadow: 0 7px 18px rgba(37, 99, 235, .25);
+}
+
+button[id$="refresh"]:disabled {
+  cursor: wait;
+  opacity: .82;
+  transform: none !important;
+}
