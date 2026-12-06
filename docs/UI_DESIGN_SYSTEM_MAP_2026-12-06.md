@@ -130,7 +130,7 @@ Ini adalah panduan konsistensi untuk perubahan berikutnya, bukan instruksi mengg
 | 5. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak | **SELESAI — pengguna melaporkan normal (2026-12-06)** |
 | 6. Konsolidasi token/alias | Alias exact-equivalent diarahkan ke token dasar; nilai berbeda dipertahankan | **SELESAI — 3 alias setara** |
 | 7. Audit selector gabungan | Tinjau deklarasi berulang yang berada dalam selector-list | **SELESAI — aturan tabel dibersihkan; fokus dipertahankan** |
-| 8. Verifikasi pasca-cleanup | Pastikan root memuat cache key terbaru dan tetap normal | **MENUNGGU build/refresh** |
+| 8. Verifikasi pasca-cleanup | Pastikan root memuat cache key terbaru dan tetap normal | **SELESAI — halaman tampil; API memakai fallback cache** |
 
 ### Kriteria penyelesaian tahap 2
 
@@ -202,3 +202,10 @@ Audit nilai token menemukan tiga pasangan dengan nilai literal sama persis. Keti
 Tidak ada penyamaan untuk token yang nilainya berbeda. Contoh: `--accent: #1f6feb` tetap berbeda dari `--ui-primary: #2563eb`; nilai border, teks muted, shadow, dan permukaan lembut juga dipertahankan. Tiga alias di atas menunjuk ke nilai computed yang sama.
 
 Cache key stylesheet diperbarui pada `index.html` menjadi `20261206-token-alias-v1` agar browser mengambil CSS terkini. Cache key untuk seluruh stylesheet yang berubah telah diperbarui di `index.html`. Langkah berikutnya adalah memastikan root telah memuat build terbaru dan tetap normal. Dua aturan focus-visible tetap dipertahankan demi aksesibilitas.
+
+
+## Hasil verifikasi root setelah cleanup — 2026-12-06
+
+Setelah reload pada root `https://admin.tbnusantara.com/#tabungan-pelanggan`, halaman, ringkasan, pencarian, dan daftar kartu tetap tampil. UI menunjukkan status **Cache** dengan pesan “Pembaruan gagal · menampilkan data tersimpan” dan waktu data tersimpan 06/12/26, 08.13. Ini menunjukkan fallback cache merender data saat refresh API gagal.
+
+Pembersihan terakhir hanya mengubah CSS deklarasi identik dan cache key stylesheet; tidak mengubah fetch, endpoint, atau perilaku API. Karena itu, status cache dicatat terpisah sebagai temuan konektivitas/API, bukan regresi visual yang terbukti disebabkan CSS. Data terbaru dari server belum terverifikasi pada snapshot ini.
