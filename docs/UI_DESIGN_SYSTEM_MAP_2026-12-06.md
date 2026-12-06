@@ -209,3 +209,6 @@ Cache key stylesheet diperbarui pada `index.html` menjadi `20261206-token-alias-
 Setelah reload pada root `https://admin.tbnusantara.com/#tabungan-pelanggan`, halaman, ringkasan, pencarian, dan daftar kartu tetap tampil. UI menunjukkan status **Cache** dengan pesan “Pembaruan gagal · menampilkan data tersimpan” dan waktu data tersimpan 06/12/26, 08.13. Ini menunjukkan fallback cache merender data saat refresh API gagal.
 
 Pembersihan terakhir hanya mengubah CSS deklarasi identik dan cache key stylesheet; tidak mengubah fetch, endpoint, atau perilaku API. Karena itu, status cache dicatat terpisah sebagai temuan konektivitas/API, bukan regresi visual yang terbukti disebabkan CSS. Data terbaru dari server belum terverifikasi pada snapshot ini.
+
+
+Klarifikasi alur Tabungan: `renderTabunganPelangganPage()` menerapkan cache lebih dulu bila tersedia, kemudian memanggil `loadData(mountId, Boolean(cached))` pada setiap mount halaman. Karena itu, tombol Refresh otomatis masuk status memuat saat halaman dibuka. TTL 2 menit saat ini mengatur label kesegaran cache, bukan melewati permintaan API ketika cache masih baru. Saat permintaan gagal, data tersimpan ditampilkan kembali dan status menjadi **Cache**.
