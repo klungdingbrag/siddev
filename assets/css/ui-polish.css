@@ -2858,3 +2858,9 @@ button[id$="refresh"]:disabled {
     font-size: 14px;
   }
 }
+
+
+/* Keep the Dashboard Refresh baseline aligned with its period selectors. */
+.dashboard-toolbar #dashboard-refresh {
+  align-self: flex-end !important;
+}
