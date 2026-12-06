@@ -1,5 +1,5 @@
 import { renderDashboardCalendar } from "./dashboard/calendar.js?v=20261206-calendar-sales-total-v1";
-import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261206-smooth-sales-v1";
+import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261206-month-sales-chart-v1";
 import { api } from "../api/endpoints.js";
 
 const DASHBOARD_NOW = new Date();
@@ -197,6 +197,34 @@ function buildSevenDaySalesRows(rows, startKey) {
   });
 }
 
+function buildMonthlySalesRows(rows, year, month) {
+  const byDate = new Map();
+  (Array.isArray(rows) ? rows : []).forEach((row) => {
+    if (!(row.date instanceof Date) || !Number.isFinite(row.date.getTime())) return;
+    const key = `${row.date.getFullYear()}-${pad2(row.date.getMonth() + 1)}-${pad2(row.date.getDate())}`;
+    byDate.set(key, row);
+  });
+
+  const now = new Date();
+  const lastDay = year === now.getFullYear() && month === now.getMonth() + 1
+    ? now.getDate()
+    : new Date(year, month, 0).getDate();
+
+  return Array.from({ length: lastDay }, (_, index) => {
+    const day = index + 1;
+    const key = `${year}-${pad2(month)}-${pad2(day)}`;
+    const date = new Date(year, month - 1, day);
+    const row = byDate.get(key);
+    return {
+      tanggal: new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(date),
+      label: String(day),
+      date,
+      total_omzet: Number(row?.total_omzet || 0),
+      jumlah_transaksi: Number(row?.jumlah_transaksi || 0)
+    };
+  });
+}
+
 function normalizeProfitRows(rows) {
   return (Array.isArray(rows) ? rows : []).map((row) => {
     const raw = String(row.bulan || "");
@@ -340,6 +368,18 @@ function buildDashboardShell() {
 
         <article class="dashboard-panel dashboard-calendar-panel">
           <div id="dashboard-calendar" class="dashboard-calendar" aria-label="Kalender operasional"></div>
+        </article>
+
+        <article class="dashboard-panel dashboard-chart-panel dashboard-sales-monthly-panel">
+          <div class="dashboard-panel-head">
+            <div>
+              <span class="dashboard-panel-eyebrow">Aktivitas Penjualan</span>
+              <h3>Omzet Bulanan</h3>
+            </div>
+          </div>
+          <div class="dashboard-chart-wrap">
+            <div id="dashboard-sales-monthly-chart" class="dashboard-chart" aria-label="Grafik omzet bulanan"></div>
+          </div>
         </article>
 
         <article class="dashboard-panel dashboard-chart-panel">
@@ -509,6 +549,12 @@ function renderDashboardData() {
     document.querySelector("#dashboard-sales-chart"),
     recentSalesRows,
     dashboardChartHelpers
+  );
+  renderLineChart(
+    document.querySelector("#dashboard-sales-monthly-chart"),
+    buildMonthlySalesRows(normalizedSalesRows, dashboardState.year, dashboardState.month),
+    dashboardChartHelpers,
+    { ariaLabel: "Grafik omzet bulanan" }
   );
   renderDashboardCalendar(
     normalizedSalesRows,
