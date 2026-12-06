@@ -129,7 +129,8 @@ Ini adalah panduan konsistensi untuk perubahan berikutnya, bukan instruksi mengg
 | 4. Pertahankan batas stylesheet | Invoice, Kalkulator, PDF, serta breakpoint khusus tetap terpisah tanpa alasan teknis untuk menggabungkan | **DIJAGA — tidak digabung** |
 | 5. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak | **SELESAI — pengguna melaporkan normal (2026-12-06)** |
 | 6. Konsolidasi token/alias | Alias exact-equivalent diarahkan ke token dasar; nilai berbeda dipertahankan | **SELESAI — 3 alias setara** |
-| 7. Audit selector gabungan | Tinjau deklarasi berulang yang berada dalam selector-list | **SELESAI — aturan tabel dibersihkan; fokus dipertahankan** |\n| 8. Verifikasi pasca-cleanup | Pastikan root memuat cache key terbaru dan tetap normal | **MENUNGGU build/refresh** |
+| 7. Audit selector gabungan | Tinjau deklarasi berulang yang berada dalam selector-list | **SELESAI — aturan tabel dibersihkan; fokus dipertahankan** |
+| 8. Verifikasi pasca-cleanup | Pastikan root memuat cache key terbaru dan tetap normal | **MENUNGGU build/refresh** |
 
 ### Kriteria penyelesaian tahap 2
 
