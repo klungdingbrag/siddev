@@ -1,4 +1,4 @@
-import { renderDashboardCalendar } from "./dashboard/calendar.js?v=20261016-calendar-v1";
+import { renderDashboardCalendar } from "./dashboard/calendar.js?v=20261206-calendar-sales-total-v1";
 import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261206-smooth-sales-v1";
 import { api } from "../api/endpoints.js";
 
@@ -512,7 +512,7 @@ function renderDashboardData() {
   );
   renderDashboardCalendar(
     normalizedSalesRows,
-    { year: dashboardState.year, month: dashboardState.month },
+    { year: dashboardState.year, month: dashboardState.month, totalOmzet: salesSummary.total_omzet ?? null },
     dashboardCalendarHelpers
   );
   const profitRows = normalizeProfitRows(profit?.data);
