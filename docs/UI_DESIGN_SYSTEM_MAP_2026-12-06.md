@@ -127,9 +127,7 @@ Ini adalah panduan konsistensi untuk perubahan berikutnya, bukan instruksi mengg
 | 2. Klasifikasi duplikasi aman | Tandai duplikat identik per selector, deklarasi, urutan, dan media query; jangan hapus override yang berdampak | **SELESAI — source-level** |
 | 3. Pembersihan duplikat source | Hapus pengulangan identik yang selector-nya tunggal; pertahankan deklarasi terakhir | **SELESAI — 42 deklarasi; 13 kandidat grouped-selector ditahan** |
 | 4. Pertahankan batas stylesheet | Invoice, Kalkulator, PDF, serta breakpoint khusus tetap terpisah tanpa alasan teknis untuk menggabungkan | **DIJAGA — tidak digabung** |
-| 5. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak | **BERIKUTNYA — perlu preview branch** |
-| 6. Konsolidasi token/alias | Satukan alias hanya jika computed style dan kontras tetap sama | **MENUNGGU tinjauan tahap 5** |
-
+| 5. Pemeriksaan tampilan | Desktop, tablet, mobile, modal, serta cetak | **SELESAI — user meninjau dan melaporkan normal (2026-12-06)** |\n| 6. Konsolidasi token/alias | Alias exact-equivalent diarahkan ke token dasar; nilai berbeda dipertahankan | **SELESAI — 3 alias setara** |\n| 7. Verifikasi pasca-alias | Pastikan halaman root tetap normal setelah build terbaru | **MENUNGGU build/refresh branch** |\n
 ### Kriteria penyelesaian tahap 2
 
 Sebuah aturan hanya boleh disebut duplikat aman jika selector, deklarasi, konteks media, urutan cascade, dan pengaruh computed style sudah dibandingkan. Catat duplikat yang dihapus, file/selector, serta bukti bahwa nilai akhir cascade tetap sama. Perubahan visual dan pembersihan source harus menjadi kelompok terpisah bila memungkinkan.
@@ -182,7 +180,7 @@ Pembersihan dibatasi pada aturan yang memiliki selector tunggal dan deklarasi id
 
 Pemeriksaan awal menemukan 55 kelompok kandidat. Sebanyak 13 kelompok yang muncul pada selector-list (satu deklarasi berlaku untuk beberapa selector sekaligus) sengaja tidak dihapus pada tahap ini. Kelompok tersebut perlu dibandingkan satu per satu agar pembersihan untuk satu selector tidak menghilangkan deklarasi yang masih dibutuhkan selector lain.
 
-Perubahan source di atas tidak dimaksudkan mengubah hasil cascade; setiap deklarasi identik menyisakan salinan terakhir pada selector tunggal dan konteks media yang sama. Tidak ada penggabungan token, perubahan warna, breakpoint, font, layout, fungsi, atau markup. Tinjauan visual pada seluruh halaman tetap menjadi langkah verifikasi tersendiri; situs live memakai `main`, sementara perubahan ini ada pada branch pengembangan.
+Perubahan source di atas tidak dimaksudkan mengubah hasil cascade; setiap deklarasi identik menyisakan salinan terakhir pada selector tunggal dan konteks media yang sama. Tidak ada penggabungan token, perubahan warna, breakpoint, font, layout, fungsi, atau markup. Tinjauan visual pada seluruh halaman tetap menjadi langkah verifikasi tersendiri; user mengonfirmasi `ui/ux-polish-v3` kini menjadi branch root dan halaman berjalan normal.
 
 
 ## Kelanjutan rencana
