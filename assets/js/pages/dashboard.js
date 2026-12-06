@@ -186,7 +186,7 @@ function buildSevenDaySalesRows(rows, startKey) {
     date.setDate(firstDate.getDate() + index);
     const key = `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
     const row = byDate.get(key);
-    const weekday = new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(date).replace(/\\.$/, "");
+    const weekday = new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(date).replace(/\.$/, "");
     return {
       tanggal: new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(date),
       label: `${weekday} ${pad2(date.getDate())}`,
