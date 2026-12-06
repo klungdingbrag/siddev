@@ -1,11 +1,11 @@
 import { renderDashboardCalendar } from "./dashboard/calendar.js?v=20261206-calendar-sales-total-v1";
-import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261206-sales-30-day-chart-v2";
+import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261206-smooth-sales-v1";
 import { api } from "../api/endpoints.js";
 
 const DASHBOARD_NOW = new Date();
 const DASHBOARD_DEFAULT_YEAR = DASHBOARD_NOW.getFullYear();
 const DASHBOARD_DEFAULT_MONTH = DASHBOARD_NOW.getMonth() + 1;
-const DASHBOARD_CACHE_KEY = "sidretail:dashboard:v2";
+const DASHBOARD_CACHE_KEY = "sidretail:dashboard:v1";
 const DASHBOARD_CACHE_TTL_MS = 5 * 60 * 1000;
 
 let dashboardState = {
@@ -13,7 +13,7 @@ let dashboardState = {
   month: DASHBOARD_DEFAULT_MONTH,
   loading: false,
   sales: null,
-  salesLast30: null,
+  salesLast7: null,
   profit: null,
   profitDaily: null,
   piutang: null,
@@ -94,7 +94,7 @@ function writeDashboardCache() {
         year: dashboardState.year,
         month: dashboardState.month,
         sales: dashboardState.sales,
-        salesLast30: dashboardState.salesLast30,
+        salesLast7: dashboardState.salesLast7,
         profit: dashboardState.profit,
         profitDaily: dashboardState.profitDaily,
         piutang: dashboardState.piutang
@@ -110,7 +110,7 @@ function writeDashboardCache() {
 function restoreDashboardCache(cached) {
   if (!cached?.state) return false;
   dashboardState.sales = cached.state.sales || null;
-  dashboardState.salesLast30 = cached.state.salesLast30 || null;
+  dashboardState.salesLast7 = cached.state.salesLast7 || null;
   dashboardState.profit = cached.state.profit || null;
   dashboardState.profitDaily = cached.state.profitDaily || null;
   dashboardState.piutang = cached.state.piutang || null;
@@ -160,16 +160,18 @@ function normalizeSalesRows(rows) {
   });
 }
 
-function dashboardSales30DayWindow() {
-  const endDate = new Date();
-  endDate.setHours(0, 0, 0, 0);
+function dashboardSalesWindow(year, month) {
+  const now = new Date();
+  const endDate = year === now.getFullYear() && month === now.getMonth() + 1
+    ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    : new Date(year, month, 0);
   const startDate = new Date(endDate);
-  startDate.setDate(startDate.getDate() - 29);
+  startDate.setDate(startDate.getDate() - 6);
   const toKey = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
   return { start: toKey(startDate), end: toKey(endDate) };
 }
 
-function buildDailySalesRows(rows, startKey, days) {
+function buildSevenDaySalesRows(rows, startKey) {
   const byDate = new Map();
   (Array.isArray(rows) ? rows : []).forEach((row) => {
     if (!(row.date instanceof Date) || !Number.isFinite(row.date.getTime())) return;
@@ -179,7 +181,7 @@ function buildDailySalesRows(rows, startKey, days) {
 
   const [year, month, day] = startKey.split("-").map(Number);
   const firstDate = new Date(year, month - 1, day);
-  return Array.from({ length: days }, (_, index) => {
+  return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(firstDate);
     date.setDate(firstDate.getDate() + index);
     const key = `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
@@ -340,19 +342,6 @@ function buildDashboardShell() {
           <div id="dashboard-calendar" class="dashboard-calendar" aria-label="Kalender operasional"></div>
         </article>
 
-        <article class="dashboard-panel dashboard-chart-panel dashboard-sales-30day-panel">
-          <div class="dashboard-panel-head">
-            <div>
-              <span class="dashboard-panel-eyebrow">Aktivitas Penjualan</span>
-              <h3>Omzet · 30 Hari Terakhir</h3>
-            </div>
-            <div class="dashboard-panel-value" id="dashboard-sales-30day-total">—</div>
-          </div>
-          <div class="dashboard-chart-wrap">
-            <div id="dashboard-sales-30day-chart" class="dashboard-chart" aria-label="Grafik omzet 30 hari terakhir"></div>
-          </div>
-        </article>
-
         <article class="dashboard-panel dashboard-chart-panel">
           <div class="dashboard-panel-head">
             <div>
@@ -507,16 +496,10 @@ function renderDashboardData() {
   }
 
   const normalizedSalesRows = normalizeSalesRows(sales?.data);
-  const recentRange = dashboardSales30DayWindow();
-  const recentSalesRows = buildDailySalesRows(
-    normalizeSalesRows(dashboardState.salesLast30?.data),
-    recentRange.start,
-    7
-  );
-  const recent30DayRows = buildDailySalesRows(
-    normalizeSalesRows(dashboardState.salesLast30?.data),
-    recentRange.start,
-    30
+  const recentRange = dashboardSalesWindow(dashboardState.year, dashboardState.month);
+  const recentSalesRows = buildSevenDaySalesRows(
+    normalizeSalesRows(dashboardState.salesLast7?.data),
+    recentRange.start
   );
   const recentSalesTotal = recentSalesRows.reduce((sum, row) => sum + row.total_omzet, 0);
   setDashboardText("#dashboard-sales-total", formatRupiah(recentSalesTotal));
@@ -526,13 +509,6 @@ function renderDashboardData() {
     document.querySelector("#dashboard-sales-chart"),
     recentSalesRows,
     dashboardChartHelpers
-  );
-  setDashboardText("#dashboard-sales-30day-total", formatRupiah(recent30DayRows.reduce((sum, row) => sum + row.total_omzet, 0)));
-  renderLineChart(
-    document.querySelector("#dashboard-sales-30day-chart"),
-    recent30DayRows,
-    dashboardChartHelpers,
-    { ariaLabel: "Grafik omzet 30 hari terakhir" }
   );
   renderDashboardCalendar(
     normalizedSalesRows,
@@ -575,7 +551,7 @@ async function loadDashboard({ force = false, background = false } = {}) {
   dashboardState.error = null;
 
   const selectedRange = monthRange(dashboardState.year, dashboardState.month);
-  const recentSalesRange = dashboardSales30DayWindow();
+  const recentSalesRange = dashboardSalesWindow(dashboardState.year, dashboardState.month);
   const profitRange = yearRange(dashboardState.year, dashboardState.month);
   const requestedPeriodKey = dashboardCacheKey();
 
@@ -587,12 +563,12 @@ async function loadDashboard({ force = false, background = false } = {}) {
       api.dashboardProfitDaily(selectedRange.start, selectedRange.end)
     ]);
     const hasCurrentPeriodSnapshot = dashboardState.dataPeriodKey === requestedPeriodKey;
-    const panelNames = ["Omzet bulanan", "Aktivitas 30 hari", "Laba bulanan", "Laba harian"];
+    const panelNames = ["Omzet bulanan", "Aktivitas 7 hari", "Laba bulanan", "Laba harian"];
     const failures = [];
 
     if (!hasCurrentPeriodSnapshot) {
       dashboardState.sales = null;
-      dashboardState.salesLast30 = null;
+      dashboardState.salesLast7 = null;
       dashboardState.profit = null;
       dashboardState.profitDaily = null;
     }
@@ -600,7 +576,7 @@ async function loadDashboard({ force = false, background = false } = {}) {
     results.forEach((result, index) => {
       if (result.status === "fulfilled") {
         if (index === 0) dashboardState.sales = result.value;
-        if (index === 1) dashboardState.salesLast30 = result.value;
+        if (index === 1) dashboardState.salesLast7 = result.value;
         if (index === 2) dashboardState.profit = result.value;
         if (index === 3) dashboardState.profitDaily = result.value;
       } else {
@@ -679,7 +655,7 @@ export function renderDashboardPage() {
   const cache = readDashboardCache();
   if (cache) {
     restoreDashboardCache(cache);
-    if (cache.ageMs >= DASHBOARD_CACHE_TTL_MS || !dashboardState.salesLast30) {
+    if (cache.ageMs >= DASHBOARD_CACHE_TTL_MS || !dashboardState.salesLast7) {
       loadDashboard({ force: true, background: true });
     }
     return;
@@ -690,7 +666,7 @@ export function renderDashboardPage() {
   const hasMemorySnapshot =
     dashboardState.dataPeriodKey === dashboardCacheKey() &&
     dashboardState.sales &&
-    dashboardState.salesLast30 &&
+    dashboardState.salesLast7 &&
     dashboardState.profit &&
     dashboardState.profitDaily;
 
