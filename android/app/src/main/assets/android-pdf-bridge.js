@@ -3,6 +3,8 @@
   window.__sidRetailPdfBridgeInstalled = true;
 
   const nativePdf = window.SidRetailAndroid;
+  const token = window.__sidRetailPdfToken;
+  if (!token) return;
   const pendingUrls = new Set();
   const deferredRevokes = new Set();
   const fallbackName = "Laporan-SID-Retail.pdf";
@@ -26,7 +28,7 @@
         .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
         .trim() || fallbackName;
 
-      if (!nativePdf.beginPdfDownload(cleanName, bytes.length)) {
+      if (!nativePdf.beginPdfDownload(cleanName, bytes.length, token)) {
         throw new Error("Android menolak ukuran atau nama berkas PDF.");
       }
 
@@ -37,16 +39,16 @@
         for (let index = offset; index < end; index += 1) {
           binary += String.fromCharCode(bytes[index]);
         }
-        if (!nativePdf.appendPdfChunk(btoa(binary))) {
+        if (!nativePdf.appendPdfChunk(btoa(binary), token)) {
           throw new Error("Pengiriman potongan PDF ke Android gagal.");
         }
       }
 
-      if (!nativePdf.finishPdfDownload()) {
+      if (!nativePdf.finishPdfDownload(token)) {
         throw new Error("Android gagal menyimpan PDF.");
       }
     } catch (error) {
-      nativePdf.cancelPdfDownload(error?.message || "PDF gagal dibuka di Android.");
+      nativePdf.cancelPdfDownload(error?.message || "PDF gagal dibuka di Android.", token);
     } finally {
       pendingUrls.delete(blobUrl);
       if (deferredRevokes.has(blobUrl)) {
