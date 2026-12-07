@@ -23,6 +23,19 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-07 — Scaffold Android WebView (tahap 1)
+
+- **Branch:** `ui/ux-polish-v3`
+- **Status review:** Source scaffold selesai; belum dibuild atau diuji di perangkat.
+- **Status deployment:** Belum ada APK rilis.
+- **Area:** Folder baru `android/`; file web dan backend/API tidak diubah.
+- **Perubahan:** Proyek Android native Java/WebView untuk membuka `https://admin.tbnusantara.com/`, dengan allowlist navigasi, tautan luar ke aplikasi Android, popup dasar, ikon, serta panduan Android Studio.
+- **Konfigurasi:** AGP 8.13.2, Gradle 8.13, Java 17, min API 24, target API 34.
+- **Batas uji berikutnya:** PDF Blob dari laporan dan tautan eksternal perlu diuji pada perangkat; jangan membagikan APK sebagai rilis sebelum alur tersebut ditinjau.
+- **Commit scaffold:** `5386175c`, `cedfc4e0`, `ca1249f0`, `7e0d2f16`, `27b9fca7`, `9f84b350`, `705e0cd6`, `75123711`, `2ea0d15d`, `81d04213`, `9d206bce`, `28d89d6f`, `e6437f7e`.
+- **Langkah berikutnya:** Open folder `android/` di Android Studio, lakukan Gradle Sync/build debug, lalu uji pada perangkat Android.
+
+
 ### 2026-12-06 — Sinkronisasi versi stabil
 
 - **Branch sumber:** `ui/ux-polish-v3`
