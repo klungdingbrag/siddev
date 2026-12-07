@@ -26,7 +26,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 ### 2026-12-07 — Perbaikan pembukaan PDF di APK Android
 
 - **Branch:** `ui/ux-polish-v3`
-- **Commit implementasi:** `d19ab14e`, `3c20b0dd`, `e67eeb40`
+- **Commit implementasi:** `d19ab14e`, `3c20b0dd`, `e67eeb40`, `db145e96`, `0330b980`, `809a2201`, `d3d7c1c1`, `ca88a91a`
 - **Area:** `android/app/src/main/java/com/tbnusantara/sidretailpro/MainActivity.java`, `android/app/src/main/assets/android-pdf-bridge.js`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/tbnusantara/sidretailpro/PdfFileProvider.java`, dan `android/README.md`.
 - **Perubahan:** APK menangkap PDF Blob dari WebView, mengirimnya per potongan, memvalidasi signature PDF, menyimpan file di direktori privat aplikasi, dan membuka chooser Android dengan content URI read-only. Jalur website, API, dan GAS tidak diubah.
 - **Status review:** Source sudah ditinjau; belum dibangun ulang atau diuji pada perangkat setelah perubahan ini.
