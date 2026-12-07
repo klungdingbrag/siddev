@@ -29,6 +29,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.UUID;
 
 import android.net.http.SslError;
 
@@ -42,6 +43,7 @@ public class MainActivity extends Activity {
     private WebView popupWebView;
     private FrameLayout popupLayer;
     private final PdfBridge pdfBridge = new PdfBridge();
+    private volatile String activePdfToken;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,7 +98,11 @@ public class MainActivity extends Activity {
                 Uri page = Uri.parse(url);
                 if ("https".equalsIgnoreCase(page.getScheme()) && APP_HOST.equalsIgnoreCase(page.getHost())) {
                     String bridge = readPdfBridgeAsset();
-                    if (bridge != null) webView.evaluateJavascript(bridge, null);
+                    if (bridge != null) {
+                        String token = UUID.randomUUID().toString();
+                        activePdfToken = token;
+                        webView.evaluateJavascript("window.__sidRetailPdfToken='" + token + "';" + bridge, null);
+                    }
                 }
             }
 
@@ -269,7 +275,8 @@ public class MainActivity extends Activity {
         private int writtenBytes;
 
         @JavascriptInterface
-        public synchronized boolean beginPdfDownload(String requestedName, int byteLength) {
+        public synchronized boolean beginPdfDownload(String requestedName, int byteLength, String token) {
+            if (!isValidToken(token)) return false;
             cleanup();
             if (byteLength < 100 || byteLength > MAX_PDF_BYTES) return false;
             File directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
@@ -290,8 +297,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public synchronized boolean appendPdfChunk(String encodedChunk) {
-            if (output == null || encodedChunk == null) return false;
+        public synchronized boolean appendPdfChunk(String encodedChunk, String token) {
+            if (!isValidToken(token) || output == null || encodedChunk == null) return false;
             try {
                 byte[] bytes = Base64.decode(encodedChunk, Base64.DEFAULT);
                 if (writtenBytes + bytes.length > expectedBytes) return false;
@@ -304,8 +311,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public synchronized boolean finishPdfDownload() {
-            if (output == null || pendingFile == null || writtenBytes != expectedBytes) {
+        public synchronized boolean finishPdfDownload(String token) {
+            if (!isValidToken(token) || output == null || pendingFile == null || writtenBytes != expectedBytes) {
                 cleanup();
                 return false;
             }
@@ -339,12 +346,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public synchronized void cancelPdfDownload(String reason) {
+        public synchronized void cancelPdfDownload(String reason, String token) {
+            if (!isValidToken(token)) return;
             cleanup();
             final String message = reason == null || reason.trim().isEmpty()
                     ? "PDF gagal disiapkan di Android."
                     : reason;
             runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show());
+        }
+
+        private boolean isValidToken(String token) {
+            return token != null && token.equals(activePdfToken);
         }
 
         private void cleanup() {
