@@ -1,10 +1,10 @@
 (() => {
   if (window.__sidRetailPdfBridgeInstalled || !window.SidRetailAndroid) return;
-  window.__sidRetailPdfBridgeInstalled = true;
 
   const nativePdf = window.SidRetailAndroid;
   const token = window.__sidRetailPdfToken;
   if (!token) return;
+  window.__sidRetailPdfBridgeInstalled = true;
   const pendingUrls = new Set();
   const deferredRevokes = new Set();
   const fallbackName = "Laporan-SID-Retail.pdf";
