@@ -2,15 +2,18 @@ package com.tbnusantara.sidretailpro;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Message;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -18,21 +21,27 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 
 import android.net.http.SslError;
 
 public class MainActivity extends Activity {
     private static final String APP_HOST = "admin.tbnusantara.com";
     private static final String HOME_URL = "https://admin.tbnusantara.com/";
+    private static final int MAX_PDF_BYTES = 50 * 1024 * 1024;
 
     private FrameLayout root;
     private WebView mainWebView;
     private WebView popupWebView;
     private FrameLayout popupLayer;
+    private final PdfBridge pdfBridge = new PdfBridge();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +77,7 @@ public class MainActivity extends Activity {
             settings.setSafeBrowsingEnabled(true);
         }
 
+        view.addJavascriptInterface(pdfBridge, "SidRetailAndroid");
         view.setBackgroundColor(Color.WHITE);
         view.setWebViewClient(new WebViewClient() {
             @Override
@@ -78,6 +88,16 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView webView, String url) {
                 return routeUrl(webView, Uri.parse(url));
+            }
+
+            @Override
+            public void onPageFinished(WebView webView, String url) {
+                super.onPageFinished(webView, url);
+                Uri page = Uri.parse(url);
+                if ("https".equalsIgnoreCase(page.getScheme()) && APP_HOST.equalsIgnoreCase(page.getHost())) {
+                    String bridge = readPdfBridgeAsset();
+                    if (bridge != null) webView.evaluateJavascript(bridge, null);
+                }
             }
 
             @Override
@@ -115,6 +135,18 @@ public class MainActivity extends Activity {
             }
         });
         return view;
+    }
+
+    private String readPdfBridgeAsset() {
+        try (java.io.InputStream input = getAssets().open("android-pdf-bridge.js");
+             java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            return output.toString("UTF-8");
+        } catch (IOException error) {
+            return null;
+        }
     }
 
     private boolean routeUrl(WebView source, Uri uri) {
@@ -190,6 +222,149 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void openPdf(Uri uri) {
+        Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+        viewIntent.setDataAndType(uri, "application/pdf");
+        viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        viewIntent.setClipData(ClipData.newUri(getContentResolver(), "Laporan PDF", uri));
+        try {
+            startActivity(Intent.createChooser(viewIntent, "Buka PDF dengan"));
+        } catch (ActivityNotFoundException noViewer) {
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("application/pdf");
+            shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            shareIntent.setClipData(ClipData.newUri(getContentResolver(), "Laporan PDF", uri));
+            try {
+                startActivity(Intent.createChooser(shareIntent, "Bagikan PDF"));
+            } catch (ActivityNotFoundException noShareTarget) {
+                Toast.makeText(this, "Tidak ada aplikasi untuk membuka atau membagikan PDF.", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private static String safePdfName(String requested) {
+        String name = requested == null ? "" : requested.replaceAll("[\\\\/:*?\"<>|\\x00-\\x1f]", "_").trim();
+        if (name.isEmpty()) name = "Laporan-SID-Retail.pdf";
+        if (!name.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) name += ".pdf";
+        return name;
+    }
+
+    private File uniquePdfFile(File directory, String requestedName) {
+        String safeName = safePdfName(requestedName);
+        int dot = safeName.toLowerCase(java.util.Locale.ROOT).lastIndexOf(".pdf");
+        String base = safeName.substring(0, dot);
+        File candidate = new File(directory, safeName);
+        int suffix = 1;
+        while (candidate.exists()) {
+            candidate = new File(directory, base + " (" + suffix++ + ").pdf");
+        }
+        return candidate;
+    }
+
+    private final class PdfBridge {
+        private File pendingFile;
+        private FileOutputStream output;
+        private int expectedBytes;
+        private int writtenBytes;
+
+        @JavascriptInterface
+        public synchronized boolean beginPdfDownload(String requestedName, int byteLength) {
+            cleanup();
+            if (byteLength < 100 || byteLength > MAX_PDF_BYTES) return false;
+            File directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (directory == null) directory = new File(getFilesDir(), "downloads");
+            if (!directory.exists() && !directory.mkdirs()) return false;
+
+            try {
+                pendingFile = File.createTempFile("sidretail-pdf-", ".part", directory);
+                output = new FileOutputStream(pendingFile);
+                expectedBytes = byteLength;
+                writtenBytes = 0;
+                return true;
+            } catch (IOException error) {
+                cleanup();
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean appendPdfChunk(String encodedChunk) {
+            if (output == null || encodedChunk == null) return false;
+            try {
+                byte[] bytes = Base64.decode(encodedChunk, Base64.DEFAULT);
+                if (writtenBytes + bytes.length > expectedBytes) return false;
+                output.write(bytes);
+                writtenBytes += bytes.length;
+                return true;
+            } catch (IOException | IllegalArgumentException error) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean finishPdfDownload() {
+            if (output == null || pendingFile == null || writtenBytes != expectedBytes) {
+                cleanup();
+                return false;
+            }
+
+            File completed = null;
+            try {
+                output.flush();
+                output.close();
+                output = null;
+
+                byte[] header = new byte[5];
+                try (FileInputStream input = new FileInputStream(pendingFile)) {
+                    if (input.read(header) != 5 || header[0] != '%' || header[1] != 'P' ||
+                            header[2] != 'D' || header[3] != 'F' || header[4] != '-') {
+                        cleanup();
+                        return false;
+                    }
+                }
+
+                File directory = pendingFile.getParentFile();
+                completed = uniquePdfFile(directory, "Laporan-SID-Retail.pdf");
+                if (!pendingFile.renameTo(completed)) {
+                    throw new IOException("Could not finalize PDF file.");
+                }
+                pendingFile = null;
+                final Uri contentUri = PdfFileProvider.uriForFile(MainActivity.this, completed);
+                runOnUiThread(() -> openPdf(contentUri));
+                return true;
+            } catch (IOException error) {
+                cleanup();
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized void cancelPdfDownload(String reason) {
+            cleanup();
+            final String message = reason == null || reason.trim().isEmpty()
+                    ? "PDF gagal disiapkan di Android."
+                    : reason;
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show());
+        }
+
+        private void cleanup() {
+            if (output != null) {
+                try { output.close(); } catch (IOException ignored) {}
+                output = null;
+            }
+            if (pendingFile != null) {
+                // Remove only the temporary file created by this bridge.
+                // Completed PDFs remain available to Android viewers and share targets.
+                //noinspection ResultOfMethodCallIgnored
+                pendingFile.delete();
+                pendingFile = null;
+            }
+            expectedBytes = 0;
+            writtenBytes = 0;
+        }
+    }
+
     @Override
     public void onBackPressed() {
         if (popupWebView != null) {
@@ -209,9 +384,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-        if (mainWebView != null) {
-            mainWebView.saveState(outState);
-        }
+        if (mainWebView != null) mainWebView.saveState(outState);
         super.onSaveInstanceState(outState);
     }
 
