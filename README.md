@@ -7,6 +7,7 @@
 > **Active development branch:** `ui/ux-polish-v3`  
 > **Status:** `main` holds the accepted stable version; ongoing reviewed work is developed and documented on `ui/ux-polish-v3`.  
 > **Branch and change log:** [docs/BRANCH_AND_CHANGELOG.md](docs/BRANCH_AND_CHANGELOG.md)
+> **Android APK scaffold:** [android/README.md](android/README.md)
 
 ---
 
