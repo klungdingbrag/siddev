@@ -99,8 +99,11 @@ public class MainActivity extends Activity {
                 if ("https".equalsIgnoreCase(page.getScheme()) && APP_HOST.equalsIgnoreCase(page.getHost())) {
                     String bridge = readPdfBridgeAsset();
                     if (bridge != null) {
-                        String token = UUID.randomUUID().toString();
-                        activePdfToken = token;
+                        String token = activePdfToken;
+                        if (token == null) {
+                            token = UUID.randomUUID().toString();
+                            activePdfToken = token;
+                        }
                         webView.evaluateJavascript("window.__sidRetailPdfToken='" + token + "';" + bridge, null);
                     }
                 }
