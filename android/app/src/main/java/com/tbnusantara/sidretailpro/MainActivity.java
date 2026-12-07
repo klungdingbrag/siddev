@@ -227,19 +227,20 @@ public class MainActivity extends Activity {
         viewIntent.setDataAndType(uri, "application/pdf");
         viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         viewIntent.setClipData(ClipData.newUri(getContentResolver(), "Laporan PDF", uri));
-        try {
+        if (!getPackageManager().queryIntentActivities(viewIntent, 0).isEmpty()) {
             startActivity(Intent.createChooser(viewIntent, "Buka PDF dengan"));
-        } catch (ActivityNotFoundException noViewer) {
-            Intent shareIntent = new Intent(Intent.ACTION_SEND);
-            shareIntent.setType("application/pdf");
-            shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
-            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            shareIntent.setClipData(ClipData.newUri(getContentResolver(), "Laporan PDF", uri));
-            try {
-                startActivity(Intent.createChooser(shareIntent, "Bagikan PDF"));
-            } catch (ActivityNotFoundException noShareTarget) {
-                Toast.makeText(this, "Tidak ada aplikasi untuk membuka atau membagikan PDF.", Toast.LENGTH_LONG).show();
-            }
+            return;
+        }
+
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType("application/pdf");
+        shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
+        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        shareIntent.setClipData(ClipData.newUri(getContentResolver(), "Laporan PDF", uri));
+        if (!getPackageManager().queryIntentActivities(shareIntent, 0).isEmpty()) {
+            startActivity(Intent.createChooser(shareIntent, "Bagikan PDF"));
+        } else {
+            Toast.makeText(this, "Tidak ada aplikasi untuk membuka atau membagikan PDF.", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -256,15 +257,14 @@ public class MainActivity extends Activity {
         String base = safeName.substring(0, dot);
         File candidate = new File(directory, safeName);
         int suffix = 1;
-        while (candidate.exists()) {
-            candidate = new File(directory, base + " (" + suffix++ + ").pdf");
-        }
+        while (candidate.exists()) candidate = new File(directory, base + " (" + suffix++ + ").pdf");
         return candidate;
     }
 
     private final class PdfBridge {
         private File pendingFile;
         private FileOutputStream output;
+        private String pendingName;
         private int expectedBytes;
         private int writtenBytes;
 
@@ -279,6 +279,7 @@ public class MainActivity extends Activity {
             try {
                 pendingFile = File.createTempFile("sidretail-pdf-", ".part", directory);
                 output = new FileOutputStream(pendingFile);
+                pendingName = safePdfName(requestedName);
                 expectedBytes = byteLength;
                 writtenBytes = 0;
                 return true;
@@ -309,7 +310,7 @@ public class MainActivity extends Activity {
                 return false;
             }
 
-            File completed = null;
+            File completed;
             try {
                 output.flush();
                 output.close();
@@ -324,12 +325,10 @@ public class MainActivity extends Activity {
                     }
                 }
 
-                File directory = pendingFile.getParentFile();
-                completed = uniquePdfFile(directory, "Laporan-SID-Retail.pdf");
-                if (!pendingFile.renameTo(completed)) {
-                    throw new IOException("Could not finalize PDF file.");
-                }
+                completed = uniquePdfFile(pendingFile.getParentFile(), pendingName);
+                if (!pendingFile.renameTo(completed)) throw new IOException("Could not finalize PDF file.");
                 pendingFile = null;
+                pendingName = null;
                 final Uri contentUri = PdfFileProvider.uriForFile(MainActivity.this, completed);
                 runOnUiThread(() -> openPdf(contentUri));
                 return true;
@@ -354,12 +353,11 @@ public class MainActivity extends Activity {
                 output = null;
             }
             if (pendingFile != null) {
-                // Remove only the temporary file created by this bridge.
-                // Completed PDFs remain available to Android viewers and share targets.
                 //noinspection ResultOfMethodCallIgnored
                 pendingFile.delete();
                 pendingFile = null;
             }
+            pendingName = null;
             expectedBytes = 0;
             writtenBytes = 0;
         }
@@ -368,11 +366,8 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (popupWebView != null) {
-            if (popupWebView.canGoBack()) {
-                popupWebView.goBack();
-            } else {
-                closePopup();
-            }
+            if (popupWebView.canGoBack()) popupWebView.goBack();
+            else closePopup();
             return;
         }
         if (mainWebView != null && mainWebView.canGoBack()) {
