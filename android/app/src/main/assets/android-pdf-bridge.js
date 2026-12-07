@@ -4,7 +4,9 @@
 
   const nativePdf = window.SidRetailAndroid;
   const pendingUrls = new Set();
+  const deferredRevokes = new Set();
   const fallbackName = "Laporan-SID-Retail.pdf";
+  const originalRevoke = URL.revokeObjectURL.bind(URL);
 
   async function handoffPdf(blobUrl, filename) {
     if (pendingUrls.has(blobUrl)) return;
@@ -47,8 +49,21 @@
       nativePdf.cancelPdfDownload(error?.message || "PDF gagal dibuka di Android.");
     } finally {
       pendingUrls.delete(blobUrl);
+      if (deferredRevokes.has(blobUrl)) {
+        deferredRevokes.delete(blobUrl);
+        originalRevoke(blobUrl);
+      }
     }
   }
+
+  // Jaga Blob tetap hidup saat halaman langsung memanggil revokeObjectURL setelah klik.
+  URL.revokeObjectURL = function (blobUrl) {
+    if (pendingUrls.has(blobUrl)) {
+      deferredRevokes.add(blobUrl);
+      return;
+    }
+    originalRevoke(blobUrl);
+  };
 
   // Situs memakai anchor download sebagai fallback saat popup PDF tidak tersedia.
   // Tangkap anchor Blob PDF sebelum WebView mengirimnya ke DownloadListener.
@@ -64,7 +79,6 @@
   }, true);
 
   // Paksa jalur fallback anchor pada fungsi web yang membuka Blob dengan window.open.
-  // Anchor tersebut membawa nama file yang ditentukan halaman.
   const originalOpen = window.open;
   window.open = function (url, ...args) {
     if (typeof url === "string" && url.startsWith("blob:")) return null;
