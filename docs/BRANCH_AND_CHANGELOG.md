@@ -23,18 +23,25 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-07 — Perbaikan pembukaan PDF di APK Android
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `d19ab14e`, `3c20b0dd`, `e67eeb40`
+- **Area:** `android/app/src/main/java/com/tbnusantara/sidretailpro/MainActivity.java`, `android/app/src/main/assets/android-pdf-bridge.js`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/tbnusantara/sidretailpro/PdfFileProvider.java`, dan `android/README.md`.
+- **Perubahan:** APK menangkap PDF Blob dari WebView, mengirimnya per potongan, memvalidasi signature PDF, menyimpan file di direktori privat aplikasi, dan membuka chooser Android dengan content URI read-only. Jalur website, API, dan GAS tidak diubah.
+- **Status review:** Source sudah ditinjau; belum dibangun ulang atau diuji pada perangkat setelah perubahan ini.
+- **Status deployment:** Belum dipasang sebagai APK baru. Pengguna perlu pull branch, build APK debug baru, instal, lalu menguji PDF.
+
 ### 2026-12-07 — Scaffold Android WebView (tahap 1)
 
 - **Branch:** `ui/ux-polish-v3`
 - **Status review:** Source scaffold selesai; belum dibuild atau diuji di perangkat.
 - **Status deployment:** Belum ada APK rilis.
 - **Area:** Folder baru `android/`; file web dan backend/API tidak diubah.
-- **Perubahan:** Proyek Android native Java/WebView untuk membuka `https://admin.tbnusantara.com/`, dengan allowlist navigasi, tautan luar ke aplikasi Android, popup dasar, ikon, serta panduan Android Studio.
+- **Perubahan:** Proyek Android native Java/WebView untuk membuka `https://admin.tbnusantara.com/`, dengan allowlist navigasi, tautan luar ke aplikasi Android, popup, ikon, serta panduan Android Studio.
 - **Konfigurasi:** AGP 8.13.2, Gradle 8.13, Java 17, min API 24, target API 34.
-- **Batas uji berikutnya:** PDF Blob dari laporan dan tautan eksternal perlu diuji pada perangkat; jangan membagikan APK sebagai rilis sebelum alur tersebut ditinjau.
 - **Commit scaffold:** `5386175c`, `cedfc4e0`, `ca1249f0`, `7e0d2f16`, `27b9fca7`, `9f84b350`, `705e0cd6`, `75123711`, `2ea0d15d`, `81d04213`, `9d206bce`, `28d89d6f`, `e6437f7e`.
-- **Langkah berikutnya:** Open folder `android/` di Android Studio, lakukan Gradle Sync/build debug, lalu uji pada perangkat Android.
-
+- **Catatan:** Penanganan PDF Blob ditambahkan pada perubahan terpisah di atas.
 
 ### 2026-12-06 — Sinkronisasi versi stabil
 
