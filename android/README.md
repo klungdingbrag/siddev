@@ -15,25 +15,27 @@ Kode web, API GAS, dan aturan transaksi tidak disalin atau diubah oleh proyek in
 
 Versi source saat ini memakai Android Gradle Plugin 8.13.2, Gradle 8.13, Java 17, minimum Android API 24, dan target API 34.
 
-## Ruang lingkup tahap pertama
+## Fitur Android
 
 - Memuat domain aplikasi utama di dalam WebView.
-- Membuka tautan luar melalui aplikasi Android yang sesuai.
+- Membuka tautan luar melalui aplikasi Android.
 - Mendukung navigasi kembali dan popup halaman.
+- Menangani PDF Blob dari halaman: APK menerima data PDF, menyimpan salinan app-specific, lalu menampilkan pilihan aplikasi untuk membuka atau membagikannya.
+- Membatasi PDF yang diterima hingga 50 MB dan memvalidasi header PDF sebelum dibuka.
 - Menolak koneksi HTTP biasa serta mengabaikan sertifikat TLS yang tidak valid.
 - Tidak menyimpan API key atau credential di aplikasi Android.
 
-## Validasi sebelum APK dibagikan
+PDF disimpan dalam direktori privat khusus aplikasi di perangkat. Akses ke aplikasi pembuka diberikan melalui content URI read-only; file tidak dibuat publik ke penyimpanan bersama.
 
-Uji pada perangkat Android:
+## Validasi perangkat
+
+Setelah mengambil perubahan terbaru dan membangun APK debug, uji pada perangkat Android:
 
 - Login dan navigasi seluruh halaman yang dipakai.
-- Pemilihan file jika diperlukan, tautan WhatsApp, dan link Google Drive.
-- Pembuatan serta penyimpanan PDF, terutama laporan PDF yang dibuat dari Blob browser.
-- Perilaku tombol Back, rotasi layar, dan koneksi terputus.
+- Unduh/buka PDF dari Piutang, Pelanggan, Tabungan, Invoice, dan Surat Jalan.
+- Pastikan chooser Android menawarkan aplikasi PDF atau opsi berbagi, lalu verifikasi file dapat dibuka.
+- Tautan WhatsApp dan Google Drive, tombol Back, rotasi layar, serta koneksi terputus.
 
-PDF Blob dan semua tautan eksternal belum dinyatakan lolos uji pada tahap scaffold ini. Jika PDF Blob tidak dapat disimpan dari WebView, kita akan menambahkan penanganan khusus Android setelah hasil uji perangkat terlihat, tanpa mengubah alur web produksi.
+## Build APK
 
-## Build APK rilis
-
-Setelah uji perangkat dan review selesai, gunakan **Build > Generate Signed Bundle / APK > APK**. Simpan keystore di lokasi privat yang dicadangkan dan jangan commit file keystore, password, atau konfigurasi signing ke repository.
+Di Android Studio pilih **Build > Build Bundle(s) / APK(s) > Build APK(s)** untuk membuat APK debug. Setelah uji perangkat dan review selesai, gunakan **Build > Generate Signed Bundle / APK > APK** untuk rilis. Simpan keystore di lokasi privat yang dicadangkan dan jangan commit file keystore, password, atau konfigurasi signing ke repository.
