@@ -6,6 +6,12 @@ Proyek Android ini adalah wadah WebView untuk membuka aplikasi yang sudah berjal
 
 Kode web, API GAS, dan aturan transaksi tidak disalin atau diubah oleh proyek ini. APK memerlukan koneksi internet untuk memuat situs dan mengambil data.
 
+## Status tahap APK
+
+APK sudah dibangun, dipasang, dan dicoba di ponsel. Pengguna melaporkan aplikasi berjalan normal, termasuk setelah perbaikan alur PDF Android. Tahap pengembangan Android saat ini sudah mencapai APK yang berjalan di perangkat dan ditutup sementara.
+
+Jika pengembangan APK dilanjutkan nanti, perubahan tetap dicatat di branch `ui/ux-polish-v3`, lalu APK perlu dibangun ulang untuk menerima perubahan tersebut.
+
 ## Membuka di Android Studio
 
 1. Ambil/sinkronkan branch `ui/ux-polish-v3`.
@@ -27,9 +33,9 @@ Versi source saat ini memakai Android Gradle Plugin 8.13.2, Gradle 8.13, Java 17
 
 PDF disimpan dalam direktori privat khusus aplikasi di perangkat. Akses ke aplikasi pembuka diberikan melalui content URI read-only; file tidak dibuat publik ke penyimpanan bersama.
 
-## Validasi perangkat
+## Catatan validasi perangkat
 
-Setelah mengambil perubahan terbaru dan membangun APK debug, uji pada perangkat Android:
+Pengujian APK yang dilaporkan pengguna menunjukkan aplikasi berjalan normal. Untuk perubahan Android berikutnya, ulangi pemeriksaan perangkat berikut:
 
 - Login dan navigasi seluruh halaman yang dipakai.
 - Unduh/buka PDF dari Piutang, Pelanggan, Tabungan, Invoice, dan Surat Jalan.
