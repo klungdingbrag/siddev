@@ -28,7 +28,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Branch:** `ui/ux-polish-v3`
 - **Commit source:** `8f31990c`, `f51d1740`, `50dafa65`, `8ff928ae`, `4eac9989`
 - **Area:** halaman Invoice, API GAS Invoice, skema tab `Invoices`, dan dokumentasi migrasi.
-- **Perubahan:** Pengguna dapat mengatur tampilan baris **Jumlah Yang Harus Dibayar** per invoice. Nilai ini tersimpan di draft dan pilihan default untuk draft lama tetap tampil. Perhitungan DPP, PPN, PPh, serta total payable tidak berubah. Fungsi migrasi hanya menambahkan kolom `show_total_payable` setelah memvalidasi header lama; baris data lama tidak ditulis ulang.
+- **Perubahan:** Pengguna dapat mengatur tampilan baris **Jumlah Yang Harus Dibayar** per invoice, termasuk menghilangkannya dari teks ringkasan WhatsApp saat opsi mati. Nilai tersimpan di draft; draft lama secara default tetap menampilkan jumlah. Perhitungan DPP, PPN, PPh, serta total payable tidak berubah. Fungsi migrasi hanya menambahkan kolom `show_total_payable` setelah memvalidasi header lama; baris data lama tidak ditulis ulang.
 - **Status review:** Source sudah dicatat; belum diuji pengguna.
 - **Status deployment:** Belum diterapkan ke GAS maupun hosting. Migrasi kolom dan deployment versi GAS baru diperlukan sebelum fitur dipakai.
 
