@@ -1,6 +1,6 @@
 # Alur Branch dan Catatan Perubahan
 
-**Terakhir diperbarui:** 7 Desember 2026
+**Terakhir diperbarui:** 9 Desember 2026
 
 ## Pembagian branch
 
@@ -22,6 +22,14 @@ Setiap perubahan fitur, perbaikan bug, refactor, atau penyesuaian UI yang masuk 
 Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan keputusan, tetapi tidak dianggap sebagai perubahan yang masih aktif.
 
 ## Riwayat perubahan
+
+### 2026-12-09 — APK diuji di perangkat dan tahap ditutup sementara
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** Proyek Android di folder `android/`.
+- **Perubahan:** README diperbarui untuk mencatat bahwa APK sudah dibangun, dipasang, dan dicoba di ponsel; pengguna melaporkan aplikasi berjalan normal. Tahap Android saat ini telah sampai pada APK yang berjalan di perangkat.
+- **Status review:** Pengguna telah meninjau pemakaian APK dan menyatakan berjalan normal.
+- **Status deployment:** APK sudah dipasang pada perangkat pengguna. Pengembangan APK ditutup sementara; perubahan berikutnya tetap melalui branch ini dan memerlukan build APK baru.
 
 ### 2026-12-07 — Perbaikan pembukaan PDF di APK Android
 
