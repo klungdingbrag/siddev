@@ -10,7 +10,7 @@ Source Google Apps Script untuk penyimpanan halaman Invoice. Proyek ini tetap te
 
 ## Struktur data
 
-`Invoices` menyimpan identitas invoice, tanggal, penerima, nomor nota, subtotal harga termasuk PPN, DPP, potongan PPN, pengaturan dan potongan PPh, jumlah yang harus dibayar, rekening, penanda tangan, status draft, serta waktu pembuatan/perubahan.
+`Invoices` menyimpan identitas invoice, tanggal, penerima, nomor nota, subtotal harga termasuk PPN, DPP, potongan PPN, pengaturan PPh, jumlah yang harus dibayar, preferensi tampilan jumlah bayar, rekening, penanda tangan, status draft, serta waktu pembuatan/perubahan.
 
 `InvoiceItems` menyimpan baris barang dengan relasi `invoice_id`, urutan baris, nama, qty, satuan, harga termasuk pajak, dan jumlah baris.
 
@@ -56,11 +56,22 @@ Frontend mengirim JSON sebagai `Content-Type: text/plain;charset=utf-8` untuk me
   "invoiceDate": "2026-10-17",
   "recipientName": "Nama penerima",
   "items": [{"name": "Nama barang", "qty": 1, "unit": "pcs", "price": 15000}],
-  "pphEnabled": false
+  "pphEnabled": false,
+  "showTotalPayable": true
 }
 ```
 
-Field lain yang didukung: `invoiceId` (untuk memperbarui draft), `noteNumber`, `recipientAddress`, `recipientPhone`, `bank`, `accountName`, `accountNumber`, dan `signerName`. Harga input sudah termasuk PPN. Server menghitung ulang DPP, PPN, PPh (jika aktif), dan total bayar. Response sukses dibungkus sebagai `{"success":true,"data":...}`; kegagalan sebagai `{"success":false,"message":"..."}`.
+Field lain yang didukung: `invoiceId` (untuk memperbarui draft), `noteNumber`, `recipientAddress`, `recipientPhone`, `showTotalPayable`, `bank`, `accountName`, `accountNumber`, dan `signerName`. Harga input sudah termasuk PPN. `showTotalPayable` hanya mengatur apakah baris **Jumlah Yang Harus Dibayar** terlihat pada invoice; perhitungan PPN, PPh, dan `totalPayable` tetap dihitung serta disimpan seperti sebelumnya. Draft lama secara default tetap menampilkan jumlah bayar. Response sukses dibungkus sebagai `{"success":true,"data":...}`; kegagalan sebagai `{"success":false,"message":"..."}`.
+
+## Migrasi preferensi tampilan invoice
+
+Untuk Spreadsheet Invoice yang sudah digunakan, setelah menyalin source terbaru dari folder ini ke GAS:
+
+1. Jalankan `migrateInvoicePayableVisibilityColumn()` satu kali. Fungsi ini memeriksa header lama lalu hanya menambahkan kolom `show_total_payable` di ujung sheet `Invoices`; baris invoice lama tidak ditulis ulang.
+2. Simpan dan deploy sebagai versi web app baru pada deployment Invoice yang sama.
+3. Deploy frontend terbaru dari branch `ui/ux-polish-v3`.
+
+Jika header tidak cocok dengan skema lama, migrasi berhenti tanpa mengubah Spreadsheet. Jangan jalankan `setupInvoiceSpreadsheet()` untuk migrasi ini.
 
 ## Nippon Paint
 
