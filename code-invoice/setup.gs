@@ -11,7 +11,7 @@ const INV_SHEET_HEADERS = Object.freeze({
     "total_qty", "subtotal_gross", "dpp", "ppn_deduction",
     "pph_enabled", "pph_rate", "pph_deduction", "total_payable",
     "bank", "account_name", "account_number", "signer_name",
-    "status", "created_at", "updated_at"
+    "status", "created_at", "updated_at", "show_total_payable"
   ],
   items: [
     "item_id", "invoice_id", "line_no", "item_name",
@@ -93,6 +93,50 @@ function setupInvoiceSpreadsheet() {
     spreadsheetName: spreadsheet.getName(),
     sheets: specs.map(function (spec) { return spec.name; }),
     message: "Struktur Spreadsheet Invoice siap digunakan."
+  };
+}
+
+/**
+ * Add the new payable-visibility field to an existing Invoices sheet.
+ * This migration only appends one header; it does not rewrite existing rows.
+ * Run once before deploying the matching Code.gs version.
+ */
+function migrateInvoicePayableVisibilityColumn() {
+  const spreadsheet = invoiceGetSpreadsheet_();
+  const sheet = spreadsheet.getSheetByName("Invoices");
+  if (!sheet) throw new Error("Sheet Invoices belum tersedia.");
+
+  const headers = INV_SHEET_HEADERS.invoices;
+  const newHeader = headers[headers.length - 1];
+  const lastColumn = sheet.getLastColumn();
+
+  if (lastColumn === headers.length &&
+      sheet.getRange(1, lastColumn).getDisplayValue() === newHeader) {
+    return { ok: true, added: false, message: "Kolom show_total_payable sudah tersedia." };
+  }
+
+  const legacyHeaders = headers.slice(0, -1);
+  if (lastColumn !== legacyHeaders.length) {
+    throw new Error("Struktur kolom Invoices tidak sesuai untuk migrasi aman. Tidak ada perubahan yang dilakukan.");
+  }
+
+  const currentHeaders = sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0];
+  if (legacyHeaders.some(function (header, index) { return currentHeaders[index] !== header; })) {
+    throw new Error("Header Invoices berbeda dari skema lama. Tidak ada perubahan yang dilakukan.");
+  }
+
+  const headerCell = sheet.getRange(1, lastColumn + 1);
+  headerCell.setValue(newHeader)
+    .setFontWeight("bold")
+    .setBackground("#0b3f88")
+    .setFontColor("#ffffff");
+  sheet.autoResizeColumn(lastColumn + 1);
+
+  return {
+    ok: true,
+    added: true,
+    column: lastColumn + 1,
+    message: "Kolom show_total_payable ditambahkan. Data invoice lama tetap dipertahankan."
   };
 }
 
