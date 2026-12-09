@@ -14,7 +14,7 @@ const INV_SPREADSHEET_PROPERTY = "INVOICE_SPREADSHEET_ID";
 const INV_PPH_RATE = 0.015;
 const INV_VAT_INCLUDED_RATE = 0.11;
 const INV_ALLOWED_PARENT_ORIGIN = "https://admin.tbnusantara.com";
-const INV_BUILD_TAG = "2026-11-08-bonus-tukang-v1";
+const INV_BUILD_TAG = "2026-12-09-invoice-payable-visibility-v1";
 
 /** JSON API for the standalone Invoice frontend. GET is read-only; POST saves drafts. */
 function doGet(e) {
@@ -261,6 +261,7 @@ function invoiceBuildPayload_(payload) {
   const dpp = Math.round(subtotalGross / (1 + INV_VAT_INCLUDED_RATE));
   const ppn = subtotalGross - dpp;
   const pphEnabled = payload.pphEnabled === true;
+  const showTotalPayable = payload.showTotalPayable !== false;
   const pph = pphEnabled ? Math.round(dpp * INV_PPH_RATE) : 0;
 
   return {
@@ -277,6 +278,7 @@ function invoiceBuildPayload_(payload) {
     dpp: dpp,
     ppnDeduction: ppn,
     pphEnabled: pphEnabled,
+    showTotalPayable: showTotalPayable,
     pphRate: pphEnabled ? INV_PPH_RATE : 0,
     pphDeduction: pph,
     totalPayable: subtotalGross - ppn - pph,
@@ -294,7 +296,7 @@ function invoiceHeaderValues_(data, invoiceId, createdAt, updatedAt) {
     data.totalQty, data.subtotalGross, data.dpp, data.ppnDeduction,
     data.pphEnabled, data.pphRate, data.pphDeduction, data.totalPayable,
     data.bank, data.accountName, data.accountNumber, data.signerName,
-    "DRAFT", createdAt, updatedAt
+    "DRAFT", createdAt, updatedAt, data.showTotalPayable
   ];
 }
 
@@ -320,6 +322,9 @@ function invoiceObjectFromRow_(row, map) {
     pphRate: Number(get("pph_rate") || 0),
     pphDeduction: Number(get("pph_deduction") || 0),
     totalPayable: Number(get("total_payable") || 0),
+    showTotalPayable: map.show_total_payable === undefined ||
+      get("show_total_payable") === "" || get("show_total_payable") == null ||
+      get("show_total_payable") === true || String(get("show_total_payable")).toUpperCase() === "TRUE",
     bank: String(get("bank") || ""),
     accountName: String(get("account_name") || ""),
     accountNumber: String(get("account_number") || ""),
