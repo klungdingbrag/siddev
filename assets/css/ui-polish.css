@@ -1322,6 +1322,10 @@ textarea:focus-visible {
     width: 100%;
     max-width: 100%;
   }
+
+  .dashboard-chart-wrap-profit-daily {
+    min-height: 270px;
+  }
 }
 
 @media (max-width: 520px) {
