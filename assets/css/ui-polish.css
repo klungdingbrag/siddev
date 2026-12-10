@@ -1033,6 +1033,29 @@ textarea:focus-visible {
    UI/UX POLISH V2 — DASHBOARD + DATA UX
    ========================================================= */
 
+/* ---------- Dashboard desktop density (Phase 1) ---------- */
+
+@media (min-width: 1101px) {
+  .dashboard-panel-head {
+    min-height: 68px;
+    padding: 14px 19px;
+  }
+
+  .dashboard-chart-wrap,
+  .dashboard-chart-wrap-profit,
+  .dashboard-chart-wrap-profit-daily {
+    min-height: 244px;
+  }
+
+  .dashboard-chart {
+    height: 226px;
+  }
+
+  .dashboard-chart-empty {
+    min-height: 216px;
+  }
+}
+
 /* ---------- Dashboard hierarchy ---------- */
 
 .dashboard-kpi {
