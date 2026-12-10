@@ -6,6 +6,7 @@ const CUSTOMER_CACHE_TTL_MS = 2 * 60 * 1000;
 const state = {
   loaded: false,
   loading: false,
+  dataSavedAt: 0,
   rows: [],
   filtered: [],
   page: 1,
@@ -88,9 +89,25 @@ function applyCustomerData(result, savedAt) {
 
   filterAndRender();
 
-  const age = Date.now() - Number(savedAt || Date.now());
+  state.dataSavedAt = Number(savedAt) || Date.now();
+  const age = Date.now() - state.dataSavedAt;
   setRefreshButton(false, age);
+  setCustomerDataStatus(
+    age < CUSTOMER_CACHE_TTL_MS ? "Cache" : "Cache",
+    "Diperbarui " + formatCustomerUpdatedAt(state.dataSavedAt)
+  );
   return true;
+}
+
+function formatCustomerUpdatedAt(timestamp) {
+  return new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeStyle: "short" }).format(new Date(timestamp));
+}
+
+function setCustomerDataStatus(status, detail) {
+  const statusEl = document.querySelector("#customer-status");
+  const detailEl = document.querySelector("#customer-status-detail");
+  if (statusEl) statusEl.textContent = status;
+  if (detailEl) detailEl.textContent = detail;
 }
 
 function money(value) {
@@ -242,6 +259,7 @@ async function loadCustomers(mountId, force = false) {
   // Cache fresh: tampilkan langsung tanpa request ulang ke backend.
   if (!force && cached && cached.ageMs < CUSTOMER_CACHE_TTL_MS) {
     applyCustomerData(cached.result, cached.savedAt);
+    setCustomerDataStatus("Cache", "Data tersimpan · diperbarui " + formatCustomerUpdatedAt(cached.savedAt));
     setCustomerState("", "");
     return;
   }
@@ -249,7 +267,9 @@ async function loadCustomers(mountId, force = false) {
   // Cache stale: tampilkan data lama terlebih dahulu, lalu refresh di background.
   if (!force && cached) {
     applyCustomerData(cached.result, cached.savedAt);
+    setCustomerDataStatus("Memuat", "Cache · memperbarui data dari server");
     setCustomerState("", "");
+    setRefreshButton(true);
     refreshCustomersFromBackend(mountId, false);
     return;
   }
@@ -257,12 +277,14 @@ async function loadCustomers(mountId, force = false) {
   // Manual Refresh: pertahankan data yang sudah tampil dan refresh di background.
   if (force && state.loaded) {
     setRefreshButton(true);
+    setCustomerDataStatus("Memuat", "Memperbarui data terbaru · data terakhir tetap ditampilkan");
     await refreshCustomersFromBackend(mountId, true);
     return;
   }
 
   state.loading = true;
   setCustomerState("loading", "Mengambil seluruh pelanggan aktif finansial...");
+  setCustomerDataStatus("Memuat", "Mengambil data terbaru dari server");
   setRefreshButton(true);
 
   try {
@@ -288,8 +310,10 @@ async function refreshCustomersFromBackend(mountId, isManualRefresh) {
       throw new Error("Struktur respons pelanggan tidak dikenali.");
     }
 
-    writeCustomerCache(result);
-    applyCustomerData(result, Date.now());
+    const savedAt = Date.now();
+    writeCustomerCache(result, savedAt);
+    applyCustomerData(result, savedAt);
+    setCustomerDataStatus("Terkini", "Diperbarui " + formatCustomerUpdatedAt(savedAt));
     setCustomerState("", "");
   } catch (error) {
     if (!isCustomerMounted(mountId)) return;
@@ -300,9 +324,10 @@ async function refreshCustomersFromBackend(mountId, isManualRefresh) {
       state.filtered = [];
       renderCustomerRows();
       setCustomerState("error", error.message || "Gagal mengambil data pelanggan.");
+      setCustomerDataStatus("Gagal", error.message || "Data pelanggan belum tersedia.");
     } else {
       console.warn("[CUSTOMER CACHE] refresh failed:", error);
-      // Data cache tetap ditampilkan. Tidak perlu mengganggu pengguna.
+      setCustomerDataStatus("Cache", "Refresh gagal · diperbarui " + formatCustomerUpdatedAt(state.dataSavedAt));
     }
   } finally {
     if (isCustomerMounted(mountId)) {
