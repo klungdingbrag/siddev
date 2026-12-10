@@ -93,7 +93,7 @@ function applyCustomerData(result, savedAt) {
   const age = Date.now() - state.dataSavedAt;
   setRefreshButton(false, age);
   setCustomerDataStatus(
-    age < CUSTOMER_CACHE_TTL_MS ? "Cache" : "Cache",
+    "Cache",
     "Diperbarui " + formatCustomerUpdatedAt(state.dataSavedAt)
   );
   return true;
@@ -166,6 +166,7 @@ export function renderPelangganPage() {
 
   state.loaded = false;
   state.loading = false;
+  state.dataSavedAt = 0;
   state.rows = [];
   state.filtered = [];
   state.page = 1;
