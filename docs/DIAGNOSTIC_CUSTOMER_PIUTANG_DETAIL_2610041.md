@@ -44,6 +44,20 @@ Tambahkan file ini secara terpisah ke proyek GAS yang sama, lalu jalankan dari e
 
 Interpretasi awal: bila query key-only cepat tetapi filter outstanding lambat, masalah terkait kondisi/filter pada tabel transaksi; bila LIMIT 1 cepat dan limit lebih besar melambat, waktu bertambah bersama volume data/response. Hasil ini memberi arah, bukan bukti langsung tentang indeks atau struktur internal server.
 
+## Probe isolasi kolom dan filter
+
+Log query-shape V1 menunjukkan `SELECT kode ... LIMIT 1` berhasil dalam 4.109 ms. Probe berikutnya yang memilih `kode,piutang` sekaligus menambahkan kondisi `piutang > 0` gagal dengan UrlFetch timeout dalam 8.266 ms. Karena dua unsur berubah sekaligus, hasil V1 belum membuktikan unsur mana yang menyebabkan timeout.
+
+Untuk memisahkannya, tambahkan file `code/CustomerPiutangPredicate_Diagnostic_2610041_V2.gs` ke proyek GAS yang sama dan jalankan fungsi:
+
+```js
+diagnoseCustomerPiutangPredicate2610041V2()
+```
+
+Fungsi ini menjalankan empat query `LIMIT 1`: kolom `piutang` tanpa filter, filter `piutang > 0` dengan kolom `kode` saja, seluruh kolom detail tanpa filter, dan bentuk kolom + filter yang sama dengan produksi. Setiap probe dicatat terpisah dan probe berikutnya tetap berjalan walau satu gagal, supaya pembanding tetap tersedia. Fungsi hanya membaca data, tanpa retry, dan tidak mencatat isi baris. Total maksimal empat request.
+
+Interpretasi: jika pemilihan kolom `piutang` tanpa filter gagal, proyeksi kolom perlu diperiksa; jika filter gagal meskipun hanya memilih `kode`, kondisi/filter menjadi tersangka utama; jika dua query terpisah berhasil tetapi bentuk gabungannya gagal, interaksi kondisi + proyeksi perlu ditelusuri lebih lanjut. Hasil menunjukkan arah investigasi, bukan detail indeks internal SID Retail.
+
 ## Membaca hasil
 
 - **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
