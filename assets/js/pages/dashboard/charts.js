@@ -233,9 +233,9 @@ export function renderProfitDailyChart(container, rows, salesRows, monthlyTotal,
   }
 
   const salesByDate = new Map((Array.isArray(salesRows) ? salesRows : []).map((row) => [row.tanggal, row]));
-  const width = 700;
+  const width = 500;
   const height = 300;
-  const pad = { top: 24, right: 20, bottom: 42, left: 70 };
+  const pad = { top: 24, right: 16, bottom: 42, left: 78 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
   const max = Math.max(...rows.map((row) => row.total_laba), 1);
@@ -249,7 +249,7 @@ export function renderProfitDailyChart(container, rows, salesRows, monthlyTotal,
   });
 
   const path = points.map((point, index) => (index ? "L" : "M") + " " + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ");
-  const yTicks = [0, .25, .5, .75, 1].map((ratio) => ({
+  const yTicks = [0, 1 / 3, 2 / 3, 1].map((ratio) => ({
     y: pad.top + plotH - ratio * plotH,
     value: max - ratio * (max - min)
   }));
