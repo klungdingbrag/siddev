@@ -23,6 +23,15 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Tahap 4 audit UX: hapus duplikasi CSS yang terverifikasi
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit:** `1f2e8607` (CSS), `29e13c3b` (cache key).
+- **Area:** `assets/css/ui-polish.css` dan referensinya di `index.html`.
+- **Perubahan:** Menghapus 14 deklarasi yang identik dengan `app.css` pada selector dan konteks breakpoint yang sama. Deklarasi yang berbeda, selector dengan aturan khusus, serta CSS Invoice, Kalkulator, dan cetak tetap dipertahankan.
+- **Status review:** Menunggu tinjauan pengguna; perubahan hanya menghilangkan aturan identik dan tidak dimaksudkan mengubah hasil cascade.
+- **Status deployment:** Belum diverifikasi pada build situs.
+
 ### 2026-12-10 — Pemulihan Dashboard setelah regresi pemisahan helper
 
 - **Branch:** `ui/ux-polish-v3`
