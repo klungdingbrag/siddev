@@ -23,6 +23,15 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Keterbacaan label grafik Dashboard
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `5721bf51`, `5dd179ed`, `fa751c16`, `3f56c344`, `2f7b8ee4`.
+- **Area:** Grafik omzet, laba bulanan, dan laba harian pada Dashboard.
+- **Perubahan:** Ukuran label sumbu SVG dinaikkan dari 10 px menjadi 12 px. Area koordinat grafik laba harian disesuaikan dari lebar 700 menjadi 500 agar label tetap terbaca di panel lebih sempit; garis bantu nilai dikurangi dari lima menjadi empat. Cache key aset terkait diperbarui. Data, rumus, tooltip, dan interaksi grafik tidak diubah.
+- **Status review:** Menunggu tinjauan pengguna pada desktop.
+- **Status deployment:** Belum diterapkan.
+
 ### 2026-12-10 — Audit kartu/panel dan koreksi cascade Dashboard
 
 - **Branch:** `ui/ux-polish-v3`
