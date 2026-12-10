@@ -26,12 +26,12 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 ### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
 
 - **Branch:** `ui/ux-polish-v3`
-- **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (probe query shape), `4b32158e` (isolasi kolom/filter), `aa26a7e9`, `cf09a33c`, `8b80a55b` (panduan).
-- **Area:** tiga file diagnosa GAS terpisah di `code/` untuk query detail, query shape, dan isolasi kolom/filter, beserta dokumentasi.
-- **Perubahan/temuan:** Diagnosa tahap mengukur query nota, transformasi/sort, dan lookup kontak terpisah. Hasil pengguna menunjukkan query outstanding pada `penjualan` menerima HTTP 504 setelah 61.251 ms, transformasi tidak berjalan, sedangkan lookup `pelanggan` berhasil dalam 1.317 ms. Probe query shape menemukan `SELECT kode ... LIMIT 1` berhasil 4.109 ms, sementara probe yang sekaligus menambah kolom `piutang` dan kondisi `piutang > 0` gagal UrlFetch dalam 8.266 ms; dua unsur tersebut belum terpisah. Probe V2 membandingkan kolom dan filter secara terpisah dalam empat query `LIMIT 1`, tanpa retry.
+- **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (query shape), `4b32158e` (isolasi kolom/filter), `07ccff9b` (batas hasil bertahap), `aa26a7e9`, `cf09a33c`, `8b80a55b`, `e678a6c2` (panduan).
+- **Area:** File diagnosa GAS terpisah di `code/` dan panduan investigasi.
+- **Perubahan/temuan:** Query detail produksi untuk pelanggan ini menerima HTTP 504 setelah 61.251 ms; lookup kontak berhasil 1.317 ms. Isolasi V2 membuat keempat variasi `LIMIT 1` berhasil dalam 2.017–3.059 ms, termasuk query produksi dengan filter outstanding. Ini mengurangi kemungkinan kolom atau predikat tunggal sebagai penyebab, tetapi volume hasil masih perlu diukur. Probe V3 membatasi query produksi bertahap pada LIMIT 10, 25, 50, dan 100, tanpa retry dan berhenti setelah error atau 15 detik.
 - **Batas dampak:** Fungsi manual tidak didaftarkan ke `doGet`/`doPost` dan tidak mengubah fungsi produksi maupun tabel SID Retail. Request baca menggunakan generator TRX normal yang memperbarui counter di Script Properties.
-- **Cara menjalankan:** [Panduan diagnosa](DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md). Salin file yang diperlukan ke proyek GAS yang sama dan jalankan dari editor; tidak perlu deploy ulang Web App.
-- **Status review:** Menunggu pengguna menjalankan probe isolasi kolom/filter V2; handler produksi belum diubah.
+- **Cara menjalankan:** [Panduan diagnosa](DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md). Salin file V3 ke proyek GAS yang sama dan jalankan dari editor; tidak perlu deploy ulang Web App.
+- **Status review:** Menunggu hasil probe V3 batas hasil bertahap; handler produksi belum diubah.
 - **Status deployment:** Tidak ada perubahan produksi atau deployment GAS.
 
 
