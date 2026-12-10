@@ -32,7 +32,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Yang dipertahankan:** Isi dan urutan request, API/GAS, polling/resume job, retry, jeda, cache job di sessionStorage, validasi PDF, fallback unduh, dialog Drive privat, rumus/data, dan perilaku tampilan hasil.
 - **Cache key:** Import modul Piutang dan app diperbarui agar browser meminta source baru.
 - **Validasi source:** Modul memiliki satu titik integrasi untuk `data-pdf-action`; tiga jenis action tetap memanggil endpoint yang sama. Tidak ada test suite atau PDF produksi yang dijalankan.
-- **Status review:** Menunggu pengguna meninjau PDF invoice, ringkasan, dan laporan detail pada build terbaru.
+- **Status review:** Pengguna telah meninjau PDF invoice, ringkasan, dan laporan detail; seluruh fungsi berhasil pada 10 Desember 2026.
 - **Status deployment:** Tidak ada deployment hosting/GAS yang dilakukan.
 - **Dokumentasi:** [Batas modul PDF Piutang](PIUTANG_PDF_MODULE.md).
 
