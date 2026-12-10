@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Tahap 3 audit UX: konsistensi ukuran Refresh
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `12736cc2` (menyamakan minimum lebar Refresh Piutang), `2aa9e2f7` (cache key app.css).
+- **Area:** Tombol Refresh Piutang pada layar sampai 800 px.
+- **Temuan source:** Komponen bersama menetapkan Refresh berukuran 136 × 44 px, sedangkan override Piutang mobile menetapkan minimum lebar 140 px.
+- **Perubahan:** Minimum lebar khusus Piutang disamakan ke 136 px. Alignment tengah tetap dipertahankan; warna, ukuran, dan state Refresh lintas halaman tetap menggunakan aturan bersama yang sudah ada.
+- **Yang tidak berubah:** Handler, teks, status loading, API, dan aturan bisnis.
+- **Status review visual:** Menunggu pengguna meninjau ukuran Refresh Piutang bersama tombol Refresh di halaman lain pada mobile/tablet.
+- **Status deployment:** Belum ada deployment hosting/GAS manual.
+
 ### 2026-12-10 — Tahap 2 audit UX: responsivitas Dashboard
 
 - **Branch:** `ui/ux-polish-v3`
@@ -31,7 +42,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Temuan source:** `.dashboard-chart-wrap-profit-daily` mempertahankan `min-height: 300px`, sedangkan chart lain pada breakpoint tersebut memakai 270 px.
 - **Perubahan:** Minimum tinggi area Laba Harian disamakan ke 270 px pada tablet/mobile agar tidak menyisakan ruang vertikal tambahan.
 - **Yang tidak berubah:** Data/API, chart renderer dan tooltip, ukuran KPI, urutan widget, dan layout halaman lain.
-- **Status review visual:** Menunggu pengguna meninjau Dashboard pada tablet/mobile. Tahap 2 belum selesai sampai hasil visual ditinjau.
+- **Status review visual:** Pengguna meninjau dan menyatakan hasil sementara aman pada 10 Desember 2026.
 - **Status deployment:** Tidak ada deployment hosting/GAS manual yang dijalankan.
 
 ### 2026-12-10 — Tahap 1 audit UX: komposisi Dashboard
