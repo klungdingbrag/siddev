@@ -1,5 +1,5 @@
 import { renderDashboardCalendar } from "./dashboard/calendar.js?v=20261206-calendar-sales-total-v1";
-import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261206-smooth-sales-v1";
+import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261210-dashboard-axis-labels-v1";
 import { api } from "../api/endpoints.js";
 
 const DASHBOARD_NOW = new Date();
