@@ -23,6 +23,18 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Cache Tabungan Pelanggan saat kembali ke halaman
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `97aa2923`, `be83e860` (cache fresh dan fallback saat refresh gagal), `f3236617`, `4c0bdc23` (cache key module dan app).
+- **Area:** `assets/js/pages/tabungan-pelanggan.js`, `assets/js/app.js`, dan `index.html`.
+- **Temuan:** Halaman sudah menyimpan cache dua menit, tetapi setiap render tetap memanggil API; parameter cache sebelumnya hanya menentukan tampilan fallback saat gagal.
+- **Perubahan:** Cache berumur kurang dari dua menit sekarang ditampilkan tanpa request API. Cache kedaluwarsa ditampilkan terlebih dahulu lalu diperbarui di latar belakang. Tombol Refresh tetap meminta data terbaru, dan jika refresh gagal data terakhir tetap terlihat.
+- **Yang tidak berubah:** Endpoint, pemfilteran saldo positif, rincian riwayat, serta perhitungan total tabungan.
+- **Status review:** Menunggu pengguna menguji perpindahan halaman ke Tabungan dan tombol Refresh.
+- **Status deployment:** Belum diterapkan ke hosting.
+
+
 ### 2026-12-10 — Tahap 5 QA: aksi PDF popup Piutang di mobile
 
 - **Branch:** `ui/ux-polish-v3`
