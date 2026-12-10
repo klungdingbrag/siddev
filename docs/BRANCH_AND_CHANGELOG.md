@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Tahap 1 audit UX: komposisi Dashboard
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `53a300eb` (aturan layout Dashboard desktop), `ec5c6120` (cache key stylesheet).
+- **Area:** Dashboard pada lebar layar desktop di atas 1100 px.
+- **Perubahan:** Mengurangi tinggi minimum header panel menjadi 68 px, tinggi minimum area grafik menjadi 244 px, tinggi grafik menjadi 226 px, dan tinggi minimum empty state menjadi 216 px. Override dibatasi ke Dashboard desktop.
+- **Yang tidak berubah:** Data/API, bentuk/jenis grafik, urutan widget, interaksi tooltip, aturan tablet/mobile, Invoice, Piutang, dan fungsi backend.
+- **Status source:** Implementasi dan cache key sudah dicatat di branch.
+- **Status review visual:** Menunggu pengguna meninjau Dashboard di desktop. Tahap 1 belum ditandai selesai sampai review tersebut.
+- **Status deployment:** Belum diterapkan ke hosting.
+
 ### 2026-12-10 — Baseline versi dan rollback
 
 - **Branch pengembangan:** `ui/ux-polish-v3`
