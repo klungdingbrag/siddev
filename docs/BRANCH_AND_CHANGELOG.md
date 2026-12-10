@@ -29,7 +29,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Commit pemulihan:** `6015223d` (mengembalikan modul Dashboard), `c094e411` dan `8b77be1b` (cache), `f0f16838` (menghapus modul ekstraksi).
 - **Temuan:** Percobaan memisahkan helper normalisasi menghasilkan deklarasi `export` yang terputus dan memotong deklarasi shell Dashboard. Kesalahan sintaks menghentikan pemuatan modul halaman, sehingga area konten tampil kosong.
 - **Pemulihan:** Modul Dashboard dikembalikan ke versi sebelum pemisahan helper. Modul `data.js` dihapus dan cache key dikembalikan ke versi grafik yang telah disetujui. Perbaikan keterbacaan label grafik tetap dipertahankan.
-- **Status review:** Source pemulihan selesai; menunggu pengguna memastikan halaman Dashboard tampil kembali.
+- **Status review:** Pengguna telah mengonfirmasi Dashboard dan halaman lain tampil normal kembali pada 10 Desember 2026.
 - **Status deployment:** Branch sudah diperbarui; pemulihan pada situs menunggu build/deploy hosting.
 
 ### 2026-12-10 — Keterbacaan label grafik Dashboard
