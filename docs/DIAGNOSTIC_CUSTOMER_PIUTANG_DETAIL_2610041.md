@@ -58,6 +58,20 @@ Fungsi ini menjalankan empat query `LIMIT 1`: kolom `piutang` tanpa filter, filt
 
 Interpretasi: jika pemilihan kolom `piutang` tanpa filter gagal, proyeksi kolom perlu diperiksa; jika filter gagal meskipun hanya memilih `kode`, kondisi/filter menjadi tersangka utama; jika dua query terpisah berhasil tetapi bentuk gabungannya gagal, interaksi kondisi + proyeksi perlu ditelusuri lebih lanjut. Hasil menunjukkan arah investigasi, bukan detail indeks internal SID Retail.
 
+## Probe jumlah baris bertahap
+
+Hasil pengguna untuk isolasi V2: keempat query `LIMIT 1` berhasil dalam 2.017–3.059 ms, termasuk bentuk query produksi dengan filter `piutang > 0`. Ini menunjukkan kolom dan kondisi filter tidak menyebabkan timeout pada satu baris. Perbedaan yang tersisa adalah ukuran hasil yang diminta; tes ini belum membuktikan bahwa ukuran saja penyebabnya.
+
+Source menyediakan fungsi ketiga di `code/CustomerPiutangLimit_Diagnostic_2610041_V3.gs`:
+
+```js
+diagnoseCustomerPiutangLimit2610041V3()
+```
+
+Fungsi memakai SELECT dan WHERE produksi yang sama, dengan LIMIT bertahap 10, 25, 50, dan 100. Tidak mencoba ulang dan berhenti memulai probe berikutnya setelah error atau durasi 15 detik. Nilai baris dan ukuran respons yang dicatat hanya berupa jumlah dan panjang karakter, bukan isi data.
+
+Jalankan dari editor GAS, lalu kirim baris `LIMIT PROBE SUCCESS/FAILED`. Batas 100 dipilih agar pengukuran bertahap tidak langsung mengulangi query LIMIT 500 yang sebelumnya menerima HTTP 504.
+
 ## Membaca hasil
 
 - **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
