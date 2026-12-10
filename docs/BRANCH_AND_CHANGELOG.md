@@ -1,6 +1,6 @@
 # Alur Branch dan Catatan Perubahan
 
-**Terakhir diperbarui:** 9 Desember 2026
+**Terakhir diperbarui:** 10 Desember 2026
 
 ## Pembagian branch
 
@@ -22,6 +22,17 @@ Setiap perubahan fitur, perbaikan bug, refactor, atau penyesuaian UI yang masuk 
 Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan keputusan, tetapi tidak dianggap sebagai perubahan yang masih aktif.
 
 ## Riwayat perubahan
+
+### 2026-12-10 — Baseline versi dan rollback
+
+- **Branch pengembangan:** `ui/ux-polish-v3`
+- **Baseline kode:** commit `d8f0d87751ead16e2b68bd0b59391d6f93690575` pada `main`, disalin ke branch `release/v1.0.0`.
+- **Versi stabil kode:** `v1.0.0`; versi hosting aktif belum dicocokkan dengan SHA.
+- **Versi pengembangan:** `v1.1.0-dev`, ditetapkan pada commit `4f7fc229f3a8affe542be8d36aa890d1709931b6`.
+- **Dokumentasi:** [Versi Rilis dan Pemulihan](RELEASE_AND_ROLLBACK.md) mencatat alur rilis frontend, pencatatan deployment GAS terpisah, dan prosedur pemulihan.
+- **Status review:** Perubahan label versi dan dokumentasi belum menjadi rilis; halaman tetap perlu ditinjau pengguna.
+- **Status deployment:** Tidak ada deployment hosting atau GAS yang dilakukan pada tahap ini.
+- **Catatan:** Branch baseline mencatat snapshot Git yang diketahui, bukan bukti bahwa snapshot tersebut sedang dilayani situs.
 
 ### 2026-12-09 — Opsi tampilan Jumlah Yang Harus Dibayar di Invoice
 
