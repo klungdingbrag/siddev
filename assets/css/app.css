@@ -1908,8 +1908,7 @@ button, input, select {
 
   .piutang-heading-actions #piutang-refresh {
     align-self: center;
-    width: auto;
-    min-width: 140px;
+    min-width: 136px;
     justify-content: center;
   }
 
