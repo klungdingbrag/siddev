@@ -32,6 +32,18 @@ Fungsi tidak didaftarkan pada `doGet` atau `doPost`; menambahkan file ini ke pro
 
 Tidak perlu deploy ulang Web App untuk menjalankan fungsi editor ini. Fungsi memakai `sidRetailQuery` dan Script Properties yang sudah ada pada proyek yang sama. Seperti query baca lainnya, generator TRX akan memperbarui counter kode TRX di Script Properties; tidak ada penulisan ke tabel SID Retail.
 
+## Probe query lanjutan
+
+Karena query nota mencapai HTTP 504, source juga menyediakan fungsi kedua di `code/CustomerPiutangQueryShape_Diagnostic_2610041.gs`:
+
+```js
+diagnoseCustomerPiutangQueryShape2610041()
+```
+
+Tambahkan file ini secara terpisah ke proyek GAS yang sama, lalu jalankan dari editor. Probe menguji secara berurutan: pencarian kode pelanggan dengan satu kolom, filter piutang outstanding, kolom lengkap produksi dengan LIMIT 1, lalu kolom lengkap dengan LIMIT 25 dan LIMIT 100. Probe berikutnya dilewati jika sebuah query error atau selesai dalam 15 detik atau lebih. Batas 15 detik hanya menghentikan probe berikutnya setelah request aktif selesai; ia tidak membatalkan request yang sedang berjalan.
+
+Interpretasi awal: bila query key-only cepat tetapi filter outstanding lambat, masalah terkait kondisi/filter pada tabel transaksi; bila LIMIT 1 cepat dan limit lebih besar melambat, waktu bertambah bersama volume data/response. Hasil ini memberi arah, bukan bukti langsung tentang indeks atau struktur internal server.
+
 ## Membaca hasil
 
 - **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
