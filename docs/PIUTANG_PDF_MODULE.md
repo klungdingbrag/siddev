@@ -1,7 +1,7 @@
 # Modul PDF Piutang
 
 **Branch:** `ui/ux-polish-v3`  
-**Status:** Source dipisahkan; review visual/fungsi pengguna masih diperlukan.
+**Status:** Source dipisahkan dan pengguna telah memeriksa ketiga jenis PDF; seluruhnya berhasil pada 10 Desember 2026.
 
 ## Batas modul
 
@@ -42,4 +42,4 @@ Setelah build branch terbaru tersedia, tinjau satu per satu:
 3. PDF laporan detail: progres batch, pemulihan/resume job, dialog Drive privat, dan tautan buka PDF.
 4. Tutup dialog hasil dan kembali ke Piutang tanpa halaman terganti atau data hilang.
 
-Jangan tandai ekstraksi selesai direview sebelum ketiga alur PDF di atas diperiksa.
+Review pengguna pada 10 Desember 2026 menyatakan ketiga alur PDF berhasil.
