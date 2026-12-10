@@ -23,6 +23,16 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Audit kartu/panel dan koreksi cascade Dashboard
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `33c21e9b` (penegasan tinggi header Dashboard desktop di akhir stylesheet), `2b662b6b` (cache key).
+- **Area:** kartu/panel lintas halaman dan header grafik Dashboard desktop.
+- **Audit kartu:** Kartu ringkasan/panel bersama sudah berbagi radius dan bayangan; kartu data, dialog, serta kartu khusus halaman memakai variasi lokal sesuai kepadatan dan fungsi kontennya. Tidak ada nilai yang diseragamkan karena perubahan akan menghapus pembedaan tersebut tanpa manfaat yang terbukti.
+- **Koreksi cascade:** Audit urutan source menemukan deklarasi lama 74 px pada `.dashboard-panel-head` berada setelah aturan desktop tahap 1, sehingga menang pada cascade. Penegasan 68 px kini ditempatkan setelah override legacy dan dibatasi ke Dashboard desktop di atas 1100 px. Ukuran grafik dan konten tidak berubah pada koreksi ini.
+- **Status review visual:** Menunggu pengguna memeriksa hasil Dashboard desktop setelah koreksi cascade.
+- **Status deployment:** Tidak ada deployment hosting/GAS manual.
+
 ### 2026-12-10 — Tahap 3 audit UX: konsistensi ukuran Refresh
 
 - **Branch:** `ui/ux-polish-v3`
