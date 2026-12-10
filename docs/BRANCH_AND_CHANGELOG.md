@@ -23,6 +23,19 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Audit kebijakan cache lintas halaman
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit:** `043b480f`, `87af250a` (status cache Pelanggan), `32af164f`, `e3c6e118` (cache key), `90b21e3f` (peta kebijakan cache).
+- **Area:** halaman Pelanggan, cache halaman baca-saja, dan dokumentasi.
+- **Audit:** Pelanggan, Tabungan, Piutang, Hutang Supplier, Bonus Tukang, dan Price List Nippon memakai cache browser 2 menit; Dashboard memakai 5 menit dan key per periode; Invoice mengambil daftar/detail draft dari GAS saat dibuka. Variasi TTL dan invalidasi pada halaman yang bisa mengubah data dipertahankan karena sesuai kebutuhan datanya.
+- **Perbaikan:** Kartu status Pelanggan sekarang menyatakan cache, pembaruan berlangsung, data terkini, atau refresh gagal. Refresh gagal mempertahankan tabel yang sudah dimuat.
+- **Dokumentasi:** `docs/CACHE_POLICY.md` mencatat kontrak cache, peta halaman, alasan perbedaan, dan checklist untuk perubahan berikutnya.
+- **Yang tidak berubah:** API, perhitungan saldo, aturan bisnis, dan penyimpanan invoice.
+- **Status review:** Source selesai; menunggu pengguna memeriksa perpindahan halaman, status cache Pelanggan, dan Refresh manual setelah build terbaru dimuat.
+- **Status deployment:** Belum diterapkan ke hosting.
+
+
 ### 2026-12-10 — Cache Tabungan Pelanggan saat kembali ke halaman
 
 - **Branch:** `ui/ux-polish-v3`
