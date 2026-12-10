@@ -32,7 +32,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Perbaikan:** Kartu status Pelanggan sekarang menyatakan cache, pembaruan berlangsung, data terkini, atau refresh gagal. Refresh gagal mempertahankan tabel yang sudah dimuat.
 - **Dokumentasi:** `docs/CACHE_POLICY.md` mencatat kontrak cache, peta halaman, alasan perbedaan, dan checklist untuk perubahan berikutnya.
 - **Yang tidak berubah:** API, perhitungan saldo, aturan bisnis, dan penyimpanan invoice.
-- **Status review:** Source selesai; menunggu pengguna memeriksa perpindahan halaman, status cache Pelanggan, dan Refresh manual setelah build terbaru dimuat.
+- **Status review:** Pengguna telah memeriksa hasil pada 10 Desember 2026 dan mengonfirmasi cache berjalan berhasil.
 - **Status deployment:** Belum diterapkan ke hosting.
 
 
