@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Tahap 4 audit UX: batas modul data Dashboard
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `5636f88d` (integrasi helper ke modul Dashboard), `967f878e` dan `d6483aa9` (cache key modul).
+- **Area:** `assets/js/pages/dashboard.js` dan modul baru `assets/js/pages/dashboard/data.js`.
+- **Temuan:** Controller Dashboard berukuran sekitar 684 baris dan menggabungkan cache, renderer shell, pemuatan, serta normalisasi payload. Renderer chart dan kalender sudah terpisah. Empat helper normalisasi API merupakan batas murni yang jelas untuk dipisahkan.
+- **Perubahan:** Normalisasi omzet, laba bulanan, laba harian, serta pembacaan total piutang dipindahkan ke modul data Dashboard dengan isi fungsi yang sama. Cache, API, angka, perhitungan, interaksi, dan tampilan tidak diubah.
+- **Catatan CSS:** Pemetaan source menemukan selector Dashboard tersebar pada base CSS dan layer polish. Deklarasi yang berbeda dipertahankan karena belum terbukti sebagai duplikasi aman; tahap ini tidak menghapus atau menyatukan CSS.
+- **Status review:** Source menunggu tinjauan; tidak ada perubahan visual.
+- **Status deployment:** Belum diverifikasi pada build situs.
+
 ### 2026-12-10 — Keterbacaan label grafik Dashboard
 
 - **Branch:** `ui/ux-polish-v3`
