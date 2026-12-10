@@ -2891,3 +2891,11 @@ button[id$="refresh"]:disabled {
 .dashboard-toolbar #dashboard-refresh {
   align-self: flex-end !important;
 }
+
+/* Keep the approved compact Dashboard desktop panel heading after legacy overrides. */
+@media (min-width: 1101px) {
+  .dashboard-chart-grid .dashboard-panel-head {
+    min-height: 68px;
+    padding: 14px 19px;
+  }
+}
