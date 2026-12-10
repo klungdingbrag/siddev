@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Tahap 2 audit UX: responsivitas Dashboard
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `634828dd` (tinggi panel Laba Harian pada breakpoint tablet/mobile), `4f5059da` (cache key stylesheet).
+- **Area:** Dashboard pada viewport sampai dengan 1100 px.
+- **Temuan source:** `.dashboard-chart-wrap-profit-daily` mempertahankan `min-height: 300px`, sedangkan chart lain pada breakpoint tersebut memakai 270 px.
+- **Perubahan:** Minimum tinggi area Laba Harian disamakan ke 270 px pada tablet/mobile agar tidak menyisakan ruang vertikal tambahan.
+- **Yang tidak berubah:** Data/API, chart renderer dan tooltip, ukuran KPI, urutan widget, dan layout halaman lain.
+- **Status review visual:** Menunggu pengguna meninjau Dashboard pada tablet/mobile. Tahap 2 belum selesai sampai hasil visual ditinjau.
+- **Status deployment:** Tidak ada deployment hosting/GAS manual yang dijalankan.
+
 ### 2026-12-10 — Tahap 1 audit UX: komposisi Dashboard
 
 - **Branch:** `ui/ux-polish-v3`
@@ -31,7 +42,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Perubahan:** Mengurangi tinggi minimum header panel menjadi 68 px, tinggi minimum area grafik menjadi 244 px, tinggi grafik menjadi 226 px, dan tinggi minimum empty state menjadi 216 px. Override dibatasi ke Dashboard desktop.
 - **Yang tidak berubah:** Data/API, bentuk/jenis grafik, urutan widget, interaksi tooltip, aturan tablet/mobile, Invoice, Piutang, dan fungsi backend.
 - **Status source:** Implementasi dan cache key sudah dicatat di branch.
-- **Status review visual:** Menunggu pengguna meninjau Dashboard di desktop. Tahap 1 belum ditandai selesai sampai review tersebut.
+- **Status review:** Pengguna meminta dilanjutkan ke tahap berikutnya pada 10 Desember 2026; checkpoint tahap 1 diterima. Tidak ada catatan temuan visual tambahan.
 - **Status deployment:** Belum diterapkan ke hosting.
 
 ### 2026-12-10 — Baseline versi dan rollback
