@@ -31,7 +31,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Perubahan/temuan:** Query detail produksi untuk pelanggan ini menerima HTTP 504 setelah 61.251 ms; lookup kontak berhasil 1.317 ms. Isolasi V2 membuat keempat variasi `LIMIT 1` berhasil dalam 2.017–3.059 ms, termasuk query produksi dengan filter outstanding. Ini mengurangi kemungkinan kolom atau predikat tunggal sebagai penyebab, tetapi volume hasil masih perlu diukur. Probe V3 membatasi query produksi bertahap pada LIMIT 10, 25, 50, dan 100, tanpa retry dan berhenti setelah error atau 15 detik.
 - **Batas dampak:** Fungsi manual tidak didaftarkan ke `doGet`/`doPost` dan tidak mengubah fungsi produksi maupun tabel SID Retail. Request baca menggunakan generator TRX normal yang memperbarui counter di Script Properties.
 - **Cara menjalankan:** [Panduan diagnosa](DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md). Salin file V3 ke proyek GAS yang sama dan jalankan dari editor; tidak perlu deploy ulang Web App.
-- **Status review:** Menunggu hasil probe V3 batas hasil bertahap; handler produksi belum diubah.
+- **Status review:** Eksekusi V3 pertama belum mengukur ukuran hasil; SID Retail mengembalikan API status `error: server offline` pada LIMIT 10 dalam 1.035 ms. Menunggu satu pengulangan saat SID Retail sudah online; handler produksi belum diubah.
 - **Status deployment:** Tidak ada perubahan produksi atau deployment GAS.
 
 
