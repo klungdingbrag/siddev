@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Tahap 5 QA: aksi PDF popup Piutang di mobile
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `9172ceb5` (CSS), `da037855` (cache key).
+- **Temuan:** Pada lebar ponsel, dua tombol laporan PDF di footer detail Piutang dapat melampaui lebar modal karena ukuran minimum teks tombol lebih besar dari kolom grid.
+- **Perubahan:** Kolom aksi memakai `minmax(0, 1fr)`; tombol dibatasi ke lebar kolom dan label boleh membungkus. Handler PDF, urutan aksi, dan data tidak diubah.
+- **QA:** Geometri footer pada situs saat ini menunjukkan konten lebih lebar dari ruang modal. Source branch mengonfirmasi aturan grid yang sama berpotensi meluber. Situs yang diperiksa masih menyajikan cache aset bertanggal 6 Desember 2026, bukan asset key branch terbaru 10 Desember; karena itu hasil visual branch setelah perubahan belum dapat diverifikasi di situs.
+- **Status review:** Menunggu pengguna meninjau popup detail Piutang pada ponsel setelah build branch dimuat.
+- **Status deployment:** Tidak ada deployment hosting/GAS yang dilakukan.
+
+
 ### 2026-12-10 — Tahap 4 audit UX: hapus duplikasi CSS yang terverifikasi
 
 - **Branch:** `ui/ux-polish-v3`
