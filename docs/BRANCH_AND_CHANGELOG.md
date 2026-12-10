@@ -26,12 +26,12 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 ### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
 
 - **Branch:** `ui/ux-polish-v3`
-- **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (probe query bertahap), `aa26a7e9`, `cf09a33c` (panduan).
-- **Area:** `code/CustomerPiutangDetail_Diagnostic_2610041.gs`, `code/CustomerPiutangQueryShape_Diagnostic_2610041.gs`, dan dokumentasi.
-- **Perubahan:** Diagnosa tahap mengukur query nota, transformasi/sort, dan lookup kontak terpisah. Hasil pengguna menunjukkan query outstanding pada `penjualan` berakhir HTTP 504 setelah 61.251 ms, transformasi tidak berjalan, sedangkan lookup `pelanggan` berhasil dalam 1.317 ms. Probe kedua menguji query bertahap dari pencarian kode sederhana ke kolom/limit lebih besar, berhenti memulai probe berikutnya setelah error atau query >=15 detik.
+- **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (probe query shape), `4b32158e` (isolasi kolom/filter), `aa26a7e9`, `cf09a33c`, `8b80a55b` (panduan).
+- **Area:** tiga file diagnosa GAS terpisah di `code/` untuk query detail, query shape, dan isolasi kolom/filter, beserta dokumentasi.
+- **Perubahan/temuan:** Diagnosa tahap mengukur query nota, transformasi/sort, dan lookup kontak terpisah. Hasil pengguna menunjukkan query outstanding pada `penjualan` menerima HTTP 504 setelah 61.251 ms, transformasi tidak berjalan, sedangkan lookup `pelanggan` berhasil dalam 1.317 ms. Probe query shape menemukan `SELECT kode ... LIMIT 1` berhasil 4.109 ms, sementara probe yang sekaligus menambah kolom `piutang` dan kondisi `piutang > 0` gagal UrlFetch dalam 8.266 ms; dua unsur tersebut belum terpisah. Probe V2 membandingkan kolom dan filter secara terpisah dalam empat query `LIMIT 1`, tanpa retry.
 - **Batas dampak:** Fungsi manual tidak didaftarkan ke `doGet`/`doPost` dan tidak mengubah fungsi produksi maupun tabel SID Retail. Request baca menggunakan generator TRX normal yang memperbarui counter di Script Properties.
 - **Cara menjalankan:** [Panduan diagnosa](DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md). Salin file yang diperlukan ke proyek GAS yang sama dan jalankan dari editor; tidak perlu deploy ulang Web App.
-- **Status review:** Diagnosa tahap pertama selesai; menunggu pengguna menjalankan probe query bertahap untuk membedakan filter dan ukuran respons.
+- **Status review:** Menunggu pengguna menjalankan probe isolasi kolom/filter V2; handler produksi belum diubah.
 - **Status deployment:** Tidak ada perubahan produksi atau deployment GAS.
 
 
