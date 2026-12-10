@@ -170,7 +170,7 @@ async function loadData(mountId, force = false) {
   } catch (error) {
     if (!isMounted(mountId)) return;
     console.error("[SAVINGS] load failed:", error);
-    if (state.rows.length && cached) {
+    if (state.rows.length) {
       setFreshness(state.loadedAt, "Pembaruan gagal · menampilkan data tersimpan");
     } else {
       setState("error", "Data tabungan gagal dimuat. " + (error?.message || "Periksa koneksi API."));
