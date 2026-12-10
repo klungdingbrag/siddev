@@ -23,16 +23,14 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
-### 2026-12-10 — Tahap 4 audit UX: batas modul data Dashboard
+### 2026-12-10 — Pemulihan Dashboard setelah regresi pemisahan helper
 
 - **Branch:** `ui/ux-polish-v3`
-- **Commit implementasi:** `5636f88d` (integrasi helper ke modul Dashboard), `967f878e` dan `d6483aa9` (cache key modul).
-- **Area:** `assets/js/pages/dashboard.js` dan modul baru `assets/js/pages/dashboard/data.js`.
-- **Temuan:** Controller Dashboard berukuran sekitar 684 baris dan menggabungkan cache, renderer shell, pemuatan, serta normalisasi payload. Renderer chart dan kalender sudah terpisah. Empat helper normalisasi API merupakan batas murni yang jelas untuk dipisahkan.
-- **Perubahan:** Normalisasi omzet, laba bulanan, laba harian, serta pembacaan total piutang dipindahkan ke modul data Dashboard dengan isi fungsi yang sama. Cache, API, angka, perhitungan, interaksi, dan tampilan tidak diubah.
-- **Catatan CSS:** Pemetaan source menemukan selector Dashboard tersebar pada base CSS dan layer polish. Deklarasi yang berbeda dipertahankan karena belum terbukti sebagai duplikasi aman; tahap ini tidak menghapus atau menyatukan CSS.
-- **Status review:** Source menunggu tinjauan; tidak ada perubahan visual.
-- **Status deployment:** Belum diverifikasi pada build situs.
+- **Commit pemulihan:** `6015223d` (mengembalikan modul Dashboard), `c094e411` dan `8b77be1b` (cache), `f0f16838` (menghapus modul ekstraksi).
+- **Temuan:** Percobaan memisahkan helper normalisasi menghasilkan deklarasi `export` yang terputus dan memotong deklarasi shell Dashboard. Kesalahan sintaks menghentikan pemuatan modul halaman, sehingga area konten tampil kosong.
+- **Pemulihan:** Modul Dashboard dikembalikan ke versi sebelum pemisahan helper. Modul `data.js` dihapus dan cache key dikembalikan ke versi grafik yang telah disetujui. Perbaikan keterbacaan label grafik tetap dipertahankan.
+- **Status review:** Source pemulihan selesai; menunggu pengguna memastikan halaman Dashboard tampil kembali.
+- **Status deployment:** Branch sudah diperbarui; pemulihan pada situs menunggu build/deploy hosting.
 
 ### 2026-12-10 — Keterbacaan label grafik Dashboard
 
