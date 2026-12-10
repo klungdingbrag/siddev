@@ -23,6 +23,20 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Ekstraksi alur PDF Piutang
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit:** `e22af0e6` (modul PDF), `3bad847e` (integrasi), `55fc9177`, `fed7ddb2` (cache key), `6bb63459` (peta batas modul).
+- **Area:** `assets/js/pages/piutang.js`, modul baru `assets/js/pages/piutang/pdf-actions.js`, dan dokumentasi.
+- **Perubahan:** Handler invoice PDF, ringkasan PDF, dan laporan detail PDF dipindah sebagai satu rangkaian ke factory `createPiutangPdfActions({ api, escapeHtml, showToast })`. Event delegation tetap di halaman Piutang; dependency lintas modul diberikan eksplisit.
+- **Yang dipertahankan:** Isi dan urutan request, API/GAS, polling/resume job, retry, jeda, cache job di sessionStorage, validasi PDF, fallback unduh, dialog Drive privat, rumus/data, dan perilaku tampilan hasil.
+- **Cache key:** Import modul Piutang dan app diperbarui agar browser meminta source baru.
+- **Validasi source:** Modul memiliki satu titik integrasi untuk `data-pdf-action`; tiga jenis action tetap memanggil endpoint yang sama. Tidak ada test suite atau PDF produksi yang dijalankan.
+- **Status review:** Menunggu pengguna meninjau PDF invoice, ringkasan, dan laporan detail pada build terbaru.
+- **Status deployment:** Tidak ada deployment hosting/GAS yang dilakukan.
+- **Dokumentasi:** [Batas modul PDF Piutang](PIUTANG_PDF_MODULE.md).
+
+
 ### 2026-12-10 — Audit kebijakan cache lintas halaman
 
 - **Branch:** `ui/ux-polish-v3`
