@@ -23,6 +23,18 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit:** `192f62b3` (fungsi GAS terpisah), `aa26a7e9` (panduan menjalankan).
+- **Area:** file GAS baru `code/CustomerPiutangDetail_Diagnostic_2610041.gs` dan dokumentasi.
+- **Perubahan:** Menambahkan `diagnoseCustomerPiutangDetail2610041()` untuk mengukur query nota outstanding, transformasi/sort, dan lookup kontak secara terpisah. Log hanya memuat durasi, jumlah baris, indikator batas 500, indikator kualitas tanggal/JT, ukuran respons karakter, status, dan error; tidak mencetak nama, telepon, alamat, atau nominal.
+- **Batas dampak:** Fungsi manual tidak didaftarkan ke `doGet`/`doPost` dan tidak mengubah fungsi produksi maupun tabel SID Retail. Request baca menggunakan generator TRX normal yang memperbarui counter di Script Properties.
+- **Cara menjalankan:** [Panduan diagnosa](DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md). Salin file baru ke proyek GAS yang sama dan jalankan dari editor; tidak perlu deploy ulang Web App.
+- **Status review:** Source siap; menunggu pengguna menjalankan diagnosa di GAS dan mengirim Execution log.
+- **Status deployment:** Tidak ada perubahan produksi atau deployment GAS.
+
+
 ### 2026-12-10 — Ekstraksi alur PDF Piutang
 
 - **Branch:** `ui/ux-polish-v3`
