@@ -29,7 +29,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Commit:** `1f2e8607` (CSS), `29e13c3b` (cache key).
 - **Area:** `assets/css/ui-polish.css` dan referensinya di `index.html`.
 - **Perubahan:** Menghapus 14 deklarasi yang identik dengan `app.css` pada selector dan konteks breakpoint yang sama. Deklarasi yang berbeda, selector dengan aturan khusus, serta CSS Invoice, Kalkulator, dan cetak tetap dipertahankan.
-- **Status review:** Menunggu tinjauan pengguna; perubahan hanya menghilangkan aturan identik dan tidak dimaksudkan mengubah hasil cascade.
+- **Status review:** Pengguna telah meninjau hasil dan menyatakan tampilan normal pada 10 Desember 2026.
 - **Status deployment:** Belum diverifikasi pada build situs.
 
 ### 2026-12-10 — Pemulihan Dashboard setelah regresi pemisahan helper
