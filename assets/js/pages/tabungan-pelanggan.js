@@ -100,14 +100,7 @@ export function renderTabunganPelangganPage() {
     </div>`;
 
   bindEvents(mountId);
-  const cached = readCache();
-  if (cached) {
-    applyRows(cached.rows, cached.savedAt);
-    setFreshness(cached.savedAt, cached.savedAt + CACHE_TTL_MS > Date.now() ? "Data tersimpan" : "Data cache");
-  } else {
-    setState("loading", "Memuat data tabungan...");
-  }
-  loadData(mountId, Boolean(cached));
+  loadData(mountId);
 }
 
 function bindEvents(mountId) {
@@ -142,8 +135,20 @@ function bindEvents(mountId) {
   document.addEventListener("keydown", state.escapeHandler);
 }
 
-async function loadData(mountId, showStale) {
+async function loadData(mountId, force = false) {
   if (!isMounted(mountId) || state.loading) return;
+
+  const cached = readCache();
+  if (!force && cached && Date.now() - cached.savedAt < CACHE_TTL_MS) {
+    applyRows(cached.rows, cached.savedAt);
+    setFreshness(cached.savedAt, "Data cache");
+    return;
+  }
+
+  if (!force && cached) {
+    applyRows(cached.rows, cached.savedAt);
+  }
+
   state.loading = true;
   const button = document.querySelector("#savings-refresh");
   button.disabled = true;
@@ -158,13 +163,14 @@ async function loadData(mountId, showStale) {
     if (!isMounted(mountId)) return;
     const rows = getRows(result);
     if (!rows) throw new Error("Format data pelanggan tidak dikenali.");
-    writeCache(result);
-    applyRows(rows, Date.now());
-    setFreshness(Date.now(), "Baru saja diperbarui");
+    const savedAt = Date.now();
+    writeCache(result, savedAt);
+    applyRows(rows, savedAt);
+    setFreshness(savedAt, "Baru saja diperbarui");
   } catch (error) {
     if (!isMounted(mountId)) return;
     console.error("[SAVINGS] load failed:", error);
-    if (state.rows.length && showStale) {
+    if (state.rows.length && cached) {
       setFreshness(state.loadedAt, "Pembaruan gagal · menampilkan data tersimpan");
     } else {
       setState("error", "Data tabungan gagal dimuat. " + (error?.message || "Periksa koneksi API."));
