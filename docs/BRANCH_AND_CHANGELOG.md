@@ -30,11 +30,12 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Commit versi:** 6155891095e05ffe6a79ab8d55ea935c1a811ddc.
 - **Commit implementasi:** cc535f3be6a49156c0394f603f247c8f942c84ca
 - **Commit dokumentasi diagnosis:** a95514fc499ede7efd8abf3a74e87b12adfa20ad.
+- **Fast-forward main:** dari d8f0d87751ead16e2b68bd0b59391d6f93690575 ke b0ee6779f54ef46d105b3956ba6445b1130b7f73; metadata rilis dicatat pada commit main 6e9e50ed1bc8805e7043c252062689faa6407709.
 - **Area:** code/Code.gs, docs/DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md, dan catatan branch.
 - **Perubahan:** getDetailPiutangPelanggan mengganti satu query lebar dengan keyset paging ORDER BY kode LIMIT 10. Semua halaman digabung sebelum respons, dengan batas lama DETAIL_LIMIT=500. Transformasi, pengurutan, lookup kontak, dispatcher, dan bentuk respons frontend dipertahankan.
 - **Audit ZIP GAS aktif:** Ketujuh isi file GS yang diunggah cocok dengan source branch setelah menormalkan newline akhir; konten V4 keyset pada ZIP memakai nama file berbeda dari nama source di repo. Perubahan produksi hanya menyentuh Code.gs.
 - **Status review:** Pengguna mengonfirmasi detail 2610041 (12 nota) dan pelanggan dengan 57 nota berhasil dimuat normal. Laporan_Detail_Piutang, Ringkasan_Piutang, dan Invoice juga berhasil dibuat setelah perubahan. Source disetujui untuk menjadi baseline stabil v1.1.0.
-- **Status deployment:** Pengguna telah menyalin Code.gs ke GAS dan men-deploy versi baru; detail dan tiga jenis PDF terverifikasi berhasil.
+- **Status deployment:** Pengguna telah menyalin Code.gs ke GAS dan men-deploy versi baru; detail dan tiga jenis PDF terverifikasi berhasil. SHA hosting frontend belum diverifikasi.
 - **Catatan batas:** Endpoint masih mengembalikan seluruh detail dalam satu respons; waktu total pelanggan dengan banyak halaman belum diukur.
 
 ### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
