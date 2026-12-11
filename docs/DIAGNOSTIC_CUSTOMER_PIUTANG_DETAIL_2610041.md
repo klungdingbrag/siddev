@@ -72,6 +72,16 @@ Fungsi memakai SELECT dan WHERE produksi yang sama, dengan LIMIT bertahap 10, 25
 
 Jalankan dari editor GAS, lalu kirim baris `LIMIT PROBE SUCCESS/FAILED`. Batas 100 dipilih agar pengukuran bertahap tidak langsung mengulangi query LIMIT 500 yang sebelumnya menerima HTTP 504.
 
+## Hasil probe V3 — 11 Desember 2026
+
+Pengguna menjalankan query bertahap dan memperoleh:
+
+- `LIMIT 10`: sukses, 10 baris, 1.436 ms, response 1.694 karakter.
+- `LIMIT 25`: HTTP 504 setelah 60.970 ms.
+- `LIMIT 50` dan `LIMIT 100`: tidak dijalankan karena probe berhenti setelah error.
+
+Dengan bukti ini, batas 10 baris menjadi titik awal yang terukur untuk desain paging. Ini belum membuktikan bahwa ukuran payload karakter adalah penyebab; API gagal saat limit dinaikkan, sehingga kemungkinan terkait pemrosesan query/hasil di SID Retail masih perlu dibedakan. Jangan menurunkan `DETAIL_LIMIT` produksi menjadi 10 karena itu akan memotong riwayat pelanggan. Perbaikan yang aman perlu mengambil halaman kecil berurutan dan menggabungkan hasilnya di UI sebelum menampilkan daftar lengkap.
+
 ## Membaca hasil
 
 - **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
