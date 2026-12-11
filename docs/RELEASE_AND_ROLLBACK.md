@@ -24,7 +24,9 @@ Baseline menunjukkan keadaan source Git. Ini belum membuktikan commit mana yang 
 - Pengguna menyalin Code.gs ke GAS dan men-deploy versi baru; alur detail dan PDF dilaporkan berhasil.
 - Pengguna menetapkan branch main sebagai root hosting dan telah mencoba semua fungsi; seluruhnya berjalan normal.
 - GAS aktif pada Version 98.
-- Tag Git v1.1.0 belum dibuat.
+- Tag Git v1.1.0 belum ada di remote. Target rilisnya commit b0ee6779f54ef46d105b3956ba6445b1130b7f73; pembuatan tag lokal berhasil, tetapi push ke GitHub dari sesi ini gagal karena tidak tersedia autentikasi Git.
+
+Checklist regresi: [docs/REGRESSION_CHECKLIST.md](REGRESSION_CHECKLIST.md).
 
 ## Aturan versi
 
@@ -58,4 +60,4 @@ Baseline menunjukkan keadaan source Git. Ini belum membuktikan commit mana yang 
 - ui/ux-polish-v3 disinkronkan ke baseline v1.1.0 sebagai titik awal pengembangan berikutnya.
 - Pengguna telah men-deploy Code.gs terbaru dan mengonfirmasi detail serta tiga jenis PDF berhasil. Deployment aktif GAS: Version 98.
 - Pengguna mengonfirmasi root hosting adalah main dan seluruh fungsi pada situs berjalan normal setelah rilis.
-- Tag Git v1.1.0 belum dibuat.
+- Tag Git v1.1.0 belum ada di remote; target rilis b0ee6779f54ef46d105b3956ba6445b1130b7f73.
