@@ -22,7 +22,9 @@ Baseline menunjukkan keadaan source Git. Ini belum membuktikan commit mana yang 
 - Branch pengembangan di-fast-forward ke main dari baseline d8f0d87751ead16e2b68bd0b59391d6f93690575 ke b0ee6779f54ef46d105b3956ba6445b1130b7f73.
 - Pengguna memverifikasi detail Piutang pelanggan 2610041 (12 nota), pelanggan dengan 57 nota, Laporan Detail Piutang, Ringkasan Piutang, dan Invoice.
 - Pengguna menyalin Code.gs ke GAS dan men-deploy versi baru; alur detail dan PDF dilaporkan berhasil.
-- Tag Git v1.1.0 belum dibuat. Verifikasi SHA yang sedang dilayani hosting frontend masih terpisah dari verifikasi source Git ini.
+- Pengguna menetapkan branch main sebagai root hosting dan telah mencoba semua fungsi; seluruhnya berjalan normal.
+- GAS aktif pada Version 98.
+- Tag Git v1.1.0 belum dibuat.
 
 ## Aturan versi
 
@@ -54,6 +56,6 @@ Baseline menunjukkan keadaan source Git. Ini belum membuktikan commit mana yang 
 - main berada pada source rilis v1.1.0, commit b0ee6779f54ef46d105b3956ba6445b1130b7f73.
 - release/v1.0.0 tetap menunjuk pada baseline rollback d8f0d87751ead16e2b68bd0b59391d6f93690575.
 - ui/ux-polish-v3 disinkronkan ke baseline v1.1.0 sebagai titik awal pengembangan berikutnya.
-- Pengguna telah men-deploy Code.gs terbaru dan mengonfirmasi detail serta tiga jenis PDF berhasil.
-- SHA yang dilayani hosting admin.tbnusantara.com belum diverifikasi secara independen; perubahan branch main tidak dengan sendirinya membuktikan hosting sudah memperbarui situs.
+- Pengguna telah men-deploy Code.gs terbaru dan mengonfirmasi detail serta tiga jenis PDF berhasil. Deployment aktif GAS: Version 98.
+- Pengguna mengonfirmasi root hosting adalah main dan seluruh fungsi pada situs berjalan normal setelah rilis.
 - Tag Git v1.1.0 belum dibuat.
