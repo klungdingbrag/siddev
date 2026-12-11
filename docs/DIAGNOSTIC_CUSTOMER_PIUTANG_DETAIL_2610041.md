@@ -110,6 +110,15 @@ diagnoseCustomerPiutangKeysetPages2610041V4()
 
 Probe mengambil paling banyak tiga halaman berurutan, masing-masing 10 nota, menggunakan `ORDER BY kode` dan cursor `kode > cursor`. Jika semua halaman kecil berhasil, itu mendukung desain paging. Jika halaman tertentu gagal, cursor halaman sebelumnya membantu mengisolasi rentang transaksi. Probe tidak mengubah endpoint produksi dan mencatat jumlah baris/durasi, bukan isi baris.
 
+## Hasil keyset V4 — keadaan dua nota pending
+
+Pada run pengguna tanggal 11 Desember:
+
+- Halaman 1, `LIMIT 10`, tanpa cursor: berhasil, 10 baris dalam 1.369 ms; kode terakhir yang dicatat log adalah `R43-311026016`.
+- Halaman 2, `kode > 'R43-311026016'`, `LIMIT 10`: berhasil, 0 baris dalam 2.043 ms.
+
+Dalam keadaan server tersebut, query berurutan menemukan tepat 10 nota outstanding. Ini konsisten dengan laporan bahwa detail dapat dimuat saat dua nota terakhir pending. Untuk membedakan jumlah hasil dari data dua nota itu sendiri, perbandingan terkuat adalah menjalankan fungsi yang sama saat nota kembali berada pada status posted dalam proses operasional yang memang normal. Jika itu tidak dapat dilakukan tanpa mengubah status bisnis, jangan ubah status hanya untuk diagnosis; kita dapat memakai kode nota spesifik dari log operasional dan mengujinya dengan SELECT read-only terarah.
+
 ## Membaca hasil
 
 - **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
