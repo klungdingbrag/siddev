@@ -24,7 +24,7 @@ Baseline menunjukkan keadaan source Git. Ini belum membuktikan commit mana yang 
 - Pengguna menyalin Code.gs ke GAS dan men-deploy versi baru; alur detail dan PDF dilaporkan berhasil.
 - Pengguna menetapkan branch main sebagai root hosting dan telah mencoba semua fungsi; seluruhnya berjalan normal.
 - GAS aktif pada Version 98.
-- Tag Git v1.1.0 belum ada di remote. Target rilisnya commit b0ee6779f54ef46d105b3956ba6445b1130b7f73; pembuatan tag lokal berhasil, tetapi push ke GitHub dari sesi ini gagal karena tidak tersedia autentikasi Git.
+- Tag Git v1.1.0 telah dibuat dan dikirim pengguna ke GitHub, menunjuk commit rilis b0ee6779f54ef46d105b3956ba6445b1130b7f73. Ref tag remote terverifikasi.
 
 Checklist regresi: [docs/REGRESSION_CHECKLIST.md](REGRESSION_CHECKLIST.md).
 
@@ -44,7 +44,7 @@ Checklist regresi: [docs/REGRESSION_CHECKLIST.md](REGRESSION_CHECKLIST.md).
 3. Pengguna meninjau perubahan pada desktop (serta tablet/mobile/modal/cetak bila area tersebut terdampak).
 4. Setelah disetujui, naikkan label dari -dev ke nomor rilis, commit perubahan, lalu integrasikan branch ke main dengan fast-forward atau PR yang ditinjau.
 5. Catat SHA hasil rilis dan deployment frontend. Jika perubahan menyentuh GAS, catat versi deployment GAS secara terpisah.
-6. Setelah rilis berhasil diverifikasi, buat tag Git versi rilis pada commit yang benar. Tag belum dibuat pada tahap ini.
+6. Setelah rilis berhasil diverifikasi, buat tag Git versi rilis pada commit yang benar. Untuk v1.1.0, tag sudah dibuat dan diverifikasi.
 
 ## Pemulihan
 
@@ -60,4 +60,4 @@ Checklist regresi: [docs/REGRESSION_CHECKLIST.md](REGRESSION_CHECKLIST.md).
 - ui/ux-polish-v3 disinkronkan ke baseline v1.1.0 sebagai titik awal pengembangan berikutnya.
 - Pengguna telah men-deploy Code.gs terbaru dan mengonfirmasi detail serta tiga jenis PDF berhasil. Deployment aktif GAS: Version 98.
 - Pengguna mengonfirmasi root hosting adalah main dan seluruh fungsi pada situs berjalan normal setelah rilis.
-- Tag Git v1.1.0 belum ada di remote; target rilis b0ee6779f54ef46d105b3956ba6445b1130b7f73.
+- Tag Git v1.1.0 telah dibuat; tag menunjuk commit b0ee6779f54ef46d105b3956ba6445b1130b7f73.
