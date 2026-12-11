@@ -150,10 +150,10 @@ Source ada di `code/Code.gs`, commit `cc535f3be6a49156c0394f603f247c8f942c84ca`.
 
 ## Membaca hasil
 
-- **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
-- **DETAIL QUERY cepat, CONTACT QUERY lama/gagal:** perlambatan ada pada lookup master pelanggan.
-- **Kedua query cepat, transform + sort lama:** beban berada di pemrosesan Apps Script; ini tidak diharapkan untuk batas 500 baris dan perlu dibandingkan dengan `ROWS`.
-- **LIMIT_REACHED=true:** query mencapai batas 500; berarti data mungkin terpotong oleh kontrak detail saat ini. Ini bukan bukti timeout dengan sendirinya.
-- **Kedua query sukses dan total jauh di bawah 30 detik:** timeout bisa bersifat intermittent atau berasal dari lapisan lain; ulangi satu kali pada waktu berbeda sebelum mengubah kode produksi.
+- **Halaman pertama sukses, halaman berikutnya sukses:** seluruh halaman dibaca dan digabung; untuk kasus 2610041 hasilnya 10 + 2 nota.
+- **Satu halaman gagal atau timeout:** catat nomor halaman, cursor, dan waktu dari Execution log; detail tidak dikembalikan sebagai sukses parsial.
+- **Semua halaman sukses tetapi lookup kontak lambat/gagal:** pemeriksaan berikutnya ada pada lookup master pelanggan. Lookup kontak tetap non-fatal sesuai perilaku sebelumnya.
+- **Jumlah data mencapai DETAIL_LIMIT=500:** perilaku batas data lama tetap berlaku; hasil tidak melebihi 500 nota.
+- **Banyak halaman:** total waktu tetap meningkat karena request serial. Ukur pelanggan ber-volume lebih besar sebelum menyatakan batas waktu aman.
 
 Diagnosis menggunakan SELECT read-only. Fungsi produksi kini memakai paging internal; endpoint dan timeout UI tetap sama. Belum ada deployment atau verifikasi pengguna atas perubahan tersebut.
