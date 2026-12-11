@@ -26,12 +26,12 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 ### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
 
 - **Branch:** `ui/ux-polish-v3`
-- **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (query shape), `4b32158e` (isolasi kolom/filter), `07ccff9b` (batas hasil bertahap), `aa26a7e9`, `cf09a33c`, `8b80a55b`, `e678a6c2` (panduan).
+- **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (query shape), `4b32158e` (isolasi kolom/filter), `07ccff9b` (batas hasil bertahap), `99738bc6` (catat SID offline), `3c375cf7` (hasil limit), `aa26a7e9`, `cf09a33c`, `8b80a55b`, `e678a6c2` (panduan).
 - **Area:** File diagnosa GAS terpisah di `code/` dan panduan investigasi.
-- **Perubahan/temuan:** Query detail produksi untuk pelanggan ini menerima HTTP 504 setelah 61.251 ms; lookup kontak berhasil 1.317 ms. Isolasi V2 membuat keempat variasi `LIMIT 1` berhasil dalam 2.017–3.059 ms, termasuk query produksi dengan filter outstanding. Ini mengurangi kemungkinan kolom atau predikat tunggal sebagai penyebab, tetapi volume hasil masih perlu diukur. Probe V3 membatasi query produksi bertahap pada LIMIT 10, 25, 50, dan 100, tanpa retry dan berhenti setelah error atau 15 detik.
+- **Perubahan/temuan:** Query detail produksi untuk pelanggan ini menerima HTTP 504 setelah 61.251 ms; lookup kontak berhasil 1.317 ms. Keempat variasi `LIMIT 1` berhasil dalam 2.017–3.059 ms. Pada probe V3 tanggal 11 Desember, `LIMIT 10` berhasil dengan 10 baris dalam 1.436 ms (response 1.694 karakter), sedangkan `LIMIT 25` menerima HTTP 504 setelah 60.970 ms; limit 50/100 dilewati. Ini menunjukkan query berlimit kecil dapat berhasil dan batas 10 adalah titik awal terukur untuk paging. Ukuran karakter belum terbukti sebagai sebab langsung.
 - **Batas dampak:** Fungsi manual tidak didaftarkan ke `doGet`/`doPost` dan tidak mengubah fungsi produksi maupun tabel SID Retail. Request baca menggunakan generator TRX normal yang memperbarui counter di Script Properties.
 - **Cara menjalankan:** [Panduan diagnosa](DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md). Salin file V3 ke proyek GAS yang sama dan jalankan dari editor; tidak perlu deploy ulang Web App.
-- **Status review:** Eksekusi V3 pertama belum mengukur ukuran hasil; SID Retail mengembalikan API status `error: server offline` pada LIMIT 10 dalam 1.035 ms. Menunggu satu pengulangan saat SID Retail sudah online; handler produksi belum diubah.
+- **Status review:** Diagnosa read-only selesai. Hasil limit 10/25 tercatat; rancangan perbaikan berikutnya adalah paging detail per halaman kecil dengan penggabungan data di UI. Handler produksi belum diubah.
 - **Status deployment:** Tidak ada perubahan produksi atau deployment GAS.
 
 
