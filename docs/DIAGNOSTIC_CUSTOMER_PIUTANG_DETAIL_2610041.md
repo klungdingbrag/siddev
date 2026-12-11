@@ -92,6 +92,12 @@ Pengguna menyimpan ulang satu produk pada transaksi terakhir lalu menjalankan pr
 
 Hasil ini mengulangi pola run sebelumnya (LIMIT 10 sukses, LIMIT 25 504). Penyimpanan ulang satu produk tidak mengubah pola query. Query detail produksi hanya mengambil header nota, bukan rincian produk, sehingga perubahan produk tersebut bukan jalur yang relevan untuk timeout ini.
 
+## Temuan tambahan — dua nota terakhir di-pending
+
+Pengguna melaporkan bahwa tanpa perubahan kode GAS, detail berhasil dimuat setelah dua nota terakhir pelanggan ini diubah ke status pending. Ini menguatkan bahwa query dipengaruhi himpunan nota outstanding setelah transaksi diposting. Masih ada dua kemungkinan yang perlu dipisahkan: jumlah hasil turun di bawah ambang yang lambat, atau salah satu dari dua nota tersebut memiliki karakteristik data yang membuat query melambat.
+
+Gunakan `diagnoseCustomerPiutangKeysetPages2610041V4()` saat status server yang memang menampilkan detail berhasil. Catat jumlah baris pada tiap halaman dan apakah halaman terakhir berisi kurang dari 10. Jangan mengubah status nota hanya untuk pengujian. Jika hasil aktual pending sudah terdokumentasi, bandingkan dengan log saat nota diposting yang sudah tersedia; tidak perlu membuat transaksi baru.
+
 ## Pengamatan transaksi ditahan vs dikirim/dicetak dan probe keyset
 
 Pada 11 Desember, pengguna melaporkan popup detail dapat dimuat saat transaksi pelanggan ditahan sementara, tetapi gagal setelah transaksi dikirim atau dicetak. Ini mengarahkan pemeriksaan ke data yang muncul pada jalur nota outstanding setelah transaksi diposting, tetapi belum membuktikan apakah penyebabnya jumlah hasil atau transaksi tertentu.
