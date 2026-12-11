@@ -458,23 +458,82 @@ function getDetailPiutangPelanggan(kodePelanggan) {
   if (!/^[a-zA-Z0-9._\- ]+$/.test(kode)) throw new Error('Kode pelanggan tidak valid.');
 
   /*
-   * PENTING:
-   * - Hanya fungsi Detail yang diubah.
-   * - Tidak menggunakan ORDER BY di SQL agar query detail tetap ringan.
-   * - Pengurutan dilakukan setelah data diterima oleh Apps Script.
-   * - Laporan utama getPiutangPelangganLaporan() tidak disentuh.
+   * Pembacaan menggunakan keyset page kecil yang sudah lolos diagnosis:
+   * ORDER BY kode LIMIT 10, dilanjutkan dengan kode > cursor.
+   * Respons tetap dikumpulkan dan dikembalikan dalam kontrak API yang sama.
+   * Batas total tetap mengikuti DETAIL_LIMIT agar perilaku batas data terjaga.
    */
-  const query =
-    "SELECT kode,tanggal,pelanggan,nama_pelanggan,jt,jumlah,piutang " +
-    "FROM penjualan WHERE pelanggan = '" + kode.replace(/'/g, "''") + "' " +
-    'AND piutang > 0 LIMIT ' + SID_CONFIG.DETAIL_LIMIT;
+  const pageSize = Math.min(10, SID_CONFIG.DETAIL_LIMIT);
+  const maxRows = SID_CONFIG.DETAIL_LIMIT;
+  const maxPages = Math.ceil(maxRows / pageSize);
+  const rows = [];
+  let cursor = '';
+  let pageCount = 0;
+  const queryStartedAt = Date.now();
 
-  const result = sidRetailQuery(query);
-  if (!result || result.status !== 'success') {
-    throw new Error('Gagal mengambil detail pelanggan: ' + JSON.stringify(result));
+  for (let pageNo = 1; pageNo <= maxPages; pageNo++) {
+    const limit = Math.min(pageSize, maxRows - rows.length);
+    let query =
+      'SELECT kode,tanggal,pelanggan,nama_pelanggan,jt,jumlah,piutang ' +
+      'FROM penjualan ' +
+      "WHERE pelanggan = '" + kode.replace(/'/g, "''") + "' " +
+      'AND piutang > 0 ';
+
+    if (cursor) {
+      query += "AND kode > '" + cursor.replace(/'/g, "''") + "' ";
+    }
+
+    query += 'ORDER BY kode LIMIT ' + limit;
+    Logger.log(
+      'CUSTOMER PIUTANG DETAIL PAGE START | PAGE=' + pageNo +
+      ' | CURSOR=' + (cursor || '(awal)') +
+      ' | LIMIT=' + limit
+    );
+
+    const result = sidRetailQuery(query);
+    if (!result || result.status !== 'success') {
+      throw new Error(
+        'Gagal mengambil halaman detail pelanggan #' + pageNo + ': ' +
+        JSON.stringify(result)
+      );
+    }
+
+    const pageRows = Array.isArray(result.data) ? result.data : [];
+    pageCount++;
+    rows.push.apply(rows, pageRows);
+    Logger.log(
+      'CUSTOMER PIUTANG DETAIL PAGE SUCCESS | PAGE=' + pageNo +
+      ' | ROWS=' + pageRows.length +
+      ' | TOTAL_ROWS=' + rows.length
+    );
+
+    if (pageRows.length < limit || rows.length >= maxRows) {
+      break;
+    }
+
+    const lastRow = pageRows[pageRows.length - 1];
+    const lastKode = String(lastRow && lastRow.kode || '').trim();
+    if (!lastKode) {
+      throw new Error(
+        'Halaman detail pelanggan #' + pageNo +
+        ' tidak memiliki kode transaksi terakhir untuk cursor.'
+      );
+    }
+    if (cursor && lastKode <= cursor) {
+      throw new Error(
+        'Cursor detail pelanggan tidak bergerak pada halaman #' + pageNo + '.'
+      );
+    }
+
+    cursor = lastKode;
   }
 
-  const rows = Array.isArray(result.data) ? result.data : [];
+  Logger.log(
+    'CUSTOMER PIUTANG DETAIL PAGES COMPLETE | PAGES=' + pageCount +
+    ' | ROWS=' + rows.length +
+    ' | MS=' + (Date.now() - queryStartedAt)
+  );
+
   const today = startOfDay(new Date());
 
   const detail = rows.map(function(row) {
