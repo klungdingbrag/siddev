@@ -146,7 +146,17 @@ Source ada di `code/Code.gs`, commit `cc535f3be6a49156c0394f603f247c8f942c84ca`.
 2. Deploy versi GAS baru sesuai prosedur deployment yang digunakan situs.
 3. Buka detail pelanggan 2610041 dan pastikan 12 nota tampil, urutannya tetap berdasarkan umur/tanggal seperti sebelumnya, serta ringkasan dan PDF yang menggunakan detail tersebut tetap berfungsi.
 4. Periksa Execution log. Untuk 12 nota diharapkan ada dua baris `CUSTOMER PIUTANG DETAIL PAGE SUCCESS` dengan jumlah 10 lalu 2, kemudian `CUSTOMER PIUTANG DETAIL PAGES COMPLETE`.
-5. Periksa satu pelanggan normal dan satu pelanggan dengan lebih dari 10 nota sebelum menyatakan perubahan stabil.
+5. Periksa satu pelanggan normal dan satu pelanggan dengan lebih dari 10 nota sebelum menyatakan perubahan stabil. (Validasi pengguna pada 11 Desember mencakup pelanggan 2610041 dengan 12 nota dan pelanggan lain dengan 57 nota.)
+
+## Hasil validasi pengguna — 11 Desember 2026
+
+Pengguna telah menyalin perubahan Code.gs ke GAS dan men-deploy versi baru. Hasil review:
+
+- Detail Piutang pelanggan 2610041 (12 nota) berhasil dimuat normal.
+- Detail pelanggan dengan 57 nota juga berhasil dimuat normal.
+- Pengguna belum menyelesaikan review fungsi PDF; hasil PDF belum dicatat sebagai tervalidasi.
+
+Dengan hasil ini, keyset paging dinyatakan berhasil untuk daftar detail setidaknya sampai 57 nota. Review PDF tetap menjadi langkah terpisah.
 
 ## Membaca hasil
 
