@@ -1,6 +1,6 @@
 # Versi Rilis dan Pemulihan
 
-**Terakhir diperbarui:** 10 Desember 2026
+**Terakhir diperbarui:** 11 Desember 2026
 
 ## Tujuan
 
@@ -10,12 +10,19 @@ Menjaga versi stabil yang dapat dipulihkan tanpa memindahkan pointer main secara
 
 | Peran | Ref | Commit | Arti |
 | --- | --- | --- | --- |
-| Baseline stabil kode | release/v1.0.0 | d8f0d87751ead16e2b68bd0b59391d6f93690575 | Salinan permanen dari HEAD main saat baseline dibuat |
-| Stabil saat ini | main | d8f0d87751ead16e2b68bd0b59391d6f93690575 | Acuan stabil repository |
-| Pengembangan berikutnya | ui/ux-polish-v3 | lihat HEAD branch | Area pengerjaan dan review |
-| Label pengembangan aplikasi | v1.1.0-dev | diperkenalkan pada commit 4f7fc229f3a8affe542be8d36aa890d1709931b6 | Calon minor release; belum dinyatakan rilis |
+| Baseline rollback | release/v1.0.0 | d8f0d87751ead16e2b68bd0b59391d6f93690575 | Snapshot stabil sebelum rilis v1.1.0 |
+| Stabil saat ini | main | b0ee6779f54ef46d105b3956ba6445b1130b7f73 | Source stabil v1.1.0 setelah fast-forward |
+| Pengembangan berikutnya | ui/ux-polish-v3 | b0ee6779f54ef46d105b3956ba6445b1130b7f73 | Titik awal pengembangan setelah rilis |
+| Versi aplikasi | APP_CONFIG.version | v1.1.0 | Label versi frontend pada assets/js/config.js; commit label 6155891095e05ffe6a79ab8d55ea935c1a811ddc |
 
-Baseline ini membuktikan keadaan kode Git saja. Ini belum membuktikan commit mana yang sedang dilayani hosting admin.tbnusantara.com, dan bukan snapshot deployment Google Apps Script.
+Baseline menunjukkan keadaan source Git. Ini belum membuktikan commit mana yang sedang dilayani hosting admin.tbnusantara.com; deployment frontend mengikuti konfigurasi hosting. Deployment GAS juga dikelola terpisah.
+
+## Rilis v1.1.0 — 11 Desember 2026
+
+- Branch pengembangan di-fast-forward ke main dari baseline d8f0d87751ead16e2b68bd0b59391d6f93690575 ke b0ee6779f54ef46d105b3956ba6445b1130b7f73.
+- Pengguna memverifikasi detail Piutang pelanggan 2610041 (12 nota), pelanggan dengan 57 nota, Laporan Detail Piutang, Ringkasan Piutang, dan Invoice.
+- Pengguna menyalin Code.gs ke GAS dan men-deploy versi baru; alur detail dan PDF dilaporkan berhasil.
+- Tag Git v1.1.0 belum dibuat. Verifikasi SHA yang sedang dilayani hosting frontend masih terpisah dari verifikasi source Git ini.
 
 ## Aturan versi
 
@@ -44,7 +51,9 @@ Baseline ini membuktikan keadaan kode Git saja. Ini belum membuktikan commit man
 
 ## Status rollout saat ini
 
-- main dan release/v1.0.0 menunjuk pada commit yang sama.
-- ui/ux-polish-v3 berisi pekerjaan yang belum seluruhnya disetujui atau diterapkan.
-- Hosting dan versi GAS aktif belum dicocokkan dengan SHA/deployment dari sumber otoritatif.
-- Audit dan perbaikan bertahap belum dianggap selesai hanya karena baseline versi sudah dicatat.
+- main berada pada source rilis v1.1.0, commit b0ee6779f54ef46d105b3956ba6445b1130b7f73.
+- release/v1.0.0 tetap menunjuk pada baseline rollback d8f0d87751ead16e2b68bd0b59391d6f93690575.
+- ui/ux-polish-v3 disinkronkan ke baseline v1.1.0 sebagai titik awal pengembangan berikutnya.
+- Pengguna telah men-deploy Code.gs terbaru dan mengonfirmasi detail serta tiga jenis PDF berhasil.
+- SHA yang dilayani hosting admin.tbnusantara.com belum diverifikasi secara independen; perubahan branch main tidak dengan sendirinya membuktikan hosting sudah memperbarui situs.
+- Tag Git v1.1.0 belum dibuat.
