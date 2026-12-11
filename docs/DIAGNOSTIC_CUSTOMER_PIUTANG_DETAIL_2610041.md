@@ -154,9 +154,11 @@ Pengguna telah menyalin perubahan Code.gs ke GAS dan men-deploy versi baru. Hasi
 
 - Detail Piutang pelanggan 2610041 (12 nota) berhasil dimuat normal.
 - Detail pelanggan dengan 57 nota juga berhasil dimuat normal.
-- Pengguna belum menyelesaikan review fungsi PDF; hasil PDF belum dicatat sebagai tervalidasi.
+- Laporan_Detail_Piutang berhasil dibuat.
+- Ringkasan_Piutang berhasil dibuat.
+- Invoice berhasil dibuat.
 
-Dengan hasil ini, keyset paging dinyatakan berhasil untuk daftar detail setidaknya sampai 57 nota. Review PDF tetap menjadi langkah terpisah.
+Dengan hasil ini, keyset paging dan tiga alur PDF terkait dinyatakan berhasil pada deployment yang ditinjau pengguna.
 
 ## Membaca hasil
 
