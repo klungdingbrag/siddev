@@ -119,11 +119,34 @@ Pada run pengguna tanggal 11 Desember:
 
 Dalam keadaan server tersebut, query berurutan menemukan tepat 10 nota outstanding. Ini konsisten dengan laporan bahwa detail dapat dimuat saat dua nota terakhir pending. Untuk membedakan jumlah hasil dari data dua nota itu sendiri, perbandingan terkuat adalah menjalankan fungsi yang sama saat nota kembali berada pada status posted dalam proses operasional yang memang normal. Jika itu tidak dapat dilakukan tanpa mengubah status bisnis, jangan ubah status hanya untuk diagnosis; kita dapat memakai kode nota spesifik dari log operasional dan mengujinya dengan SELECT read-only terarah.
 
-## Temuan lanjutan — satu nota terakhir posted
+## Hasil keyset V4 — semua 12 nota posted (11 Desember 2026)
 
-Pengguna melaporkan bahwa saat dua nota terakhir pending, detail berhasil; setelah satu nota terakhir dibiarkan posted, detail kembali timeout. Ini sangat mengarah pada nota tersebut atau perubahan jumlah hasil dari 10 menjadi 11. Kedua faktor masih bercampur, sehingga belum cukup untuk menyimpulkan field/baris mana yang bermasalah.
+Pengguna menjalankan `diagnoseCustomerPiutangKeysetPages2610041V4()` ketika seluruh 12 nota berstatus posted:
 
-Saat nota tersebut tetap posted dalam alur kerja normal, jalankan kembali `diagnoseCustomerPiutangKeysetPages2610041V4()`. Jika halaman pertama mendapat 10 baris dan halaman kedua mendapat satu baris dengan cepat, itu mendukung solusi paging per 10. Jika halaman kedua gagal, cursor dan status waktunya membantu mengarahkan pemeriksaan ke nota/rentang kedua. Jangan mengubah status transaksi khusus demi diagnosa.
+- Halaman 1, `ORDER BY kode LIMIT 10`: 10 baris dalam 1.546 ms; cursor terakhir `R43-281026070`.
+- Halaman 2, `kode > 'R43-281026070' ORDER BY kode LIMIT 10`: 2 baris dalam 2.041 ms.
+- Total dua query: 3.594 ms.
+
+Dua belas nota dapat dibaca dengan sukses melalui keyset. Ini tidak menunjukkan adanya satu baris nota yang selalu gagal dibaca. Dibanding query produksi lama `LIMIT 500` yang menerima HTTP 504, hasil ini mendukung bahwa bentuk/ukuran query sekaligus menjadi pemicu. Hasilnya tidak membuktikan detail internal indeks atau query planner SID Retail.
+
+## Perbaikan produksi di branch — keyset paging
+
+Pada 11 Desember 2026, hanya cara pengambilan data di `getDetailPiutangPelanggan(kodePelanggan)` yang diubah:
+
+- Mengambil data dengan `ORDER BY kode LIMIT 10`, lalu melanjutkan memakai `kode > cursor`.
+- Menggabungkan halaman secara berurutan hingga halaman terakhir atau batas lama `SID_CONFIG.DETAIL_LIMIT` (500 baris).
+- Transformasi umur/jatuh tempo, pengurutan akhir, lookup kontak, dispatcher `customerPiutangDetail`, dan bentuk respons `{status, kode_pelanggan, nama_pelanggan, telp, alamat, count, data}` tetap dipertahankan.
+- Tidak ada perubahan pada UI, handler `doGet`/`doPost`, query tulis, atau tabel SID Retail.
+
+Source ada di `code/Code.gs`, commit `cc535f3be6a49156c0394f603f247c8f942c84ca`. Ini baru ada di branch dan **belum diterapkan ke GAS atau di-deploy**. Untuk kasus 12 nota, pola dua halaman sesuai dengan probe V4. Pelanggan dengan lebih banyak dari 10 nota akan memerlukan lebih banyak request serial; waktu total untuk pelanggan besar belum diverifikasi dan tetap tunduk pada batas request frontend.
+
+## Cara validasi setelah source disalin
+
+1. Bandingkan fungsi `getDetailPiutangPelanggan` di GAS dengan versi pada commit `cc535f3`; jangan menimpa file aktif lain.
+2. Deploy versi GAS baru sesuai prosedur deployment yang digunakan situs.
+3. Buka detail pelanggan 2610041 dan pastikan 12 nota tampil, urutannya tetap berdasarkan umur/tanggal seperti sebelumnya, serta ringkasan dan PDF yang menggunakan detail tersebut tetap berfungsi.
+4. Periksa Execution log. Untuk 12 nota diharapkan ada dua baris `CUSTOMER PIUTANG DETAIL PAGE SUCCESS` dengan jumlah 10 lalu 2, kemudian `CUSTOMER PIUTANG DETAIL PAGES COMPLETE`.
+5. Periksa satu pelanggan normal dan satu pelanggan dengan lebih dari 10 nota sebelum menyatakan perubahan stabil.
 
 ## Membaca hasil
 
@@ -133,4 +156,4 @@ Saat nota tersebut tetap posted dalam alur kerja normal, jalankan kembali `diagn
 - **LIMIT_REACHED=true:** query mencapai batas 500; berarti data mungkin terpotong oleh kontrak detail saat ini. Ini bukan bukti timeout dengan sendirinya.
 - **Kedua query sukses dan total jauh di bawah 30 detik:** timeout bisa bersifat intermittent atau berasal dari lapisan lain; ulangi satu kali pada waktu berbeda sebelum mengubah kode produksi.
 
-Diagnosa tidak menjalankan ulang seluruh handler setelah pengukuran agar tidak menggandakan query. Tidak ada perubahan pada endpoint, timeout UI, maupun fungsi produksi sampai hasil log dianalisis.
+Diagnosis menggunakan SELECT read-only. Fungsi produksi kini memakai paging internal; endpoint dan timeout UI tetap sama. Belum ada deployment atau verifikasi pengguna atas perubahan tersebut.
