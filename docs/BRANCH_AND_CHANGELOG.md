@@ -27,7 +27,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 - **Branch:** ui/ux-polish-v3
 - **Commit implementasi:** cc535f3be6a49156c0394f603f247c8f942c84ca
-- **Commit dokumentasi:** a95514fc499ede7efd8abf3a74e87b12adfa20ad (diagnosis); changelog ini diperbarui pada commit berikutnya.
+- **Commit dokumentasi diagnosis:** a95514fc499ede7efd8abf3a74e87b12adfa20ad.
 - **Area:** code/Code.gs, docs/DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md, dan catatan branch.
 - **Perubahan:** getDetailPiutangPelanggan mengganti satu query lebar dengan keyset paging ORDER BY kode LIMIT 10. Semua halaman digabung sebelum respons, dengan batas lama DETAIL_LIMIT=500. Transformasi, pengurutan, lookup kontak, dispatcher, dan bentuk respons frontend dipertahankan.
 - **Audit ZIP GAS aktif:** Ketujuh isi file GS yang diunggah cocok dengan source branch setelah menormalkan newline akhir; konten V4 keyset pada ZIP memakai nama file berbeda dari nama source di repo. Perubahan produksi hanya menyentuh Code.gs.
@@ -35,7 +35,6 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Status deployment:** Belum diterapkan ke GAS atau di-deploy. Setelah disalin, verifikasi pelanggan 2610041 (12 nota), pelanggan normal, pelanggan dengan lebih dari 10 nota, serta ringkasan/PDF terkait.
 - **Catatan batas:** Endpoint masih mengembalikan seluruh detail dalam satu respons; waktu total pelanggan dengan banyak halaman belum diukur.
 
-### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
 ### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
 
 - **Branch:** `ui/ux-polish-v3`
