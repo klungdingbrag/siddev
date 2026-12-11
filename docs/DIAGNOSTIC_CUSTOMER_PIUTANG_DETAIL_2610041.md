@@ -119,6 +119,12 @@ Pada run pengguna tanggal 11 Desember:
 
 Dalam keadaan server tersebut, query berurutan menemukan tepat 10 nota outstanding. Ini konsisten dengan laporan bahwa detail dapat dimuat saat dua nota terakhir pending. Untuk membedakan jumlah hasil dari data dua nota itu sendiri, perbandingan terkuat adalah menjalankan fungsi yang sama saat nota kembali berada pada status posted dalam proses operasional yang memang normal. Jika itu tidak dapat dilakukan tanpa mengubah status bisnis, jangan ubah status hanya untuk diagnosis; kita dapat memakai kode nota spesifik dari log operasional dan mengujinya dengan SELECT read-only terarah.
 
+## Temuan lanjutan — satu nota terakhir posted
+
+Pengguna melaporkan bahwa saat dua nota terakhir pending, detail berhasil; setelah satu nota terakhir dibiarkan posted, detail kembali timeout. Ini sangat mengarah pada nota tersebut atau perubahan jumlah hasil dari 10 menjadi 11. Kedua faktor masih bercampur, sehingga belum cukup untuk menyimpulkan field/baris mana yang bermasalah.
+
+Saat nota tersebut tetap posted dalam alur kerja normal, jalankan kembali `diagnoseCustomerPiutangKeysetPages2610041V4()`. Jika halaman pertama mendapat 10 baris dan halaman kedua mendapat satu baris dengan cepat, itu mendukung solusi paging per 10. Jika halaman kedua gagal, cursor dan status waktunya membantu mengarahkan pemeriksaan ke nota/rentang kedua. Jangan mengubah status transaksi khusus demi diagnosa.
+
 ## Membaca hasil
 
 - **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
