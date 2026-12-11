@@ -82,6 +82,16 @@ Pengguna menjalankan query bertahap dan memperoleh:
 
 Dengan bukti ini, batas 10 baris menjadi titik awal yang terukur untuk desain paging. Ini belum membuktikan bahwa ukuran payload karakter adalah penyebab; API gagal saat limit dinaikkan, sehingga kemungkinan terkait pemrosesan query/hasil di SID Retail masih perlu dibedakan. Jangan menurunkan `DETAIL_LIMIT` produksi menjadi 10 karena itu akan memotong riwayat pelanggan. Perbaikan yang aman perlu mengambil halaman kecil berurutan dan menggabungkan hasilnya di UI sebelum menampilkan daftar lengkap.
 
+## Pengulangan setelah penyimpanan ulang — 11 Desember 2026
+
+Pengguna menyimpan ulang satu produk pada transaksi terakhir lalu menjalankan probe yang sama:
+
+- `LIMIT 10`: sukses, 10 baris, 1.963 ms, response 1.694 karakter.
+- `LIMIT 25`: HTTP 504 setelah 60.990 ms.
+- `LIMIT 50` dan `LIMIT 100`: dilewati setelah error.
+
+Hasil ini mengulangi pola run sebelumnya (LIMIT 10 sukses, LIMIT 25 504). Penyimpanan ulang satu produk tidak mengubah pola query. Query detail produksi hanya mengambil header nota, bukan rincian produk, sehingga perubahan produk tersebut bukan jalur yang relevan untuk timeout ini.
+
 ## Membaca hasil
 
 - **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
