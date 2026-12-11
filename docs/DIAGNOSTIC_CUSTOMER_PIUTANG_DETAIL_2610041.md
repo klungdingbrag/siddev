@@ -92,6 +92,18 @@ Pengguna menyimpan ulang satu produk pada transaksi terakhir lalu menjalankan pr
 
 Hasil ini mengulangi pola run sebelumnya (LIMIT 10 sukses, LIMIT 25 504). Penyimpanan ulang satu produk tidak mengubah pola query. Query detail produksi hanya mengambil header nota, bukan rincian produk, sehingga perubahan produk tersebut bukan jalur yang relevan untuk timeout ini.
 
+## Pengamatan transaksi ditahan vs dikirim/dicetak dan probe keyset
+
+Pada 11 Desember, pengguna melaporkan popup detail dapat dimuat saat transaksi pelanggan ditahan sementara, tetapi gagal setelah transaksi dikirim atau dicetak. Ini mengarahkan pemeriksaan ke data yang muncul pada jalur nota outstanding setelah transaksi diposting, tetapi belum membuktikan apakah penyebabnya jumlah hasil atau transaksi tertentu.
+
+Untuk membedakannya, source menyediakan `code/CustomerPiutangKeyset_Diagnostic_2610041_V4.gs` dengan fungsi:
+
+```js
+diagnoseCustomerPiutangKeysetPages2610041V4()
+```
+
+Probe mengambil paling banyak tiga halaman berurutan, masing-masing 10 nota, menggunakan `ORDER BY kode` dan cursor `kode > cursor`. Jika semua halaman kecil berhasil, itu mendukung desain paging. Jika halaman tertentu gagal, cursor halaman sebelumnya membantu mengisolasi rentang transaksi. Probe tidak mengubah endpoint produksi dan mencatat jumlah baris/durasi, bukan isi baris.
+
 ## Membaca hasil
 
 - **DETAIL QUERY lama/gagal:** waktu ada pada request daftar nota di SID Retail.
