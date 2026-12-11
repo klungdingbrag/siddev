@@ -29,7 +29,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Area:** docs/REGRESSION_CHECKLIST.md, docs/RELEASE_AND_ROLLBACK.md, dan catatan branch.
 - **Perubahan:** Checklist browser lintas halaman diperbarui dengan baseline v1.1.0, Piutang keyset 12/57 nota, PDF Piutang, Invoice, pajak, Tabungan, Bonus Tukang, Price List Nippon, responsive, dan pemeriksaan GAS. Suite npm test yang sudah ada tetap dicatat; suite itu hanya mencakup normalisasi data Dashboard dan tidak membuktikan integrasi browser/GAS/PDF.
 - **Status checklist:** Source dokumentasi sudah diperbarui. npm test tidak dijalankan dalam perubahan dokumentasi ini.
-- **Tag rilis:** Tag remote v1.1.0 belum dibuat. Target yang ditetapkan adalah commit rilis b0ee6779f54ef46d105b3956ba6445b1130b7f73. Push dari checkout bersih gagal karena sesi ini tidak memiliki autentikasi GitHub; pengguna dapat membuat tag dari clone Git yang sudah terautentikasi.
+- **Tag rilis:** Pengguna membuat dan mengirim tag v1.1.0 dari clone terautentikasi. Remote ref terverifikasi menunjuk commit rilis b0ee6779f54ef46d105b3956ba6445b1130b7f73.
 
 ### 2026-12-11 — Rilis v1.1.0: perbaikan timeout detail Piutang
 
