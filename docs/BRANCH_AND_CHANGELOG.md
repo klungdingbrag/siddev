@@ -26,12 +26,12 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 ### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
 
 - **Branch:** `ui/ux-polish-v3`
-- **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (query shape), `4b32158e` (isolasi kolom/filter), `07ccff9b` (batas hasil bertahap), `99738bc6` (catat SID offline), `3c375cf7` (hasil limit awal), `288c26d0` (hasil limit berulang), `aa26a7e9`, `cf09a33c`, `8b80a55b`, `e678a6c2` (panduan).
+- **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (query shape), `4b32158e` (isolasi kolom/filter), `07ccff9b` (batas hasil bertahap), `99738bc6` (catat SID offline), `3c375cf7` (hasil limit awal), `288c26d0` (hasil limit berulang), `2227a366` (keyset pages), `aa26a7e9`, `cf09a33c`, `8b80a55b`, `e678a6c2`, `4c7363e7` (panduan).
 - **Area:** File diagnosa GAS terpisah di `code/` dan panduan investigasi.
-- **Perubahan/temuan:** Query detail produksi untuk pelanggan ini menerima HTTP 504 setelah 61.251 ms; lookup kontak berhasil 1.317 ms. Keempat variasi `LIMIT 1` berhasil dalam 2.017–3.059 ms. Dua run V3 tanggal 11 Desember mengulang pola sama: `LIMIT 10` berhasil (1.436 ms dan 1.963 ms, masing-masing 10 baris/1.694 karakter), sedangkan `LIMIT 25` menerima HTTP 504 (60.970 ms dan 60.990 ms); limit 50/100 dilewati. Penyimpanan ulang satu produk pada transaksi terakhir tidak mengubah hasil. Batas 10 adalah titik awal terukur untuk paging; penyebab internal query tetap tidak terbukti.
+- **Perubahan/temuan:** Query detail produksi untuk pelanggan ini menerima HTTP 504 setelah 61.251 ms; lookup kontak berhasil 1.317 ms. Keempat variasi `LIMIT 1` berhasil dalam 2.017–3.059 ms. Dua run V3 tanggal 11 Desember: `LIMIT 10` berhasil (1.436 ms dan 1.963 ms), sedangkan `LIMIT 25` menerima HTTP 504 (60.970 ms dan 60.990 ms); limit 50/100 dilewati. Penyimpanan ulang satu produk tidak mengubah hasil. Pengguna juga melaporkan detail berfungsi saat transaksi ditahan, lalu gagal setelah transaksi dikirim/dicetak. Probe keyset V4 disiapkan untuk membedakan kegagalan query besar dari rentang nota tertentu.
 - **Batas dampak:** Fungsi manual tidak didaftarkan ke `doGet`/`doPost` dan tidak mengubah fungsi produksi maupun tabel SID Retail. Request baca menggunakan generator TRX normal yang memperbarui counter di Script Properties.
 - **Cara menjalankan:** [Panduan diagnosa](DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md). Salin file V3 ke proyek GAS yang sama dan jalankan dari editor; tidak perlu deploy ulang Web App.
-- **Status review:** Diagnosa read-only selesai dan pola 10/25 terulang dua kali. Langkah perbaikan berikutnya: rancang bounded paging detail per 10 nota lalu gabungkan/sort di UI; implementasi produksi belum dimulai.
+- **Status review:** Menunggu pengguna menjalankan probe keyset V4 (maksimum 3 halaman x 10 nota) untuk mengecek konsistensi halaman berurutan. Tidak ada handler produksi yang diubah.
 - **Status deployment:** Tidak ada perubahan produksi atau deployment GAS.
 
 
