@@ -1,6 +1,6 @@
 # Alur Branch dan Catatan Perubahan
 
-**Terakhir diperbarui:** 10 Desember 2026
+**Terakhir diperbarui:** 11 Desember 2026
 
 ## Pembagian branch
 
@@ -23,16 +23,29 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-11 — Perbaikan timeout detail Piutang dengan keyset paging
+
+- **Branch:** ui/ux-polish-v3
+- **Commit implementasi:** cc535f3be6a49156c0394f603f247c8f942c84ca
+- **Commit dokumentasi:** a95514fc499ede7efd8abf3a74e87b12adfa20ad (diagnosis); changelog ini diperbarui pada commit berikutnya.
+- **Area:** code/Code.gs, docs/DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md, dan catatan branch.
+- **Perubahan:** getDetailPiutangPelanggan mengganti satu query lebar dengan keyset paging ORDER BY kode LIMIT 10. Semua halaman digabung sebelum respons, dengan batas lama DETAIL_LIMIT=500. Transformasi, pengurutan, lookup kontak, dispatcher, dan bentuk respons frontend dipertahankan.
+- **Audit ZIP GAS aktif:** Ketujuh isi file GS yang diunggah cocok dengan source branch setelah menormalkan newline akhir; konten V4 keyset pada ZIP memakai nama file berbeda dari nama source di repo. Perubahan produksi hanya menyentuh Code.gs.
+- **Status review:** Source siap disalin dan ditinjau di GAS. Belum diverifikasi pengguna setelah deployment.
+- **Status deployment:** Belum diterapkan ke GAS atau di-deploy. Setelah disalin, verifikasi pelanggan 2610041 (12 nota), pelanggan normal, pelanggan dengan lebih dari 10 nota, serta ringkasan/PDF terkait.
+- **Catatan batas:** Endpoint masih mengembalikan seluruh detail dalam satu respons; waktu total pelanggan dengan banyak halaman belum diukur.
+
+### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
 ### 2026-12-10 — Diagnosa read-only timeout detail Piutang pelanggan 2610041
 
 - **Branch:** `ui/ux-polish-v3`
 - **Commit:** `192f62b3` (diagnosa tahap), `510f3839` (query shape), `4b32158e` (isolasi kolom/filter), `07ccff9b` (batas hasil bertahap), `99738bc6` (catat SID offline), `3c375cf7` (hasil limit awal), `288c26d0` (hasil limit berulang), `2227a366` (keyset pages), `e7fefea4` (hasil keyset pending), `959640b4` (satu nota posted), `aa26a7e9`, `cf09a33c`, `8b80a55b`, `e678a6c2`, `4c7363e7` (panduan).
 - **Area:** File diagnosa GAS terpisah di `code/` dan panduan investigasi.
-- **Perubahan/temuan:** Query detail produksi menerima HTTP 504 pada 61 detik; lookup kontak berhasil 1.317 ms. Empat variasi `LIMIT 1` berhasil dalam 2.017–3.059 ms. Dua run V3: `LIMIT 10` sukses (1.436/1.963 ms), `LIMIT 25` HTTP 504 (60.970/60.990 ms). Detail kembali berhasil saat dua nota terakhir di-pending. Probe V4 dalam keadaan dua nota pending menghasilkan 10 nota pada halaman pertama (1.369 ms) dan 0 pada cursor berikutnya (2.043 ms), sehingga ditemukan tepat 10 outstanding pada urutan kode. Pengguna lalu melaporkan detail kembali timeout ketika hanya satu nota terakhir dibiarkan posted; ini mengarah pada nota itu atau kenaikan jumlah hasil dari 10 ke 11, tetapi belum membedakan keduanya.
+- **Perubahan/temuan:** Query detail produksi lama menerima HTTP 504 sekitar 61 detik; lookup kontak berhasil 1.317 ms. Probe LIMIT 1 sukses. LIMIT 10 sukses, sedangkan LIMIT 25 menerima HTTP 504. Saat dua nota terakhir pending, V4 menemukan 10 nota. Saat seluruh 12 nota posted, V4 berhasil mengambil 10 baris (1.546 ms) dan 2 baris di halaman berikutnya (2.041 ms). Ini mendukung paging kecil sebagai jalur baca yang berhasil untuk kasus tersebut; tidak membuktikan adanya baris/produk rusak.
 - **Batas dampak:** Fungsi manual tidak didaftarkan ke `doGet`/`doPost` dan tidak mengubah fungsi produksi maupun tabel SID Retail. Request baca menggunakan generator TRX normal yang memperbarui counter di Script Properties.
 - **Cara menjalankan:** [Panduan diagnosa](DIAGNOSTIC_CUSTOMER_PIUTANG_DETAIL_2610041.md). Salin file V3 ke proyek GAS yang sama dan jalankan dari editor; tidak perlu deploy ulang Web App.
-- **Status review:** Menunggu V4 dijalankan dalam keadaan satu nota tersebut posted secara normal untuk membandingkan halaman kedua. Tidak ada handler produksi yang diubah.
-- **Status deployment:** Tidak ada perubahan produksi atau deployment GAS.
+- **Status review:** Diagnosis V4 selesai. Implementasi produksi keyset dicatat pada entri 11 Desember; menunggu review pengguna dan validasi setelah disalin ke GAS.
+- **Status deployment:** Source belum diterapkan atau di-deploy ke GAS.
 
 
 ### 2026-12-10 — Ekstraksi alur PDF Piutang
