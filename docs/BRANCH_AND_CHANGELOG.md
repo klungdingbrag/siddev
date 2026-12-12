@@ -26,7 +26,7 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 ### 2026-12-12 — Halaman Absensi & Penggajian terhubung ke GAS
 
 - **Branch:** `ui/ux-polish-v3`
-- **Commit:** `7180edf7` (API client), `5746646c` (halaman), `de1775d9` (CSS), `8278776c` (route), `93d7b010` (stylesheet), `385cc5c7` dan `378a20eb` (aksi slip/cache), `bc2f7f9e` (README), `ed9738f3` (status rancangan), `50c6c1d2` (versi pengembangan), `707b69cf` dan `15dee37a` (cache key versi), `a83e786c`, `b8f8bb60`, `12c1d48f`, `67cb5b2d` (lock layar saat sesi berakhir dan cache key).
+- **Commit:** `7180edf7` (API client), `5746646c` (halaman), `de1775d9` (CSS), `8278776c` (route), `93d7b010` (stylesheet), `385cc5c7` dan `378a20eb` (aksi slip/cache), `bc2f7f9e` (README), `ed9738f3` (status rancangan), `50c6c1d2` (versi pengembangan), `707b69cf` dan `15dee37a` (cache key versi), `a83e786c`, `b8f8bb60`, `12c1d48f`, `67cb5b2d`, `ecd2ed0b`, `143d25ad`, `fd8d82a0`, `f678e002` (lock layar saat sesi berakhir/ditolak server dan cache key).
 - **Area:** `assets/js/api/payroll-client.js`, `assets/js/pages/payroll.js`, `assets/css/payroll.css`, `app.js`, `index.html`, dokumentasi Payroll.
 - **Versi pengembangan:** `v1.2.0-dev`; baseline stabil sebelumnya `v1.1.0`.
 - **Perubahan:** Menambahkan halaman login Payroll dengan token sesi di sessionStorage dengan layar dikunci saat masa sesi habis, daftar/edit/nonaktifkan karyawan, absensi penuh/½ hari/tidak hadir, jam terlambat/lembur, ringkasan mingguan, bonus/kasbon, finalisasi, pencatatan pembayaran, WhatsApp, dan cetak slip. Frontend memakai URL GAS Payroll terpisah yang diberikan pengguna; setiap action data tetap memerlukan sesi.
