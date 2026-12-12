@@ -23,6 +23,15 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-12 — Parameter awal login payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit rancangan:** `e67571ae54`; **commit mockup:** `1d63128fac`.
+- **Area:** rancangan autentikasi payroll dan layar login mockup.
+- **Keputusan:** Username standar `admin`; masa sesi maksimal 10 menit sejak login tanpa perpanjangan aktivitas. Kata sandi umum `admin` tidak dipakai sebagai kredensial aktif; owner menetapkan kata sandi kuat dan unik di Script Properties sebelum deployment.
+- **Status:** Rancangan saja. Kredensial, endpoint autentikasi, dan deployment belum dibuat.
+
+
 ### 2026-12-12 — Rancangan login sederhana melalui GAS payroll
 
 - **Branch:** `ui/ux-polish-v3`
