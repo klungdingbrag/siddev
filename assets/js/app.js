@@ -1,4 +1,4 @@
-import { APP_CONFIG } from "./config.js";
+import { APP_CONFIG } from "./config.js?v=20261212-payroll-v120-dev";
 import { apiServerHealth } from "./api/client.js";
 import { renderPiutangPage } from "./pages/piutang.js?v=20261210-pdf-actions-v1";
 import { renderDashboardPage } from "./pages/dashboard.js?v=20261210-dashboard-axis-labels-v1";
