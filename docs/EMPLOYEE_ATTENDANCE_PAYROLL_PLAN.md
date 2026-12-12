@@ -26,6 +26,14 @@ Payroll dirancang memakai proyek Apps Script dan deployment Web App tersendiri a
 - Status pembayaran dicatat terpisah dari absensi dan perhitungan. Aksi **Catat pembayaran** hanya merekam pembayaran manual yang sudah benar-benar dilakukan; aplikasi tidak mengirim transfer.
 - Slip gaji dapat dicetak sebagai PDF, dibagikan melalui WhatsApp, dan dicetak ke printer dot matrix Epson TM-U220B. Slip printer adalah format ringkas terpisah dari PDF A4; rincian meliputi upah, kehadiran, lembur, bonus, potongan, kasbon, periode, dan status pembayaran.
 
+## Cache halaman Payroll
+
+- Data karyawan, absensi per tanggal, dan ringkasan per minggu memakai cache memori JavaScript dengan masa segar 2 menit.
+- Saat tab dibuka kembali, cache segar ditampilkan langsung tanpa menunggu request. Cache kedaluwarsa ditampilkan terlebih dahulu sambil diperbarui; kegagalan refresh mempertahankan data cache dan memberi status pembaruan.
+- Tombol Refresh meminta data terbaru secara manual.
+- Cache dihapus setelah perubahan data, logout, atau sesi kedaluwarsa. Cache tidak disimpan di localStorage/sessionStorage karena berisi data gaji; hanya token sesi yang disimpan sementara di sessionStorage.
+- Navigasi dan cache bersifat sementara selama tab situs tetap terbuka; reload penuh halaman memuat ulang data.
+
 ## Alur halaman
 
 ### 1. Data Karyawan
