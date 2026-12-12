@@ -393,6 +393,7 @@ function payrollSaveEmployee_(payload, session) {
     var now = new Date().toISOString();
     var status = String(payload.status || (existing ? existing.status : "ACTIVE")).toUpperCase();
     if (status !== "ACTIVE" && status !== "INACTIVE") payrollThrow_("INVALID_STATUS", "Status karyawan tidak valid.");
+    if (status === "INACTIVE" && !endDate) endDate = existing && existing.end_date ? payrollDateKey_(existing.end_date) : payrollToday_();
 
     var record = {
       employee_id: employeeId,
@@ -454,6 +455,9 @@ function payrollGetAttendance_(payload) {
   var byEmployee = {};
   existing.forEach(function(record) { byEmployee[String(record.employee_id)] = record; });
 
+  var period = payrollFindPeriod_(weekStart);
+  var periodStatus = period ? String(period.status) : "DRAFT";
+  var editable = ["FINALIZED", "PAID"].indexOf(periodStatus) < 0;
   var rows = employees.filter(function(employee) { return payrollEmployeeActiveOn_(employee, date); })
     .sort(function(a, b) { return a.name.localeCompare(b.name, "id"); })
     .map(function(employee) {
@@ -470,19 +474,24 @@ function payrollGetAttendance_(payload) {
       };
     });
 
-  return { date: date, weekStart: weekStart, rows: rows };
+  return { date: date, weekStart: weekStart, periodStatus: periodStatus, editable: editable, rows: rows };
 }
 
 function payrollSaveAttendance_(payload, session) {
   return payrollWithLock_(function() {
     var date = payrollDateKey_(payload.date);
     var weekStart = payrollWeekStartForDate_(date);
+    var period = payrollFindPeriod_(weekStart);
+    if (period && ["FINALIZED", "PAID"].indexOf(String(period.status)) >= 0) {
+      payrollThrow_("PERIOD_ALREADY_FINALIZED", "Absensi periode yang sudah difinalkan tidak dapat diubah melalui action biasa.");
+    }
     var entries = payload.entries;
     if (!Array.isArray(entries) || entries.length === 0 || entries.length > 200) {
       payrollThrow_("INVALID_ATTENDANCE_ROWS", "Daftar absensi harus berisi 1 sampai 200 baris.");
     }
 
     var allEmployees = payrollReadRecords_("PayrollEmployees").map(payrollEmployeeFromRecord_);
+    var attendanceRecords = payrollReadRecords_("PayrollAttendance");
     var employeeMap = {};
     allEmployees.forEach(function(employee) { employeeMap[employee.employeeId] = employee; });
     var seen = {};
@@ -509,9 +518,10 @@ function payrollSaveAttendance_(payload, session) {
         payrollThrow_("ABSENT_HOURS_NOT_ALLOWED", "Jam terlambat/lembur harus nol jika status tidak hadir.");
       }
       var note = payrollCleanText_(entry.note || "", 300, false, "Catatan");
-      var existing = payrollReadRecords_("PayrollAttendance").filter(function(record) {
+      var existingIndex = attendanceRecords.findIndex(function(record) {
         return payrollDateKey_(record.date) === date && String(record.employee_id) === employeeId;
-      })[0];
+      });
+      var existing = existingIndex >= 0 ? attendanceRecords[existingIndex] : null;
 
       var record = {
         attendance_id: existing ? existing.attendance_id : "ATT-" + Utilities.getUuid(),
@@ -527,6 +537,8 @@ function payrollSaveAttendance_(payload, session) {
         updated_by: session.username
       };
       payrollWriteRecord_("PayrollAttendance", "attendance_id", record.attendance_id, record);
+      if (existingIndex >= 0) attendanceRecords[existingIndex] = record;
+      else attendanceRecords.push(record);
     });
 
     payrollAudit_(session.username, "SAVE_ATTENDANCE", "attendance_date", date, entries.length + " baris absensi disimpan.");
@@ -561,6 +573,9 @@ function payrollSaveAdjustment_(payload, session) {
 
     var employee = payrollFindEmployee_(employeeId);
     if (!employee) payrollThrow_("EMPLOYEE_NOT_FOUND", "Karyawan tidak ditemukan.");
+    if (!payrollEmployeeActiveDatesForWeek_(employee, weekStart).length) {
+      payrollThrow_("EMPLOYEE_NOT_ACTIVE_IN_WEEK", "Karyawan tidak aktif pada periode tersebut.");
+    }
     var bonusAmount = payrollAmount_(payload.bonusAmount, "Bonus", true);
     var advanceAmount = payrollAmount_(payload.advanceAmount, "Kasbon baru", true);
     var note = payrollCleanText_(payload.note || "", 300, false, "Catatan");
