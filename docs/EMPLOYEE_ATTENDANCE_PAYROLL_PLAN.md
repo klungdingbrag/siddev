@@ -1,6 +1,6 @@
 # Rancangan Absensi dan Penggajian Karyawan
 
-**Status:** Source GAS awal tersedia untuk review; belum dikonfigurasi, disalin ke proyek GAS pengguna, atau di-deploy. Frontend belum terhubung.  
+**Status:** GAS terpisah sudah dikonfigurasi dan di-deploy oleh pengguna. Health check, login admin, dan `listEmployees` berhasil; daftar karyawan masih kosong. Halaman Payroll sudah terhubung di source branch dan menunggu review visual/fungsional pengguna.  
 **Branch:** `ui/ux-polish-v3`  
 **Pratinjau HTML:** [employee-attendance-payroll-preview.html](mockups/employee-attendance-payroll-preview.html)
 
