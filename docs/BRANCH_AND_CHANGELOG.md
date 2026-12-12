@@ -1,6 +1,6 @@
 # Alur Branch dan Catatan Perubahan
 
-**Terakhir diperbarui:** 11 Desember 2026
+**Terakhir diperbarui:** 12 Desember 2026
 
 ## Pembagian branch
 
@@ -22,6 +22,16 @@ Setiap perubahan fitur, perbaikan bug, refactor, atau penyesuaian UI yang masuk 
 Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan keputusan, tetapi tidak dianggap sebagai perubahan yang masih aktif.
 
 ## Riwayat perubahan
+
+### 2026-12-12 — Tambahan rancangan cetak slip payroll TM-U220B
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit rancangan:** `8c95a174a5`; **commit mockup:** `2a198f3471`.
+- **Area:** `docs/EMPLOYEE_ATTENDANCE_PAYROLL_PLAN.md` dan `docs/mockups/employee-attendance-payroll-preview.html`.
+- **Perubahan:** Pengguna mengonfirmasi printer Epson TM-U220B. Rancangan menambahkan slip ringkas dot matrix terpisah dari PDF A4, pilihan lebar gulungan 76/69,5/57,5 mm, serta jalur awal melalui dialog cetak dan driver OS. Lebar gulungan aktual masih perlu dicocokkan sebelum uji cetak.
+- **Status review:** Target printer sudah dikonfirmasi; mockup cetak dan lebar gulungan menunggu tinjauan.
+- **Status deployment:** Dokumen dan mockup saja; tidak ada perubahan aplikasi, Spreadsheet, atau GAS.
+
 
 ### 2026-12-12 — Rancangan Absensi dan Penggajian Karyawan
 
