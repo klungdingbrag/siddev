@@ -54,6 +54,7 @@ function sessionPayload() {
 
 export const payrollApi = Object.freeze({
   hasSession: () => Boolean(readSession()),
+  sessionExpiresAt: () => { const session = readSession(); return session ? Number(session.expiresAt) : 0; },
   clearSession: () => sessionStorage.removeItem(SESSION_KEY),
   login: async (username, password) => {
     const data = await post({ action: "login", username, password });
