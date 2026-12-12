@@ -24,6 +24,7 @@ let currentData = null;
 let sessionExpiryTimer = null;
 const PAYROLL_CACHE_TTL_MS = 120000;
 const payrollViewCache = new Map();
+let payrollCacheRevision = 0;
 window.addEventListener("payroll-session-expired", () => {
   window.clearTimeout(sessionExpiryTimer);
   clearPayrollCache();
@@ -92,6 +93,7 @@ function payrollCacheKey() {
 function clearPayrollCache() {
   payrollViewCache.clear();
   currentData = null;
+  payrollCacheRevision++;
 }
 
 function renderCurrentView(workspace) {
@@ -116,6 +118,7 @@ async function fetchCurrentView() {
 async function loadView(root, options = {}) {
   const workspace = root.querySelector("#payroll-workspace");
   const key = payrollCacheKey();
+  const revision = payrollCacheRevision;
   const cached = payrollViewCache.get(key);
   if (cached) {
     currentData = cached.data;
@@ -134,6 +137,7 @@ async function loadView(root, options = {}) {
   try {
     const data = await fetchCurrentView();
     const updatedAt = Date.now();
+    if (revision !== payrollCacheRevision) return;
     payrollViewCache.set(key, { data, updatedAt });
     if (payrollCacheKey() !== key) return;
     currentData = data;
