@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-12 — Source awal GAS payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit source:** `c7e6c011` (Setup.gs), `42127ef5` (Code.gs), `b2d266f4` (README).
+- **Area:** folder baru `code-payroll/`.
+- **Perubahan:** Menambahkan setup tab Payroll yang aman/idempoten, API JSON POST dengan autentikasi username/sesi 10 menit, pengelolaan karyawan, absensi penuh/½ hari/tidak hadir, penyesuaian bonus/kasbon, ringkasan/finalisasi, dan pencatatan pembayaran penuh. Setup memerlukan PAYROLL_SPREADSHEET_ID, password owner melalui Script Properties, serta batas potongan yang dikonfigurasi sebelum finalisasi.
+- **Status source:** Dibuat untuk review; belum dikonfigurasi, dipasang ke proyek GAS pengguna, atau diuji di GAS.
+- **Status deployment:** Tidak ada deployment GAS atau perubahan Spreadsheet. Frontend belum tersambung.
+- **Catatan keamanan:** Username standar admin; kata sandi admin tidak ditanam atau dijadikan default. Sesi yang hilang dari CacheService dianggap tidak sah.
+
+
 ### 2026-12-12 — Parameter awal login payroll
 
 - **Branch:** `ui/ux-polish-v3`
