@@ -188,9 +188,9 @@ function showSummary(workspace) {
   workspace.innerHTML = '<div class="payroll-toolbar"><label class="payroll-date">Tanggal dalam periode<input id="period-date" type="date" value="' + selectedDate + '"></label><span>Minggu ' + dateText(period.weekStart || weekStart(selectedDate)) + ' – Sabtu ' + dateText(period.weekEnd || addDays(weekStart(selectedDate), 6)) + '</span><button id="refresh-summary" type="button" class="btn btn-light">Muat ulang</button></div>' +
     '<div class="payroll-metrics"><article><span>Karyawan</span><strong>' + data.rows.length + '</strong></article><article><span>Absensi belum lengkap</span><strong>' + Number(data.missingAttendanceCount || 0) + '</strong></article><article><span>Total gaji bersih</span><strong>' + cash(data.totalNetPay) + '</strong></article><article><span>Status periode</span><strong>' + (period.status === "PAID" ? "Dibayar" : finalized ? "Final" : "Draft") + '</strong></article></div>' +
     (!data.policyReady && !finalized ? '<div class="payroll-warning">Finalisasi terkunci sampai PAYROLL_MAX_DEDUCTION_PERCENT ditetapkan owner.</div>' : "") +
-    '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Ringkasan Gaji Mingguan</h3><p>Bonus dan kasbon dapat dicatat sebelum periode difinalkan.</p></div><button id="finalize-payroll" type="button" class="btn btn-primary" ' + (finalized || !data.policyReady || Number(data.missingAttendanceCount || 0) ? "disabled" : "") + '>Finalisasi Periode</button></div><div class="payroll-table-wrap"><table class="payroll-table payroll-summary-table"><thead><tr><th>Karyawan</th><th>Kehadiran</th><th>Terlambat</th><th>Lembur</th><th>Bonus</th><th>Kasbon baru</th><th>Saldo kasbon</th><th>Gaji bersih</th><th>Status / Aksi</th></tr></thead><tbody>' +
+    '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Ringkasan Gaji Mingguan</h3><p>Bonus dan kasbon dapat dicatat sebelum periode difinalkan.</p></div><button id="finalize-payroll" type="button" class="btn btn-primary" ' + (finalized || !data.rows.length || !data.policyReady || Number(data.missingAttendanceCount || 0) ? "disabled" : "") + '>Finalisasi Periode</button></div><div class="payroll-table-wrap"><table class="payroll-table payroll-summary-table"><thead><tr><th>Karyawan</th><th>Kehadiran</th><th>Terlambat</th><th>Lembur</th><th>Bonus</th><th>Kasbon baru</th><th>Saldo kasbon</th><th>Gaji bersih</th><th>Status / Aksi</th></tr></thead><tbody>' +
     (data.rows.length ? data.rows.map(row => '<tr data-pay-row="' + htmlEscape(row.employeeId) + '"><td><strong>' + htmlEscape(row.employeeName) + '</strong><small>' + htmlEscape(row.employeeId) + ' · Upah ' + cash(row.dailyWage) + '/hari</small></td><td>' + Number(row.fullDays || 0) + ' penuh · ' + Number(row.halfDays || 0) + ' ½ · ' + Number(row.absentDays || 0) + ' absen' + (row.missingDates && row.missingDates.length ? '<small class="payroll-review-text">Belum dicatat: ' + row.missingDates.map(dateText).join(", ") + '</small>' : "") + '</td><td>' + Number(row.lateHours || 0) + ' jam<small>−' + cash(row.lateDeduction) + '</small></td><td>' + Number(row.overtimeHours || 0) + ' jam<small>+' + cash(row.overtimePay) + '</small></td><td><input class="pay-bonus" type="number" min="0" step="1" value="' + Number(row.bonusAmount || 0) + '" ' + (finalized ? "disabled" : "") + '></td><td><input class="pay-advance" type="number" min="0" step="1" value="' + Number(row.newAdvanceAmount || 0) + '" ' + (finalized ? "disabled" : "") + '></td><td>' + cash(row.advanceTotalDue) + '<small>Potong ' + cash(row.advanceDeducted) + ' · Sisa ' + cash(row.closingAdvanceBalance) + '</small></td><td><strong>' + cash(row.netPay) + '</strong><small>Potongan ' + cash(row.totalDeductions) + '</small></td><td><span class="payroll-status ' + (row.reviewStatus === "READY" ? "is-ready" : "is-review") + '">' + (row.paymentStatus === "PAID" ? "Sudah dibayar" : row.reviewStatus === "READY" ? "Siap" : "Perlu ditinjau") + '</span><div class="payroll-row-actions">' +
-      (finalized ? (row.paymentStatus !== "PAID" ? '<button class="btn btn-primary btn-sm" data-pay="' + htmlEscape(row.employeeId) + '" type="button">Catat bayar</button>' : "") + '<button class="btn btn-light btn-sm" data-slip="' + htmlEscape(row.employeeId) + '" type="button">Slip / WhatsApp</button>' : '<button class="btn btn-light btn-sm" data-adjust="' + htmlEscape(row.employeeId) + '" type="button">Simpan bonus/kasbon</button>') +
+      (finalized ? (row.paymentStatus !== "PAID" ? '<button class="btn btn-primary btn-sm" data-pay="' + htmlEscape(row.employeeId) + '" type="button">Catat bayar</button>' : "") + '<button class="btn btn-light btn-sm" data-whatsapp="' + htmlEscape(row.employeeId) + '" type="button">WhatsApp</button><button class="btn btn-light btn-sm" data-slip="' + htmlEscape(row.employeeId) + '" type="button">Cetak Slip</button>' : '<button class="btn btn-light btn-sm" data-adjust="' + htmlEscape(row.employeeId) + '" type="button">Simpan bonus/kasbon</button>') +
       '</div>' + (row.reviewReason ? '<small class="payroll-review-text">' + htmlEscape(row.reviewReason) + '</small>' : "") + '</td></tr>').join("") : '<tr><td colspan="9" class="payroll-empty">Belum ada karyawan pada periode ini.</td></tr>') +
     '</tbody></table></div></div>';
   workspace.querySelector("#period-date").addEventListener("change", async event => { selectedDate = event.target.value || today(); await loadView(pageRoot()); });
@@ -222,13 +222,17 @@ function showSummary(workspace) {
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); }
   }));
+  workspace.querySelectorAll("[data-whatsapp]").forEach(button => button.addEventListener("click", () => {
+    const row = data.rows.find(item => item.employeeId === button.dataset.whatsapp);
+    if (row) shareSlipWhatsApp(row, period);
+  }));
   workspace.querySelectorAll("[data-slip]").forEach(button => button.addEventListener("click", () => {
     const row = data.rows.find(item => item.employeeId === button.dataset.slip);
-    if (row) shareOrPrintSlip(row, period);
+    if (row) printPayrollSlip(row, period);
   }));
 }
 
-function shareOrPrintSlip(row, period) {
+function slipLines(row, period) {
   const lines = [
     "SLIP GAJI MINGGUAN — TB NUSANTARA",
     "Karyawan: " + row.employeeName,
@@ -243,8 +247,16 @@ function shareOrPrintSlip(row, period) {
     "JUMLAH DIBAYARKAN: " + cash(row.netPay),
     "Status: " + (row.paymentStatus === "PAID" ? "Sudah dibayar" : "Belum dibayar")
   ];
-  const text = lines.join("\n");
+  return lines;
+}
+
+function shareSlipWhatsApp(row, period) {
+  const text = slipLines(row, period).join("\n");
   window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+
+function printPayrollSlip(row, period) {
+  const lines = slipLines(row, period);
   const existing = document.querySelector("#payroll-slip-print");
   if (existing) existing.remove();
   const section = document.createElement("section");
