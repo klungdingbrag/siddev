@@ -23,6 +23,16 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-12 — Rancangan koneksi fetch GAS penggajian
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit rancangan:** `fe4a2c5aa4`.
+- **Area:** `docs/EMPLOYEE_ATTENDANCE_PAYROLL_PLAN.md`.
+- **Perubahan:** Menetapkan arah proyek GAS dan deployment payroll terpisah, kontrak fetch GET/POST tersendiri dengan URL payroll terpisah, serta validasi akses server-side. Mencatat bahwa pola fetch Invoice sendiri tidak menyediakan autentikasi dan bahwa akses/identitas deployment Apps Script harus diuji sebelum endpoint sensitif dibuka. Spreadsheet Invoice hanya dapat digunakan bersama jika akses seluruh workbook dibatasi.
+- **Status review:** Rancangan koneksi disetujui untuk ditinjau; metode autentikasi owner/admin dan keputusan Spreadsheet masih perlu dikonfirmasi sebelum implementasi.
+- **Status deployment:** Dokumentasi saja; tidak ada kode, Spreadsheet, GAS, atau deployment yang diubah.
+
+
 ### 2026-12-12 — Tambahan rancangan cetak slip payroll TM-U220B
 
 - **Branch:** `ui/ux-polish-v3`
