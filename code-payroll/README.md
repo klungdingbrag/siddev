@@ -1,6 +1,6 @@
 # Payroll GAS Backend
 
-Source untuk proyek Google Apps Script penggajian yang terpisah dari GAS Invoice. Folder ini berisi source yang harus disalin ke proyek standalone baru; repository tidak menyimpan password, Spreadsheet ID, atau URL deployment aktif.
+Source untuk proyek Google Apps Script penggajian yang terpisah dari GAS Invoice. Backend GAS tidak menyimpan password atau Spreadsheet ID di Git. URL Web App yang bersifat publik dipakai oleh `assets/js/api/payroll-client.js`; URL saja tidak memberi akses karena semua action data memerlukan sesi admin.
 
 ## Berkas
 
@@ -27,7 +27,7 @@ Jangan menyimpan nilai Script Properties dalam source Git, README publik, atau J
 4. Jalankan setupPayrollSheets() dari editor GAS. Fungsi hanya membuat tujuh tab Payroll yang hilang. Header tab yang ada diperiksa; jika tidak cocok, setup berhenti tanpa mengosongkan atau menimpa data.
 5. Jalankan setupPayrollAuth() dari editor GAS. Fungsi menyimpan salted verifier, menghapus PAYROLL_INITIAL_PASSWORD, dan memulai generasi sesi baru. Password tidak dicetak ke log.
 6. Isi PAYROLL_MAX_DEDUCTION_PERCENT setelah batas kebijakan potongan sudah ditentukan.
-7. Buat deployment Web App terpisah untuk Payroll setelah tinjauan akses selesai. Jangan deploy source yang belum dikonfigurasi ke produksi.
+7. Deployment Web App terpisah sudah dibuat oleh pengguna. Health check, login admin, dan `listEmployees` berhasil diuji; daftar karyawan saat pengujian masih kosong. Untuk perubahan source berikutnya, salin versi branch yang ditinjau ke proyek GAS lalu buat deployment version baru.
 
 Reset password dilakukan oleh owner: isi ulang PAYROLL_INITIAL_PASSWORD di Script Properties, lalu jalankan resetPayrollAdminPassword(). Semua sesi lama menjadi tidak berlaku. Source project harus dibatasi kepada editor yang dipercaya.
 
