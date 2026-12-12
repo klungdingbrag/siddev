@@ -23,6 +23,16 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-12 — Audit autentikasi untuk API payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit dokumen:** `a8aaec0a6e`.
+- **Area:** `assets/js/app.js`, koneksi Invoice, dan rancangan Absensi/Penggajian.
+- **Temuan:** Source yang ditinjau tidak menunjukkan login/session aplikasi; dokumentasi Invoice mengonfirmasi fetch langsung tidak menyediakan autentikasi dan URL API bukan rahasia. Endpoint GAS payroll anonim karena itu belum aman untuk data gaji.
+- **Tindak lanjut:** Tentukan/validasi autentikasi owner/admin atau gateway server-side sebelum membuat atau membuka endpoint payroll. Tidak ada kode aplikasi/GAS/Spreadsheet yang diubah.
+- **Status:** Audit awal selesai; metode autentikasi dan akun yang diizinkan masih perlu diputuskan.
+
+
 ### 2026-12-12 — Rancangan koneksi fetch GAS penggajian
 
 - **Branch:** `ui/ux-polish-v3`
