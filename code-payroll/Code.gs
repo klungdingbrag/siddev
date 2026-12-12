@@ -1,0 +1,1078 @@
+/**
+ * Payroll API Web App.
+ *
+ * This project is intentionally separate from the Invoice GAS project.
+ * All sensitive actions use POST and require a short-lived server-side session.
+ */
+
+var PAYROLL_BUILD = "2026-12-12-payroll-api-v1";
+var PAYROLL_SESSION_TTL_SECONDS = 600;
+var PAYROLL_LOGIN_WINDOW_SECONDS = 900;
+var PAYROLL_LOGIN_MAX_FAILURES = 5;
+var PAYROLL_LATE_RATE_PER_HOUR = 10000;
+var PAYROLL_OVERTIME_RATE_PER_HOUR = 20000;
+var PAYROLL_HOUR_STEP = 0.25;
+
+function doGet(e) {
+  var action = e && e.parameter ? String(e.parameter.action || "health") : "health";
+  if (action === "" || action === "health") {
+    return payrollJson_({
+      success: true,
+      data: {
+        status: "ok",
+        service: "payroll-api",
+        build: PAYROLL_BUILD,
+        message: "Health check tidak membaca data payroll."
+      }
+    });
+  }
+  return payrollJson_({
+    success: false,
+    code: "GET_NOT_SUPPORTED",
+    message: "Gunakan POST untuk action Payroll."
+  });
+}
+
+function doPost(e) {
+  try {
+    var payload = payrollParseRequest_(e);
+    var action = String(payload.action || "").trim();
+    if (!action) payrollThrow_("ACTION_REQUIRED", "Action wajib diisi.");
+
+    if (action === "login") {
+      return payrollJson_({ success: true, data: payrollLogin_(payload) });
+    }
+    if (action === "logout") {
+      payrollLogout_(payload.sessionToken);
+      return payrollJson_({ success: true, data: { status: "logged_out" } });
+    }
+
+    var session = payrollRequireSession_(payload.sessionToken);
+    var result = payrollDispatch_(action, payload, session);
+    return payrollJson_({ success: true, data: result });
+  } catch (error) {
+    var code = error && error.payrollCode ? error.payrollCode : "PAYROLL_REQUEST_FAILED";
+    var message = error && error.message ? error.message : "Permintaan Payroll gagal.";
+    return payrollJson_({ success: false, code: code, message: message });
+  }
+}
+
+function payrollDispatch_(action, payload, session) {
+  switch (action) {
+    case "listEmployees":
+      return payrollListEmployees_(payload);
+    case "saveEmployee":
+      return payrollSaveEmployee_(payload, session);
+    case "deactivateEmployee":
+      return payrollDeactivateEmployee_(payload, session);
+    case "getAttendance":
+      return payrollGetAttendance_(payload);
+    case "saveAttendance":
+      return payrollSaveAttendance_(payload, session);
+    case "getPayrollSummary":
+      return payrollGetSummary_(payload);
+    case "getPayrollDetail":
+      return payrollGetDetail_(payload);
+    case "savePayrollAdjustment":
+      return payrollSaveAdjustment_(payload, session);
+    case "finalizePayroll":
+      return payrollFinalize_(payload, session);
+    case "recordPayrollPayment":
+      return payrollRecordPayment_(payload, session);
+    default:
+      payrollThrow_("ACTION_NOT_ALLOWED", "Action Payroll tidak dikenal atau tidak diizinkan.");
+  }
+}
+
+function payrollParseRequest_(e) {
+  if (!e || !e.postData || typeof e.postData.contents !== "string") {
+    payrollThrow_("INVALID_REQUEST", "Body JSON tidak ditemukan.");
+  }
+  if (e.postData.contents.length > 500000) {
+    payrollThrow_("REQUEST_TOO_LARGE", "Ukuran request melebihi batas.");
+  }
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      payrollThrow_("INVALID_REQUEST", "Body request harus berupa object JSON.");
+    }
+    return payload;
+  } catch (error) {
+    if (error && error.payrollCode) throw error;
+    payrollThrow_("INVALID_JSON", "Body request bukan JSON valid.");
+  }
+}
+
+function payrollJson_(value) {
+  return ContentService
+    .createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function payrollThrow_(code, message) {
+  var error = new Error(message);
+  error.payrollCode = code;
+  throw error;
+}
+
+function payrollLogin_(payload) {
+  var username = String(payload.username || "").trim();
+  var password = String(payload.password || "");
+  var properties = PropertiesService.getScriptProperties();
+  var expectedUsername = String(properties.getProperty("PAYROLL_ADMIN_USERNAME") || "admin");
+  var salt = properties.getProperty("PAYROLL_PASSWORD_SALT");
+  var expectedHash = properties.getProperty("PAYROLL_PASSWORD_HASH");
+
+  if (!salt || !expectedHash) {
+    payrollThrow_("AUTH_NOT_CONFIGURED", "Login Payroll belum disiapkan oleh owner.");
+  }
+  if (!username || username.length > 80 || !password || password.length > 256) {
+    payrollRegisterLoginFailure_();
+    payrollThrow_("LOGIN_INVALID", "Nama pengguna atau kata sandi salah.");
+  }
+
+  payrollAssertLoginNotLocked_();
+
+  var suppliedHash = payrollPasswordHash_(salt, password);
+  var usernameMatches = payrollConstantTimeEqual_(username.toLowerCase(), expectedUsername.toLowerCase());
+  var passwordMatches = payrollConstantTimeEqual_(suppliedHash, expectedHash);
+
+  if (!usernameMatches || !passwordMatches) {
+    payrollRegisterLoginFailure_();
+    payrollThrow_("LOGIN_INVALID", "Nama pengguna atau kata sandi salah.");
+  }
+
+  payrollClearLoginFailures_();
+  var token = Utilities.getUuid() + "." + Utilities.getUuid() + "." + Utilities.getUuid();
+  var now = Date.now();
+  var expiresAt = now + PAYROLL_SESSION_TTL_SECONDS * 1000;
+  var propertiesEpoch = Number(properties.getProperty("PAYROLL_SESSION_EPOCH") || "1");
+  var sessionValue = JSON.stringify({
+    username: expectedUsername,
+    expiresAt: expiresAt,
+    epoch: propertiesEpoch
+  });
+
+  CacheService.getScriptCache().put(payrollSessionCacheKey_(token), sessionValue, PAYROLL_SESSION_TTL_SECONDS);
+
+  return {
+    username: expectedUsername,
+    sessionToken: token,
+    expiresAt: new Date(expiresAt).toISOString(),
+    expiresInSeconds: PAYROLL_SESSION_TTL_SECONDS
+  };
+}
+
+function payrollLogout_(token) {
+  if (!token || typeof token !== "string" || token.length > 300) return;
+  CacheService.getScriptCache().remove(payrollSessionCacheKey_(token));
+}
+
+function payrollRequireSession_(token) {
+  if (!token || typeof token !== "string" || token.length > 300) {
+    payrollThrow_("SESSION_REQUIRED", "Silakan login kembali untuk membuka Payroll.");
+  }
+
+  var cached = CacheService.getScriptCache().get(payrollSessionCacheKey_(token));
+  if (!cached) {
+    payrollThrow_("SESSION_EXPIRED", "Sesi tidak tersedia atau sudah berakhir. Silakan login kembali.");
+  }
+
+  var session;
+  try {
+    session = JSON.parse(cached);
+  } catch (error) {
+    payrollThrow_("SESSION_INVALID", "Sesi tidak valid. Silakan login kembali.");
+  }
+
+  var currentEpoch = Number(PropertiesService.getScriptProperties().getProperty("PAYROLL_SESSION_EPOCH") || "1");
+  if (!session.username || Number(session.expiresAt) <= Date.now() || Number(session.epoch) !== currentEpoch) {
+    CacheService.getScriptCache().remove(payrollSessionCacheKey_(token));
+    payrollThrow_("SESSION_EXPIRED", "Sesi sudah berakhir. Silakan login kembali.");
+  }
+  return { username: String(session.username) };
+}
+
+function payrollSessionCacheKey_(token) {
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token, Utilities.Charset.UTF_8);
+  return "payroll-session-" + Utilities.base64EncodeWebSafe(digest);
+}
+
+function payrollPasswordHash_(salt, password) {
+  var digest = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(salt) + "\n" + String(password),
+    Utilities.Charset.UTF_8
+  );
+  return Utilities.base64EncodeWebSafe(digest);
+}
+
+function payrollConstantTimeEqual_(left, right) {
+  left = String(left || "");
+  right = String(right || "");
+  var maxLength = Math.max(left.length, right.length);
+  var difference = left.length ^ right.length;
+  for (var index = 0; index < maxLength; index++) {
+    difference |= (left.charCodeAt(index) || 0) ^ (right.charCodeAt(index) || 0);
+  }
+  return difference === 0;
+}
+
+function payrollAssertLoginNotLocked_() {
+  var properties = PropertiesService.getScriptProperties();
+  var state = payrollReadLoginState_(properties);
+  if (Number(state.lockedUntil || 0) > Date.now()) {
+    payrollThrow_("LOGIN_TEMPORARILY_BLOCKED", "Login ditahan sementara setelah beberapa percobaan gagal. Coba lagi nanti.");
+  }
+}
+
+function payrollRegisterLoginFailure_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var properties = PropertiesService.getScriptProperties();
+    var state = payrollReadLoginState_(properties);
+    var now = Date.now();
+    var windowMs = PAYROLL_LOGIN_WINDOW_SECONDS * 1000;
+
+    if (!state.windowStart || now - Number(state.windowStart) > windowMs) {
+      state = { windowStart: now, failures: 0, lockedUntil: 0 };
+    }
+    state.failures = Number(state.failures || 0) + 1;
+    if (state.failures >= PAYROLL_LOGIN_MAX_FAILURES) {
+      state.lockedUntil = now + windowMs;
+    }
+    properties.setProperty("PAYROLL_LOGIN_ATTEMPTS", JSON.stringify(state));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function payrollReadLoginState_(properties) {
+  var raw = properties.getProperty("PAYROLL_LOGIN_ATTEMPTS");
+  if (!raw) return { windowStart: 0, failures: 0, lockedUntil: 0 };
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    return { windowStart: 0, failures: 0, lockedUntil: 0 };
+  }
+}
+
+function payrollClearLoginFailures_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    PropertiesService.getScriptProperties().deleteProperty("PAYROLL_LOGIN_ATTEMPTS");
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function payrollReadySpreadsheet_() {
+  var spreadsheet = payrollGetSpreadsheet_();
+  PAYROLL_SHEET_SCHEMAS.forEach(function(schema) {
+    var sheet = spreadsheet.getSheetByName(schema.name);
+    if (!sheet || sheet.getLastRow() === 0) {
+      payrollThrow_("PAYROLL_SETUP_REQUIRED", "Jalankan setupPayrollSheets() sebelum menggunakan API Payroll.");
+    }
+    var actual = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0]
+      .map(function(value) { return String(value).trim(); });
+    var correct = actual.length === schema.headers.length &&
+      schema.headers.every(function(header, index) { return actual[index] === header; });
+    if (!correct) payrollThrow_("PAYROLL_SCHEMA_MISMATCH", "Header tab " + schema.name + " tidak cocok dengan skema Payroll.");
+  });
+  return spreadsheet;
+}
+
+function payrollReadRecords_(sheetName) {
+  var spreadsheet = payrollReadySpreadsheet_();
+  var sheet = spreadsheet.getSheetByName(sheetName);
+  var values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+
+  var headers = values[0].map(function(value) { return String(value).trim(); });
+  var records = [];
+  for (var rowIndex = 1; rowIndex < values.length; rowIndex++) {
+    var valuesRow = values[rowIndex];
+    if (valuesRow.every(function(value) { return value === "" || value === null; })) continue;
+    var record = {};
+    headers.forEach(function(header, columnIndex) {
+      record[header] = valuesRow[columnIndex];
+    });
+    records.push(record);
+  }
+  return records;
+}
+
+function payrollWriteRecord_(sheetName, keyHeader, keyValue, record) {
+  var spreadsheet = payrollReadySpreadsheet_();
+  var sheet = spreadsheet.getSheetByName(sheetName);
+  var headers = PAYROLL_SHEET_SCHEMAS.filter(function(schema) { return schema.name === sheetName; })[0].headers;
+  var values = sheet.getDataRange().getValues();
+  var keyIndex = headers.indexOf(keyHeader);
+  var targetRow = 0;
+
+  for (var index = 1; index < values.length; index++) {
+    if (String(values[index][keyIndex]) === String(keyValue)) {
+      targetRow = index + 1;
+      break;
+    }
+  }
+  if (!targetRow) targetRow = Math.max(sheet.getLastRow() + 1, 2);
+
+  var output = headers.map(function(header) {
+    return payrollCellValue_(record[header]);
+  });
+  sheet.getRange(targetRow, 1, 1, headers.length).setValues([output]);
+  return targetRow;
+}
+
+function payrollAppendRecord_(sheetName, record) {
+  var spreadsheet = payrollReadySpreadsheet_();
+  var sheet = spreadsheet.getSheetByName(sheetName);
+  var headers = PAYROLL_SHEET_SCHEMAS.filter(function(schema) { return schema.name === sheetName; })[0].headers;
+  var output = headers.map(function(header) { return payrollCellValue_(record[header]); });
+  sheet.getRange(Math.max(sheet.getLastRow() + 1, 2), 1, 1, headers.length).setValues([output]);
+}
+
+function payrollCellValue_(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "string" && /^[=+\-@]/.test(value)) return "'" + value;
+  return value;
+}
+
+function payrollWithLock_(callback) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var result = callback();
+    SpreadsheetApp.flush();
+    return result;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function payrollAudit_(actor, action, entityType, entityId, summary) {
+  payrollAppendRecord_("PayrollAuditLog", {
+    event_id: "AUD-" + Utilities.getUuid(),
+    occurred_at: new Date().toISOString(),
+    actor: actor || "system",
+    action: action,
+    entity_type: entityType,
+    entity_id: entityId || "",
+    summary: String(summary || "").slice(0, 500)
+  });
+}
+
+function payrollListEmployees_(payload) {
+  var includeInactive = payload.includeInactive === true;
+  var records = payrollReadRecords_("PayrollEmployees").map(payrollEmployeeFromRecord_);
+  var employees = includeInactive ? records : records.filter(function(employee) { return employee.status === "ACTIVE"; });
+  employees.sort(function(a, b) { return a.name.localeCompare(b.name, "id"); });
+  return { employees: employees };
+}
+
+function payrollSaveEmployee_(payload, session) {
+  return payrollWithLock_(function() {
+    var name = payrollCleanText_(payload.name, 120, true, "Nama karyawan");
+    var startDate = payrollDateKey_(payload.startDate || payrollToday_());
+    var endDate = payload.endDate ? payrollDateKey_(payload.endDate) : "";
+    var dailyWage = payrollAmount_(payload.dailyWage, "Upah harian", false);
+    if (dailyWage <= 0) payrollThrow_("INVALID_WAGE", "Upah harian harus lebih besar dari nol.");
+    if (endDate && endDate < startDate) payrollThrow_("INVALID_DATE_RANGE", "Tanggal berhenti tidak boleh sebelum tanggal mulai.");
+
+    var address = payrollCleanText_(payload.address || "", 300, false, "Alamat");
+    var phone = payrollCleanText_(payload.phone || "", 40, false, "Nomor HP");
+    var all = payrollReadRecords_("PayrollEmployees");
+    var employeeId = String(payload.employeeId || "").trim();
+    var existing = employeeId ? all.filter(function(item) { return String(item.employee_id) === employeeId; })[0] : null;
+    if (employeeId && !existing) payrollThrow_("EMPLOYEE_NOT_FOUND", "Karyawan tidak ditemukan.");
+
+    if (!employeeId) employeeId = "KRY-" + payrollToday_().replace(/-/g, "") + "-" + Utilities.getUuid().slice(0, 8).toUpperCase();
+    var now = new Date().toISOString();
+    var status = String(payload.status || (existing ? existing.status : "ACTIVE")).toUpperCase();
+    if (status !== "ACTIVE" && status !== "INACTIVE") payrollThrow_("INVALID_STATUS", "Status karyawan tidak valid.");
+
+    var record = {
+      employee_id: employeeId,
+      name: name,
+      address: address,
+      phone: phone,
+      start_date: startDate,
+      end_date: endDate,
+      daily_wage: dailyWage,
+      status: status,
+      created_at: existing ? existing.created_at : now,
+      updated_at: now
+    };
+    payrollWriteRecord_("PayrollEmployees", "employee_id", employeeId, record);
+    payrollAudit_(session.username, existing ? "UPDATE_EMPLOYEE" : "CREATE_EMPLOYEE", "employee", employeeId, "Profil karyawan disimpan.");
+    return { employee: payrollEmployeeFromRecord_(record) };
+  });
+}
+
+function payrollDeactivateEmployee_(payload, session) {
+  return payrollWithLock_(function() {
+    var employeeId = String(payload.employeeId || "").trim();
+    if (!employeeId) payrollThrow_("EMPLOYEE_ID_REQUIRED", "ID karyawan wajib diisi.");
+    var all = payrollReadRecords_("PayrollEmployees");
+    var existing = all.filter(function(item) { return String(item.employee_id) === employeeId; })[0];
+    if (!existing) payrollThrow_("EMPLOYEE_NOT_FOUND", "Karyawan tidak ditemukan.");
+
+    existing.status = "INACTIVE";
+    existing.end_date = payload.endDate ? payrollDateKey_(payload.endDate) : payrollToday_();
+    existing.updated_at = new Date().toISOString();
+    payrollWriteRecord_("PayrollEmployees", "employee_id", employeeId, existing);
+    payrollAudit_(session.username, "DEACTIVATE_EMPLOYEE", "employee", employeeId, "Karyawan dinonaktifkan; riwayat dipertahankan.");
+    return { employeeId: employeeId, status: "INACTIVE", endDate: existing.end_date };
+  });
+}
+
+function payrollEmployeeFromRecord_(record) {
+  return {
+    employeeId: String(record.employee_id || ""),
+    name: String(record.name || ""),
+    address: String(record.address || ""),
+    phone: String(record.phone || ""),
+    startDate: payrollDateKey_(record.start_date || payrollToday_()),
+    endDate: record.end_date ? payrollDateKey_(record.end_date) : "",
+    dailyWage: Number(record.daily_wage || 0),
+    status: String(record.status || "ACTIVE").toUpperCase(),
+    createdAt: String(record.created_at || ""),
+    updatedAt: String(record.updated_at || "")
+  };
+}
+
+function payrollGetAttendance_(payload) {
+  var date = payrollDateKey_(payload.date);
+  var weekStart = payrollWeekStartForDate_(date);
+  var employees = payrollReadRecords_("PayrollEmployees").map(payrollEmployeeFromRecord_);
+  var existing = payrollReadRecords_("PayrollAttendance").filter(function(record) {
+    return payrollDateKey_(record.date) === date;
+  });
+  var byEmployee = {};
+  existing.forEach(function(record) { byEmployee[String(record.employee_id)] = record; });
+
+  var rows = employees.filter(function(employee) { return payrollEmployeeActiveOn_(employee, date); })
+    .sort(function(a, b) { return a.name.localeCompare(b.name, "id"); })
+    .map(function(employee) {
+      var record = byEmployee[employee.employeeId];
+      return {
+        employeeId: employee.employeeId,
+        name: employee.name,
+        dailyWage: employee.dailyWage,
+        status: record ? String(record.status) : "UNRECORDED",
+        lateHours: record ? Number(record.late_hours || 0) : 0,
+        overtimeHours: record ? Number(record.overtime_hours || 0) : 0,
+        note: record ? String(record.note || "") : "",
+        savedAt: record ? String(record.updated_at || "") : ""
+      };
+    });
+
+  return { date: date, weekStart: weekStart, rows: rows };
+}
+
+function payrollSaveAttendance_(payload, session) {
+  return payrollWithLock_(function() {
+    var date = payrollDateKey_(payload.date);
+    var weekStart = payrollWeekStartForDate_(date);
+    var entries = payload.entries;
+    if (!Array.isArray(entries) || entries.length === 0 || entries.length > 200) {
+      payrollThrow_("INVALID_ATTENDANCE_ROWS", "Daftar absensi harus berisi 1 sampai 200 baris.");
+    }
+
+    var allEmployees = payrollReadRecords_("PayrollEmployees").map(payrollEmployeeFromRecord_);
+    var employeeMap = {};
+    allEmployees.forEach(function(employee) { employeeMap[employee.employeeId] = employee; });
+    var seen = {};
+    var now = new Date().toISOString();
+
+    entries.forEach(function(entry) {
+      var employeeId = String(entry.employeeId || "").trim();
+      if (!employeeId || seen[employeeId]) payrollThrow_("DUPLICATE_EMPLOYEE", "ID karyawan kosong atau muncul lebih dari sekali.");
+      seen[employeeId] = true;
+
+      var employee = employeeMap[employeeId];
+      if (!employee) payrollThrow_("EMPLOYEE_NOT_FOUND", "Karyawan tidak ditemukan: " + employeeId);
+      if (!payrollEmployeeActiveOn_(employee, date)) {
+        payrollThrow_("EMPLOYEE_INACTIVE_ON_DATE", "Karyawan tidak aktif pada tanggal " + date + ".");
+      }
+
+      var status = String(entry.status || "").toUpperCase();
+      if (["FULL_DAY", "HALF_DAY", "ABSENT"].indexOf(status) < 0) {
+        payrollThrow_("INVALID_ATTENDANCE_STATUS", "Status harus FULL_DAY, HALF_DAY, atau ABSENT.");
+      }
+      var lateHours = payrollHours_(entry.lateHours, "Jam terlambat", 8);
+      var overtimeHours = payrollHours_(entry.overtimeHours, "Jam lembur", 24);
+      if (status === "ABSENT" && (lateHours > 0 || overtimeHours > 0)) {
+        payrollThrow_("ABSENT_HOURS_NOT_ALLOWED", "Jam terlambat/lembur harus nol jika status tidak hadir.");
+      }
+      var note = payrollCleanText_(entry.note || "", 300, false, "Catatan");
+      var existing = payrollReadRecords_("PayrollAttendance").filter(function(record) {
+        return payrollDateKey_(record.date) === date && String(record.employee_id) === employeeId;
+      })[0];
+
+      var record = {
+        attendance_id: existing ? existing.attendance_id : "ATT-" + Utilities.getUuid(),
+        date: date,
+        week_start: weekStart,
+        employee_id: employeeId,
+        status: status,
+        late_hours: lateHours,
+        overtime_hours: overtimeHours,
+        note: note,
+        created_at: existing ? existing.created_at : now,
+        updated_at: now,
+        updated_by: session.username
+      };
+      payrollWriteRecord_("PayrollAttendance", "attendance_id", record.attendance_id, record);
+    });
+
+    payrollAudit_(session.username, "SAVE_ATTENDANCE", "attendance_date", date, entries.length + " baris absensi disimpan.");
+    return { date: date, weekStart: weekStart, savedRows: entries.length, savedAt: now };
+  });
+}
+
+function payrollGetSummary_(payload) {
+  return payrollBuildSummary_(payload.weekStart);
+}
+
+function payrollGetDetail_(payload) {
+  var weekStart = payrollWeekStart_(payload.weekStart);
+  var summary = payrollBuildSummary_(weekStart);
+  var employeeId = String(payload.employeeId || "").trim();
+  if (!employeeId) return summary;
+
+  var rows = (summary.rows || []).filter(function(row) { return row.employeeId === employeeId; });
+  return { period: summary.period, rows: rows, missingAttendanceCount: summary.missingAttendanceCount, policyReady: summary.policyReady };
+}
+
+function payrollSaveAdjustment_(payload, session) {
+  return payrollWithLock_(function() {
+    var weekStart = payrollWeekStart_(payload.weekStart);
+    var employeeId = String(payload.employeeId || "").trim();
+    if (!employeeId) payrollThrow_("EMPLOYEE_ID_REQUIRED", "ID karyawan wajib diisi.");
+
+    var period = payrollFindPeriod_(weekStart);
+    if (period && ["FINALIZED", "PAID"].indexOf(String(period.status)) >= 0) {
+      payrollThrow_("PERIOD_ALREADY_FINALIZED", "Periode sudah difinalkan. Buat revisi tercatat melalui prosedur koreksi.");
+    }
+
+    var employee = payrollFindEmployee_(employeeId);
+    if (!employee) payrollThrow_("EMPLOYEE_NOT_FOUND", "Karyawan tidak ditemukan.");
+    var bonusAmount = payrollAmount_(payload.bonusAmount, "Bonus", true);
+    var advanceAmount = payrollAmount_(payload.advanceAmount, "Kasbon baru", true);
+    var note = payrollCleanText_(payload.note || "", 300, false, "Catatan");
+    var existing = payrollReadRecords_("PayrollAdjustments").filter(function(record) {
+      return payrollWeekStart_(record.week_start) === weekStart && String(record.employee_id) === employeeId;
+    })[0];
+    var now = new Date().toISOString();
+
+    var record = {
+      adjustment_id: existing ? existing.adjustment_id : "ADJ-" + Utilities.getUuid(),
+      week_start: weekStart,
+      employee_id: employeeId,
+      bonus_amount: bonusAmount,
+      advance_amount: advanceAmount,
+      note: note,
+      created_at: existing ? existing.created_at : now,
+      updated_at: now,
+      updated_by: session.username
+    };
+    payrollWriteRecord_("PayrollAdjustments", "adjustment_id", record.adjustment_id, record);
+    payrollAudit_(session.username, "SAVE_ADJUSTMENT", "payroll_adjustment", record.adjustment_id, "Penyesuaian mingguan disimpan untuk " + employeeId + ".");
+    return {
+      employeeId: employeeId,
+      weekStart: weekStart,
+      bonusAmount: bonusAmount,
+      advanceAmount: advanceAmount,
+      updatedAt: now
+    };
+  });
+}
+
+function payrollBuildSummary_(inputWeekStart) {
+  var weekStart = payrollWeekStart_(inputWeekStart);
+  var weekEnd = payrollAddDays_(weekStart, 6);
+  var periodId = payrollPeriodId_(weekStart);
+  var period = payrollFindPeriod_(weekStart);
+
+  if (period && ["FINALIZED", "PAID"].indexOf(String(period.status)) >= 0) {
+    return payrollBuildFinalizedSummary_(period);
+  }
+
+  var employees = payrollReadRecords_("PayrollEmployees").map(payrollEmployeeFromRecord_);
+  var attendance = payrollReadRecords_("PayrollAttendance").filter(function(record) {
+    var date = payrollDateKey_(record.date);
+    return date >= weekStart && date <= weekEnd;
+  });
+  var adjustments = payrollReadRecords_("PayrollAdjustments").filter(function(record) {
+    return payrollWeekStart_(record.week_start) === weekStart;
+  });
+  var attendanceMap = {};
+  attendance.forEach(function(record) {
+    attendanceMap[payrollDateKey_(record.date) + "|" + String(record.employee_id)] = record;
+  });
+  var adjustmentMap = {};
+  adjustments.forEach(function(record) { adjustmentMap[String(record.employee_id)] = record; });
+
+  var weekDates = [];
+  for (var day = 0; day < 7; day++) weekDates.push(payrollAddDays_(weekStart, day));
+
+  var rows = employees.filter(function(employee) {
+    return weekDates.some(function(date) { return payrollEmployeeActiveOn_(employee, date); });
+  }).sort(function(a, b) { return a.name.localeCompare(b.name, "id"); })
+    .map(function(employee) {
+      var fullDays = 0;
+      var halfDays = 0;
+      var absentDays = 0;
+      var lateHours = 0;
+      var overtimeHours = 0;
+      var missingDates = [];
+
+      weekDates.forEach(function(date) {
+        if (!payrollEmployeeActiveOn_(employee, date)) return;
+        var record = attendanceMap[date + "|" + employee.employeeId];
+        if (!record) {
+          missingDates.push(date);
+          return;
+        }
+        var status = String(record.status);
+        if (status === "FULL_DAY") fullDays++;
+        else if (status === "HALF_DAY") halfDays++;
+        else if (status === "ABSENT") absentDays++;
+        lateHours += Number(record.late_hours || 0);
+        overtimeHours += Number(record.overtime_hours || 0);
+      });
+
+      var adjustment = adjustmentMap[employee.employeeId] || {};
+      var bonusAmount = Number(adjustment.bonus_amount || 0);
+      var newAdvanceAmount = Number(adjustment.advance_amount || 0);
+      var openingAdvanceBalance = payrollPreviousAdvanceBalance_(employee.employeeId, weekStart);
+      var advanceTotalDue = openingAdvanceBalance + newAdvanceAmount;
+      var basePay = payrollMoney_(employee.dailyWage * (fullDays + halfDays * 0.5));
+      var overtimePay = payrollMoney_(overtimeHours * PAYROLL_OVERTIME_RATE_PER_HOUR);
+      var lateDeduction = payrollMoney_(lateHours * PAYROLL_LATE_RATE_PER_HOUR);
+      var gross = basePay + overtimePay + bonusAmount;
+      var maxDeductionPercent = payrollMaxDeductionPercent_();
+      var reason = "";
+      if (missingDates.length) reason = "Absensi belum lengkap: " + missingDates.join(", ");
+      if (lateDeduction > gross) reason = payrollAppendReason_(reason, "Potongan terlambat melebihi pendapatan periode.");
+      if (maxDeductionPercent !== null && lateDeduction > Math.floor(gross * maxDeductionPercent)) {
+        reason = payrollAppendReason_(reason, "Potongan terlambat melampaui batas potongan yang dikonfigurasi.");
+      }
+
+      var maximumDeduction = maxDeductionPercent === null ? gross : Math.floor(gross * maxDeductionPercent);
+      var availableAfterLate = Math.max(0, gross - lateDeduction);
+      var advanceAllowance = Math.max(0, maximumDeduction - lateDeduction);
+      var advanceDeducted = Math.min(advanceTotalDue, availableAfterLate, advanceAllowance);
+      advanceDeducted = payrollMoney_(advanceDeducted);
+      var closingAdvanceBalance = payrollMoney_(advanceTotalDue - advanceDeducted);
+      var totalDeductions = payrollMoney_(lateDeduction + advanceDeducted);
+      var netPay = payrollMoney_(Math.max(0, gross - totalDeductions));
+      var reviewStatus = reason ? "REVIEW_REQUIRED" : "READY";
+
+      return {
+        employeeId: employee.employeeId,
+        employeeName: employee.name,
+        dailyWage: employee.dailyWage,
+        fullDays: fullDays,
+        halfDays: halfDays,
+        absentDays: absentDays,
+        missingDates: missingDates,
+        basePay: basePay,
+        lateHours: payrollMoney_(lateHours),
+        lateDeduction: lateDeduction,
+        overtimeHours: payrollMoney_(overtimeHours),
+        overtimePay: overtimePay,
+        bonusAmount: bonusAmount,
+        openingAdvanceBalance: openingAdvanceBalance,
+        newAdvanceAmount: newAdvanceAmount,
+        advanceTotalDue: advanceTotalDue,
+        advanceDeducted: advanceDeducted,
+        closingAdvanceBalance: closingAdvanceBalance,
+        grossBeforeDeductions: gross,
+        totalDeductions: totalDeductions,
+        netPay: netPay,
+        reviewStatus: reviewStatus,
+        reviewReason: reason,
+        paymentStatus: "UNPAID"
+      };
+    });
+
+  var missingCount = rows.reduce(function(total, row) { return total + row.missingDates.length; }, 0);
+  var totalNetPay = rows.reduce(function(total, row) { return total + row.netPay; }, 0);
+  var maxPercent = payrollMaxDeductionPercent_();
+
+  return {
+    period: {
+      periodId: periodId,
+      weekStart: weekStart,
+      weekEnd: weekEnd,
+      status: "DRAFT",
+      paymentDay: "Sabtu"
+    },
+    rows: rows,
+    missingAttendanceCount: missingCount,
+    policyReady: maxPercent !== null,
+    maxDeductionPercent: maxPercent,
+    totalNetPay: payrollMoney_(totalNetPay),
+    rates: {
+      latePerHour: PAYROLL_LATE_RATE_PER_HOUR,
+      overtimePerHour: PAYROLL_OVERTIME_RATE_PER_HOUR,
+      hourStep: PAYROLL_HOUR_STEP
+    }
+  };
+}
+
+function payrollBuildFinalizedSummary_(period) {
+  var periodId = String(period.period_id);
+  var details = payrollReadRecords_("PayrollDetails").filter(function(record) {
+    return String(record.period_id) === periodId;
+  });
+  var payments = payrollReadRecords_("PayrollPayments").filter(function(record) {
+    return String(record.period_id) === periodId;
+  });
+  var paymentMap = {};
+  payments.forEach(function(payment) { paymentMap[String(payment.employee_id)] = payment; });
+
+  var rows = details.map(function(record) {
+    var payment = paymentMap[String(record.employee_id)];
+    return payrollDetailFromRecord_(record, payment);
+  });
+  return {
+    period: {
+      periodId: periodId,
+      weekStart: payrollDateKey_(period.week_start),
+      weekEnd: payrollDateKey_(period.week_end),
+      status: String(period.status),
+      paymentDay: "Sabtu",
+      finalizedAt: String(period.finalized_at || "")
+    },
+    rows: rows,
+    missingAttendanceCount: 0,
+    policyReady: true,
+    totalNetPay: Number(period.total_net_pay || 0),
+    paymentCount: payments.length
+  };
+}
+
+function payrollFinalize_(payload, session) {
+  var weekStart = payrollWeekStart_(payload.weekStart);
+  return payrollWithLock_(function() {
+    var existingPeriod = payrollFindPeriod_(weekStart);
+    if (existingPeriod && ["FINALIZED", "PAID"].indexOf(String(existingPeriod.status)) >= 0) {
+      payrollThrow_("PERIOD_ALREADY_FINALIZED", "Periode sudah difinalkan.");
+    }
+
+    var policy = payrollMaxDeductionPercent_();
+    if (policy === null) {
+      payrollThrow_("DEDUCTION_POLICY_REQUIRED", "Atur Script Property PAYROLL_MAX_DEDUCTION_PERCENT setelah batas kebijakan potongan ditinjau.");
+    }
+    var summary = payrollBuildSummary_(weekStart);
+    if (summary.missingAttendanceCount > 0) {
+      payrollThrow_("ATTENDANCE_INCOMPLETE", "Absensi periode belum lengkap. Lengkapi semua hari aktif sebelum finalisasi.");
+    }
+    var reviewRows = summary.rows.filter(function(row) { return row.reviewStatus === "REVIEW_REQUIRED"; });
+    if (reviewRows.length) {
+      payrollThrow_("PAYROLL_REVIEW_REQUIRED", "Ada potongan yang perlu ditinjau sebelum finalisasi.");
+    }
+    if (!summary.rows.length) payrollThrow_("NO_EMPLOYEES", "Tidak ada karyawan aktif pada periode ini.");
+
+    var now = new Date().toISOString();
+    var periodId = payrollPeriodId_(weekStart);
+    var weekEnd = payrollAddDays_(weekStart, 6);
+
+    summary.rows.forEach(function(row) {
+      var record = {
+        detail_id: periodId + "|" + row.employeeId,
+        period_id: periodId,
+        week_start: weekStart,
+        week_end: weekEnd,
+        employee_id: row.employeeId,
+        employee_name: row.employeeName,
+        daily_wage: row.dailyWage,
+        full_days: row.fullDays,
+        half_days: row.halfDays,
+        absent_days: row.absentDays,
+        base_pay: row.basePay,
+        late_hours: row.lateHours,
+        late_deduction: row.lateDeduction,
+        overtime_hours: row.overtimeHours,
+        overtime_pay: row.overtimePay,
+        bonus_amount: row.bonusAmount,
+        opening_advance_balance: row.openingAdvanceBalance,
+        new_advance_amount: row.newAdvanceAmount,
+        advance_total_due: row.advanceTotalDue,
+        advance_deducted: row.advanceDeducted,
+        closing_advance_balance: row.closingAdvanceBalance,
+        gross_before_deductions: row.grossBeforeDeductions,
+        total_deductions: row.totalDeductions,
+        net_pay: row.netPay,
+        review_status: "FINALIZED",
+        review_reason: "",
+        finalized_at: now
+      };
+      payrollWriteRecord_("PayrollDetails", "detail_id", record.detail_id, record);
+    });
+
+    var periodRecord = {
+      period_id: periodId,
+      week_start: weekStart,
+      week_end: weekEnd,
+      status: "FINALIZED",
+      employee_count: summary.rows.length,
+      total_net_pay: summary.totalNetPay,
+      finalized_at: now,
+      finalized_by: session.username,
+      created_at: existingPeriod ? existingPeriod.created_at : now,
+      updated_at: now
+    };
+    payrollWriteRecord_("PayrollPeriods", "period_id", periodId, periodRecord);
+    payrollAudit_(session.username, "FINALIZE_PAYROLL", "payroll_period", periodId, summary.rows.length + " karyawan difinalkan.");
+    return payrollBuildFinalizedSummary_(periodRecord);
+  });
+}
+
+function payrollRecordPayment_(payload, session) {
+  return payrollWithLock_(function() {
+    var weekStart = payrollWeekStart_(payload.weekStart);
+    var period = payrollFindPeriod_(weekStart);
+    if (!period || ["FINALIZED", "PAID"].indexOf(String(period.status)) < 0) {
+      payrollThrow_("PERIOD_NOT_FINALIZED", "Finalisasi periode sebelum mencatat pembayaran.");
+    }
+
+    var employeeId = String(payload.employeeId || "").trim();
+    var detail = payrollReadRecords_("PayrollDetails").filter(function(record) {
+      return String(record.period_id) === String(period.period_id) && String(record.employee_id) === employeeId;
+    })[0];
+    if (!detail) payrollThrow_("PAYROLL_DETAIL_NOT_FOUND", "Rincian gaji tidak ditemukan.");
+
+    var existing = payrollReadRecords_("PayrollPayments").filter(function(record) {
+      return String(record.period_id) === String(period.period_id) && String(record.employee_id) === employeeId;
+    })[0];
+    if (existing) payrollThrow_("PAYMENT_ALREADY_RECORDED", "Pembayaran karyawan ini sudah dicatat.");
+
+    var amount = payrollAmount_(payload.amount, "Nominal pembayaran", true);
+    if (amount !== Number(detail.net_pay || 0)) {
+      payrollThrow_("PAYMENT_AMOUNT_MISMATCH", "Nominal harus sama dengan jumlah gaji final. Pembayaran sebagian belum didukung.");
+    }
+    var method = String(payload.method || "").toUpperCase();
+    if (["CASH", "BANK_TRANSFER"].indexOf(method) < 0) {
+      payrollThrow_("INVALID_PAYMENT_METHOD", "Metode pembayaran harus CASH atau BANK_TRANSFER.");
+    }
+    var paidAt = payload.paidAt ? payrollDateKey_(payload.paidAt) : payrollToday_();
+    var reference = payrollCleanText_(payload.reference || "", 120, false, "Referensi pembayaran");
+    var paymentId = "PAYMENT-" + Utilities.getUuid();
+    var now = new Date().toISOString();
+
+    payrollAppendRecord_("PayrollPayments", {
+      payment_id: paymentId,
+      period_id: String(period.period_id),
+      employee_id: employeeId,
+      amount: amount,
+      paid_at: paidAt,
+      method: method,
+      reference: reference,
+      created_at: now,
+      created_by: session.username
+    });
+
+    var paidCount = payrollReadRecords_("PayrollPayments").filter(function(record) {
+      return String(record.period_id) === String(period.period_id);
+    }).length;
+    var detailsCount = payrollReadRecords_("PayrollDetails").filter(function(record) {
+      return String(record.period_id) === String(period.period_id);
+    }).length;
+    if (detailsCount > 0 && paidCount >= detailsCount) {
+      period.status = "PAID";
+      period.updated_at = now;
+      payrollWriteRecord_("PayrollPeriods", "period_id", String(period.period_id), period);
+    }
+
+    payrollAudit_(session.username, "RECORD_PAYMENT", "payroll_payment", paymentId, "Pembayaran dicatat untuk " + employeeId + ".");
+    return {
+      paymentId: paymentId,
+      employeeId: employeeId,
+      periodId: String(period.period_id),
+      amount: amount,
+      paidAt: paidAt,
+      method: method,
+      status: "PAID"
+    };
+  });
+}
+
+function payrollFindPeriod_(weekStart) {
+  return payrollReadRecords_("PayrollPeriods").filter(function(record) {
+    return payrollDateKey_(record.week_start) === weekStart;
+  })[0] || null;
+}
+
+function payrollFindEmployee_(employeeId) {
+  var record = payrollReadRecords_("PayrollEmployees").filter(function(item) {
+    return String(item.employee_id) === String(employeeId);
+  })[0];
+  return record ? payrollEmployeeFromRecord_(record) : null;
+}
+
+function payrollPreviousAdvanceBalance_(employeeId, weekStart) {
+  var previous = payrollReadRecords_("PayrollDetails").filter(function(record) {
+    return String(record.employee_id) === String(employeeId) &&
+      String(record.review_status) === "FINALIZED" &&
+      payrollDateKey_(record.week_start) < weekStart;
+  });
+  if (!previous.length) return 0;
+  previous.sort(function(a, b) {
+    return payrollDateKey_(b.week_start).localeCompare(payrollDateKey_(a.week_start));
+  });
+  return Number(previous[0].closing_advance_balance || 0);
+}
+
+function payrollDetailFromRecord_(record, payment) {
+  return {
+    employeeId: String(record.employee_id),
+    employeeName: String(record.employee_name),
+    dailyWage: Number(record.daily_wage || 0),
+    fullDays: Number(record.full_days || 0),
+    halfDays: Number(record.half_days || 0),
+    absentDays: Number(record.absent_days || 0),
+    basePay: Number(record.base_pay || 0),
+    lateHours: Number(record.late_hours || 0),
+    lateDeduction: Number(record.late_deduction || 0),
+    overtimeHours: Number(record.overtime_hours || 0),
+    overtimePay: Number(record.overtime_pay || 0),
+    bonusAmount: Number(record.bonus_amount || 0),
+    openingAdvanceBalance: Number(record.opening_advance_balance || 0),
+    newAdvanceAmount: Number(record.new_advance_amount || 0),
+    advanceTotalDue: Number(record.advance_total_due || 0),
+    advanceDeducted: Number(record.advance_deducted || 0),
+    closingAdvanceBalance: Number(record.closing_advance_balance || 0),
+    grossBeforeDeductions: Number(record.gross_before_deductions || 0),
+    totalDeductions: Number(record.total_deductions || 0),
+    netPay: Number(record.net_pay || 0),
+    reviewStatus: String(record.review_status || ""),
+    reviewReason: String(record.review_reason || ""),
+    paymentStatus: payment ? "PAID" : "UNPAID",
+    payment: payment ? {
+      amount: Number(payment.amount || 0),
+      paidAt: payrollDateKey_(payment.paid_at),
+      method: String(payment.method || ""),
+      reference: String(payment.reference || "")
+    } : null
+  };
+}
+
+function payrollEmployeeActiveOn_(employee, date) {
+  if (employee.status !== "ACTIVE" && !employee.endDate) return false;
+  if (employee.startDate && date < employee.startDate) return false;
+  if (employee.endDate && date > employee.endDate) return false;
+  return true;
+}
+
+function payrollWeekStartForDate_(dateKey) {
+  var date = payrollParseDate_(dateKey);
+  var day = date.getUTCDay();
+  return payrollAddDays_(dateKey, -day);
+}
+
+function payrollWeekStart_(value) {
+  var key = payrollDateKey_(value);
+  if (payrollParseDate_(key).getUTCDay() !== 0) {
+    payrollThrow_("INVALID_WEEK_START", "weekStart harus tanggal hari Minggu.");
+  }
+  return key;
+}
+
+function payrollPeriodId_(weekStart) {
+  return "WEEK-" + weekStart.replace(/-/g, "");
+}
+
+function payrollDateKey_(value) {
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, "GMT", "yyyy-MM-dd");
+  }
+  var text = String(value || "").trim();
+  var match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) payrollThrow_("INVALID_DATE", "Tanggal harus berformat YYYY-MM-DD.");
+  var date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  if (date.getUTCFullYear() !== Number(match[1]) || date.getUTCMonth() + 1 !== Number(match[2]) || date.getUTCDate() !== Number(match[3])) {
+    payrollThrow_("INVALID_DATE", "Tanggal tidak valid.");
+  }
+  return text;
+}
+
+function payrollParseDate_(dateKey) {
+  var key = payrollDateKey_(dateKey);
+  var parts = key.split("-").map(Number);
+  return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+}
+
+function payrollAddDays_(dateKey, days) {
+  var date = payrollParseDate_(dateKey);
+  date.setUTCDate(date.getUTCDate() + Number(days));
+  return Utilities.formatDate(date, "GMT", "yyyy-MM-dd");
+}
+
+function payrollToday_() {
+  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || "Asia/Jakarta", "yyyy-MM-dd");
+}
+
+function payrollEmployeeIsActiveForAnyDate_(employee, dates) {
+  return dates.some(function(date) { return payrollEmployeeActiveOn_(employee, date); });
+}
+
+function payrollMaxDeductionPercent_() {
+  var raw = PropertiesService.getScriptProperties().getProperty("PAYROLL_MAX_DEDUCTION_PERCENT");
+  if (raw === null || raw === "") return null;
+  var value = Number(raw);
+  if (!isFinite(value) || value < 0 || value > 1) {
+    payrollThrow_("INVALID_DEDUCTION_POLICY", "PAYROLL_MAX_DEDUCTION_PERCENT harus angka 0 sampai 1.");
+  }
+  return value;
+}
+
+function payrollHours_(value, label, maxHours) {
+  var number = Number(value || 0);
+  if (!isFinite(number) || number < 0 || number > maxHours) {
+    payrollThrow_("INVALID_HOURS", label + " harus antara 0 dan " + maxHours + " jam.");
+  }
+  if (Math.abs(number / PAYROLL_HOUR_STEP - Math.round(number / PAYROLL_HOUR_STEP)) > 0.000001) {
+    payrollThrow_("INVALID_HOUR_STEP", label + " harus dalam kelipatan 0,25 jam.");
+  }
+  return payrollMoney_(number);
+}
+
+function payrollAmount_(value, label, allowZero) {
+  var number = Number(value);
+  if (!isFinite(number) || number < 0 || (!allowZero && number === 0) || Math.floor(number) !== number || number > 1000000000) {
+    payrollThrow_("INVALID_AMOUNT", label + " harus berupa bilangan rupiah bulat yang valid.");
+  }
+  return number;
+}
+
+function payrollCleanText_(value, maxLength, required, label) {
+  var text = String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+  if (required && !text) payrollThrow_("FIELD_REQUIRED", label + " wajib diisi.");
+  if (text.length > maxLength) payrollThrow_("FIELD_TOO_LONG", label + " terlalu panjang.");
+  return text;
+}
+
+function payrollMoney_(value) {
+  return Math.round(Number(value || 0));
+}
+
+function payrollAppendReason_(current, next) {
+  return current ? current + " " + next : next;
+}
+
+function payrollEmployeeActiveDatesForWeek_(employee, weekStart) {
+  var dates = [];
+  for (var day = 0; day < 7; day++) {
+    var date = payrollAddDays_(weekStart, day);
+    if (payrollEmployeeActiveOn_(employee, date)) dates.push(date);
+  }
+  return dates;
+}
+
