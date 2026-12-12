@@ -23,6 +23,16 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-12 — Rancangan login sederhana melalui GAS payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit rancangan:** `83c5cedd09`; **commit mockup:** `b9b5be980f`.
+- **Area:** rancangan Absensi/Penggajian dan mockup HTML.
+- **Perubahan:** Preferensi login dialihkan ke akun owner/admin unik yang diverifikasi oleh GAS payroll. Rencana mencakup verifier kredensial di Script Properties, token sesi berumur terbatas, pemeriksaan token pada setiap action, logout, serta pembatasan percobaan gagal. Semua action payroll akan memakai POST agar token sesi tidak masuk query URL. Mockup menampilkan field pengguna/kata sandi hanya sebagai simulasi.
+- **Status review:** Konsep login GAS disetujui untuk rancangan; daftar akun, masa sesi, ambang lockout, dan prosedur reset perlu disepakati sebelum coding.
+- **Status deployment:** Dokumen dan mockup saja; belum ada login nyata atau perubahan aplikasi/GAS/Spreadsheet.
+
+
 ### 2026-12-12 — Pratinjau gerbang login khusus payroll
 
 - **Branch:** `ui/ux-polish-v3`
