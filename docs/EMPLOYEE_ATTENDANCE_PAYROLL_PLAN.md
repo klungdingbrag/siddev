@@ -24,7 +24,7 @@ Data direncanakan memakai Spreadsheet serta proyek GAS Invoice yang sudah ada, d
 - Kasbon baru dicatat manual. Sisa kasbon lama dihitung dan dibawa sebagai saldo ke periode berikutnya. Saldo kasbon harus dapat ditelusuri per karyawan.
 - Perhitungan yang menghasilkan potongan melebihi upah tersedia atau kasus yang melampaui batas kebijakan ditandai **Perlu ditinjau**; sistem tidak membuat gaji bersih negatif dan tidak boleh mengubah denda keterlambatan menjadi utang kasbon secara otomatis.
 - Status pembayaran dicatat terpisah dari absensi dan perhitungan. Aksi **Catat pembayaran** hanya merekam pembayaran manual yang sudah benar-benar dilakukan; aplikasi tidak mengirim transfer.
-- Slip gaji dapat dicetak sebagai PDF dan dibagikan melalui WhatsApp dengan rincian upah, kehadiran, lembur, bonus, potongan, kasbon, periode, dan status pembayaran.
+- Slip gaji dapat dicetak sebagai PDF, dibagikan melalui WhatsApp, dan dicetak ke printer dot matrix Epson TM-U220B. Slip printer adalah format ringkas terpisah dari PDF A4; rincian meliputi upah, kehadiran, lembur, bonus, potongan, kasbon, periode, dan status pembayaran.
 
 ## Alur halaman
 
@@ -53,7 +53,7 @@ Rincian per karyawan menampilkan jumlah hari hadir penuh/½ hari/tidak hadir, up
 
 Untuk gaji yang sudah difinalkan, admin mencatat tanggal pembayaran, metode (tunai/transfer), nominal aktual, dan referensi/catatan. Status awal **Belum dibayar** berubah menjadi **Sudah dibayar** setelah pencatatan sesuai jumlah final. Rancangan awal tidak memasukkan pembayaran sebagian; bila dibutuhkan, perlu keputusan terpisah. Slip PDF dan pesan WhatsApp dibuat dari snapshot periode yang sama.
 
-## Rancangan data Spreadsheet
+## Rancangan cetak dot matrix TM-U220B\n\n- Printer sasaran yang dikonfirmasi pengguna: **Epson TM-U220B**.\n- Sediakan format slip teks ringkas dengan lebar kertas yang dapat dipilih: 76 mm, 69,5 mm, atau 57,5 mm. Lebar gulungan aktual perlu dikonfirmasi dari kertas/setting printer sebelum uji cetak; lebar area cetak lebih kecil daripada lebar kertas.\n- Slip memuat identitas usaha dan karyawan, periode Minggu–Sabtu, jumlah hari penuh/½ hari, upah pokok, lembur, bonus, potongan terlambat/kasbon, gaji bersih, tanggal serta status pembayaran. Hindari tata letak lebar, logo bitmap besar, dan kolom tabel seperti PDF A4.\n- Tahap pertama menggunakan layout HTML/CSS cetak melalui dialog printer/driver OS, setelah TM-U220B terpasang pada komputer. Tidak mengasumsikan browser dapat mengirim ESC/POS langsung ke printer; koneksi langsung/native bridge adalah opsi terpisah jika nanti dibutuhkan.\n- Pertahankan PDF A4 sebagai pilihan arsip/berbagi; cetak TM-U220B merupakan opsi tambahan dan harus diuji dengan gulungan serta driver yang benar.\n\n## Rancangan data Spreadsheet
 
 Nama tab final mengikuti konvensi workbook Invoice yang sudah ada setelah audit skemanya. Secara konsep diperlukan:
 
@@ -83,7 +83,7 @@ Pratinjau memuat navigasi **Absensi & Penggajian** dan **Data Karyawan**, kartu 
 1. Konfirmasi bahwa hadir ½ hari dibayar 50% dari upah harian.
 2. Konfirmasi penanganan pembayaran sebagian (tidak termasuk rancangan awal).
 3. Tetapkan akun Google owner/admin yang boleh mengakses endpoint payroll dan tinjau deployment GAS untuk memastikan akses dapat dibatasi.
-4. Validasi aturan potongan dan lembur sebelum mengaktifkannya sebagai hitungan produksi.
+4. Konfirmasi lebar gulungan TM-U220B yang digunakan dan uji margin/feeding pada komputer yang terhubung.\n5. Validasi aturan potongan dan lembur sebelum mengaktifkannya sebagai hitungan produksi.
 
 ## Tahapan setelah rancangan disetujui
 
@@ -91,5 +91,5 @@ Pratinjau memuat navigasi **Absensi & Penggajian** dan **Data Karyawan**, kartu 
 2. Audit struktur Spreadsheet dan konfigurasi akses/deployment GAS Invoice tanpa perubahan.
 3. Setujui skema tab/kolom dan kontrak API payroll.
 4. Implementasikan penyimpanan dan validasi GAS secara terisolasi.
-5. Implementasikan halaman UI dan slip PDF/WhatsApp.
+5. Implementasikan halaman UI, slip PDF/WhatsApp, dan tampilan cetak ringkas TM-U220B.
 6. Uji akses owner/admin, periode lengkap/tidak lengkap, setengah hari, bonus, kasbon berjalan, finalisasi, dan pencatatan pembayaran sebelum rilis.
