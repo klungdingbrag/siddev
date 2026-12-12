@@ -1,4 +1,4 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261212-payroll-client-v1";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261212-payroll-session-v2";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -21,11 +21,13 @@ const dateText = value => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: 
 let view = "summary";
 let selectedDate = today();
 let currentData = null;
+let sessionExpiryTimer = null;
 
 export function renderPayrollPage() {
   const root = pageRoot();
   if (!root) return;
   if (!payrollApi.hasSession()) {
+    window.clearTimeout(sessionExpiryTimer);
     root.innerHTML = renderPayrollLogin();
     root.querySelector("#payroll-login-form").addEventListener("submit", async event => {
       event.preventDefault();
@@ -49,6 +51,12 @@ export function renderPayrollPage() {
 }
 
 function renderShell(root) {
+  window.clearTimeout(sessionExpiryTimer);
+  const expiryDelay = Math.max(0, payrollApi.sessionExpiresAt() - Date.now());
+  sessionExpiryTimer = window.setTimeout(() => {
+    payrollApi.clearSession();
+    renderPayrollPage();
+  }, expiryDelay);
   root.innerHTML = '<section class="page-heading payroll-heading"><div><p class="eyebrow">Administrasi internal</p><h2>Absensi & Penggajian</h2><p class="page-description">Catat kehadiran, tinjau upah mingguan, dan simpan status pembayaran.</p></div><div class="payroll-heading-actions"><span>Sesi admin · 10 menit</span><button class="btn btn-light" data-logout type="button">Keluar</button></div></section>' +
     '<div class="payroll-notice"><strong>Periode Minggu–Sabtu.</strong> Pembayaran dicatat setelah benar-benar dilakukan.</div>' +
     '<div class="payroll-tabs" role="tablist"><button type="button" data-view="summary">Ringkasan Mingguan</button><button type="button" data-view="attendance">Absensi Harian</button><button type="button" data-view="employees">Data Karyawan</button></div>' +
@@ -58,6 +66,7 @@ function renderShell(root) {
     button.addEventListener("click", () => { view = button.dataset.view; renderPayrollPage(); });
   });
   root.querySelector("[data-logout]").addEventListener("click", async () => {
+    window.clearTimeout(sessionExpiryTimer);
     await payrollApi.logout();
     renderPayrollPage();
   });
