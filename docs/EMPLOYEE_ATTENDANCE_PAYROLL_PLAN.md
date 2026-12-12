@@ -59,9 +59,9 @@ Untuk gaji yang sudah difinalkan, admin mencatat tanggal pembayaran, metode (tun
 - Frontend tetap berada di situs admin dan menggunakan pola komunikasi `fetch` seperti halaman Invoice, tetapi URL deployment payroll berdiri sendiri dan disimpan sebagai konfigurasi endpoint publik (URL bukan rahasia).
 - Kode browser direncanakan memakai modul API payroll khusus. GET untuk health, data karyawan, absensi, dan ringkasan periode; POST JSON untuk menyimpan absensi/penyesuaian, finalisasi, serta pencatatan pembayaran. Bentuk POST dapat memakai `Content-Type: text/plain;charset=utf-8` seperti kontrak fetch Invoice, lalu membaca body teks dan memvalidasi JSON.
 - Source GAS payroll berada di folder repo tersendiri `code-payroll/`, minimal `Code.gs`, `Setup.gs`, dan `README.md`. `Code.gs` memiliki dispatcher `doGet`/`doPost` dan action payroll saja; `Setup.gs` menyiapkan tab payroll secara aman/idempoten. Deployment dan URL payroll tidak menggantikan deployment Invoice.
-- Kontrak awal action GET: `health`, `listEmployees`, `getAttendance`, `getPayrollPeriod`, `getPayrollDetail`. Kontrak POST: `saveEmployee`, `saveAttendance`, `savePayrollAdjustment`, `finalizePayroll`, `recordPayrollPayment`. Nama/action final disepakati sebelum coding; semua endpoint mengembalikan JSON sukses/error yang konsisten.
-- Pola fetch Invoice yang sekarang tidak memberi autentikasi dengan sendirinya. CORS, URL yang tidak dipublikasikan, dan secret yang ditanam di JavaScript browser bukan pengamanan. Karena GAS Web App dapat berjalan sebagai pemilik script atau pengguna yang mengakses, pilihan deployment memengaruhi identitas dan izin Spreadsheet. Sebelum API payroll dibuat, harus dibuktikan bagaimana akun owner/admin diverifikasi server-side untuk request dari situs.
-- Audit awal belum menemukan autentikasi aplikasi di frontend. Tahap berikutnya adalah memilih Google Sign-In atau Cloudflare Access, lalu membuktikan autentikasi server-side dari situs sampai deployment. Jika GAS tidak dapat memverifikasi identitas dengan aman sambil tetap kompatibel dengan fetch situs, tempatkan gateway autentikasi server-side sebelum endpoint payroll dibuka. Jangan deploy payroll sebagai endpoint anonim produksi sampai keputusan ini beres. Rujukan: [Apps Script Web Apps](https://developers.google.com/apps-script/guides/web) dan [konfigurasi akses/identitas deployment](https://developers.google.com/apps-script/manifest/web-app-api-executable).
+- Kontrak awal: GET hanya untuk `health` minimal yang tidak membocorkan data payroll. POST berisi action `login`, `logout`, `listEmployees`, `getAttendance`, `getPayrollPeriod`, `getPayrollDetail`, `saveEmployee`, `saveAttendance`, `savePayrollAdjustment`, `finalizePayroll`, dan `recordPayrollPayment`. Action data mewajibkan sesi sah dalam body; semua endpoint mengembalikan JSON sukses/error konsisten.
+- Login khusus payroll dikelola oleh GAS payroll: owner membuat akun unik bagi tiap admin, GAS memverifikasi kredensial, menerbitkan token sesi singkat, dan memeriksa sesi pada setiap action data. Login di browser saja tidak memberi akses; setiap endpoint data wajib menolak token yang hilang, salah, atau kedaluwarsa.
+- Preferensi login GAS sederhana sudah disetujui untuk dirancang. Karena frontend tidak memiliki autentikasi saat ini, endpoint login harus membatasi percobaan dan endpoint data harus memerlukan sesi server-side; jangan menaruh password/token master di JavaScript. Apps Script dapat berjalan sebagai pemilik atau pengguna yang mengakses, sehingga akses Deployment tetap harus dievaluasi sebelum data payroll dibuka. Rujukan: [Apps Script Web Apps](https://developers.google.com/apps-script/guides/web).
 - Setiap request tulis divalidasi ulang di GAS: action yang diizinkan, identitas pemanggil, ID karyawan/periode, rentang jam/nominal, keadaan periode, serta pencegahan pengiriman ganda. Jangan mengandalkan validasi UI.
 
 ### Hasil audit awal akses aplikasi (12 Desember 2026)
@@ -87,9 +87,13 @@ Skema tersebut adalah rancangan, bukan keputusan kolom final. Sebelum implementa
 
 ## Keamanan dan batas arsitektur
 
-- Gunakan Spreadsheet dan GAS Invoice yang sama hanya setelah konfigurasi aksesnya diperiksa.
+- Gunakan proyek dan deployment GAS payroll tersendiri. Spreadsheet dapat sama dengan Invoice hanya jika izin seluruh workbook dibatasi kepada owner/admin.
 - Tambahkan tindakan payroll sebagai API tersendiri; jangan mengubah kontrak API Invoice.
 - Halaman payroll menampilkan gerbang login khusus sebelum konten gaji dibuka. Layar ini hanya UX; otorisasi owner/admin tetap harus diverifikasi server-side untuk setiap baca/tulis dan tidak boleh hanya mengandalkan status login pada browser.
+- Kredensial diverifikasi di GAS melalui verifier pada Script Properties, bukan disimpan di source frontend atau Spreadsheet. Setiap admin mendapat akun unik; kata sandi kuat dan reset dilakukan owner melalui pengaturan server.
+- Setelah login, GAS menerbitkan token acak berumur terbatas. Frontend menyimpan token hanya dalam `sessionStorage`; semua action data dikirim melalui POST dengan token di body, bukan query URL. Logout mencabut sesi.
+- Jika sesi menggunakan CacheService dan entri hilang sebelum waktunya, perlakukan token sebagai tidak sah dan minta login kembali; cache tidak menjadi sumber izin permanen. Dokumentasi Apps Script menyatakan cache dapat hilang sebelum waktu kedaluwarsanya.
+- Terapkan batas percobaan gagal dan jeda/lockout sementara. Gunakan LockService saat memperbarui penghitung agar request bersamaan tidak saling menimpa; catat waktu/akun/hasil tanpa mencatat password atau token.
 - Jangan mengirim data gaji ke endpoint publik atau menyimpan kredensial akses di JavaScript browser.
 - Pastikan ada pencatatan perubahan dan validasi input nominal/jam di GAS.
 
@@ -101,7 +105,7 @@ Pratinjau memuat layar login khusus payroll (simulasi), navigasi **Absensi & Pen
 
 1. Konfirmasi bahwa hadir ½ hari dibayar 50% dari upah harian.
 2. Konfirmasi penanganan pembayaran sebagian (tidak termasuk rancangan awal).
-3. Pilih penyedia login (Google Sign-In atau Cloudflare Access), tetapkan akun owner/admin, dan validasi alur autentikasi server-side dari situs sampai GAS/gateway.
+3. Tetapkan daftar akun unik owner/admin, masa sesi, batas percobaan gagal, dan prosedur reset; pastikan request tanpa sesi/bertoken salah/kedaluwarsa ditolak oleh GAS.
 4. Konfirmasi lebar gulungan TM-U220B yang digunakan dan uji margin/feeding pada komputer yang terhubung.\n5. Validasi aturan potongan dan lembur sebelum mengaktifkannya sebagai hitungan produksi.
 
 ## Tahapan setelah rancangan disetujui
