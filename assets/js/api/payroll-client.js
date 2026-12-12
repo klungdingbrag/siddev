@@ -32,8 +32,13 @@ async function post(payload) {
     let result;
     try { result = JSON.parse(text); } catch { throw new Error("Respons GAS Payroll bukan JSON valid."); }
     if (!response.ok || !result || result.success !== true) {
+      const code = result && result.code ? result.code : "PAYROLL_REQUEST_FAILED";
+      if (code === "SESSION_EXPIRED" || code === "SESSION_REQUIRED") {
+        sessionStorage.removeItem(SESSION_KEY);
+        window.dispatchEvent(new Event("payroll-session-expired"));
+      }
       const error = new Error(result && result.message ? result.message : "Permintaan Payroll gagal.");
-      error.code = result && result.code ? result.code : "PAYROLL_REQUEST_FAILED";
+      error.code = code;
       throw error;
     }
     return result.data;
