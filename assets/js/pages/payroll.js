@@ -1,4 +1,4 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261212-payroll-session-v2";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261212-payroll-session-v3";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -22,6 +22,10 @@ let view = "summary";
 let selectedDate = today();
 let currentData = null;
 let sessionExpiryTimer = null;
+window.addEventListener("payroll-session-expired", () => {
+  window.clearTimeout(sessionExpiryTimer);
+  renderPayrollPage();
+});
 
 export function renderPayrollPage() {
   const root = pageRoot();
