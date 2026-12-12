@@ -61,7 +61,7 @@ Untuk gaji yang sudah difinalkan, admin mencatat tanggal pembayaran, metode (tun
 - Source GAS payroll berada di folder repo tersendiri `code-payroll/`, minimal `Code.gs`, `Setup.gs`, dan `README.md`. `Code.gs` memiliki dispatcher `doGet`/`doPost` dan action payroll saja; `Setup.gs` menyiapkan tab payroll secara aman/idempoten. Deployment dan URL payroll tidak menggantikan deployment Invoice.
 - Kontrak awal action GET: `health`, `listEmployees`, `getAttendance`, `getPayrollPeriod`, `getPayrollDetail`. Kontrak POST: `saveEmployee`, `saveAttendance`, `savePayrollAdjustment`, `finalizePayroll`, `recordPayrollPayment`. Nama/action final disepakati sebelum coding; semua endpoint mengembalikan JSON sukses/error yang konsisten.
 - Pola fetch Invoice yang sekarang tidak memberi autentikasi dengan sendirinya. CORS, URL yang tidak dipublikasikan, dan secret yang ditanam di JavaScript browser bukan pengamanan. Karena GAS Web App dapat berjalan sebagai pemilik script atau pengguna yang mengakses, pilihan deployment memengaruhi identitas dan izin Spreadsheet. Sebelum API payroll dibuat, harus dibuktikan bagaimana akun owner/admin diverifikasi server-side untuk request dari situs.
-- Tahap awal adalah audit login/identitas yang tersedia pada situs dan uji kelayakan autentikasi Google terhadap deployment Web App. Jika tidak dapat membatasi request ke owner/admin secara aman sambil tetap kompatibel dengan fetch situs, tentukan gateway autentikasi server-side sebelum endpoint payroll dibuka. Jangan deploy payroll sebagai endpoint anonim produksi sampai keputusan ini beres. Rujukan: [Apps Script Web Apps](https://developers.google.com/apps-script/guides/web) dan [konfigurasi akses/identitas deployment](https://developers.google.com/apps-script/manifest/web-app-api-executable).
+- Audit awal belum menemukan autentikasi aplikasi di frontend. Tahap berikutnya adalah memilih Google Sign-In atau Cloudflare Access, lalu membuktikan autentikasi server-side dari situs sampai deployment. Jika GAS tidak dapat memverifikasi identitas dengan aman sambil tetap kompatibel dengan fetch situs, tempatkan gateway autentikasi server-side sebelum endpoint payroll dibuka. Jangan deploy payroll sebagai endpoint anonim produksi sampai keputusan ini beres. Rujukan: [Apps Script Web Apps](https://developers.google.com/apps-script/guides/web) dan [konfigurasi akses/identitas deployment](https://developers.google.com/apps-script/manifest/web-app-api-executable).
 - Setiap request tulis divalidasi ulang di GAS: action yang diizinkan, identitas pemanggil, ID karyawan/periode, rentang jam/nominal, keadaan periode, serta pencegahan pengiriman ganda. Jangan mengandalkan validasi UI.
 
 ### Hasil audit awal akses aplikasi (12 Desember 2026)
@@ -89,19 +89,19 @@ Skema tersebut adalah rancangan, bukan keputusan kolom final. Sebelum implementa
 
 - Gunakan Spreadsheet dan GAS Invoice yang sama hanya setelah konfigurasi aksesnya diperiksa.
 - Tambahkan tindakan payroll sebagai API tersendiri; jangan mengubah kontrak API Invoice.
-- Otorisasi owner/admin wajib diperiksa di server untuk setiap baca dan tulis, bukan hanya pada UI.
+- Halaman payroll menampilkan gerbang login khusus sebelum konten gaji dibuka. Layar ini hanya UX; otorisasi owner/admin tetap harus diverifikasi server-side untuk setiap baca/tulis dan tidak boleh hanya mengandalkan status login pada browser.
 - Jangan mengirim data gaji ke endpoint publik atau menyimpan kredensial akses di JavaScript browser.
 - Pastikan ada pencatatan perubahan dan validasi input nominal/jam di GAS.
 
 ## Komponen UI pada pratinjau
 
-Pratinjau memuat navigasi **Absensi & Penggajian** dan **Data Karyawan**, kartu ringkasan periode, pemilih tanggal mingguan, dua opsi hadir yang saling eksklusif, input jam, panel bonus/kasbon, ringkasan gaji, status pembayaran, serta aksi pencatatan pembayaran. Semua data contoh dan interaksi pratinjau tidak terhubung ke GAS/Spreadsheet.
+Pratinjau memuat layar login khusus payroll (simulasi), navigasi **Absensi & Penggajian** dan **Data Karyawan**, kartu ringkasan periode, pemilih tanggal mingguan, dua opsi hadir yang saling eksklusif, input jam, panel bonus/kasbon, ringkasan gaji, status pembayaran, serta aksi pencatatan pembayaran. Login, data contoh, dan interaksi pratinjau tidak terhubung ke autentikasi nyata, GAS, atau Spreadsheet.
 
 ## Hal yang perlu ditinjau sebelum implementasi
 
 1. Konfirmasi bahwa hadir ½ hari dibayar 50% dari upah harian.
 2. Konfirmasi penanganan pembayaran sebagian (tidak termasuk rancangan awal).
-3. Tetapkan akun Google owner/admin yang boleh mengakses endpoint payroll dan tinjau deployment GAS untuk memastikan akses dapat dibatasi.
+3. Pilih penyedia login (Google Sign-In atau Cloudflare Access), tetapkan akun owner/admin, dan validasi alur autentikasi server-side dari situs sampai GAS/gateway.
 4. Konfirmasi lebar gulungan TM-U220B yang digunakan dan uji margin/feeding pada komputer yang terhubung.\n5. Validasi aturan potongan dan lembur sebelum mengaktifkannya sebagai hitungan produksi.
 
 ## Tahapan setelah rancangan disetujui
