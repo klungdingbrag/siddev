@@ -22,8 +22,11 @@ let view = "summary";
 let selectedDate = today();
 let currentData = null;
 let sessionExpiryTimer = null;
+const PAYROLL_CACHE_TTL_MS = 120000;
+const payrollViewCache = new Map();
 window.addEventListener("payroll-session-expired", () => {
   window.clearTimeout(sessionExpiryTimer);
+  clearPayrollCache();
   renderPayrollPage();
 });
 
@@ -32,6 +35,7 @@ export function renderPayrollPage() {
   if (!root) return;
   if (!payrollApi.hasSession()) {
     window.clearTimeout(sessionExpiryTimer);
+    clearPayrollCache();
     root.innerHTML = renderPayrollLogin();
     root.querySelector("#payroll-login-form").addEventListener("submit", async event => {
       event.preventDefault();
@@ -42,6 +46,7 @@ export function renderPayrollPage() {
       error.textContent = "";
       try {
         await payrollApi.login(form.querySelector("#payroll-username").value, form.querySelector("#payroll-password").value);
+        clearPayrollCache();
         renderPayrollPage();
       } catch (failure) {
         error.textContent = failure.message || "Login gagal.";
@@ -64,40 +69,94 @@ function renderShell(root) {
   root.innerHTML = '<section class="page-heading payroll-heading"><div><p class="eyebrow">Administrasi internal</p><h2>Absensi & Penggajian</h2><p class="page-description">Catat kehadiran, tinjau upah mingguan, dan simpan status pembayaran.</p></div><div class="payroll-heading-actions"><span>Sesi admin · 10 menit</span><button class="btn btn-light" data-logout type="button">Keluar</button></div></section>' +
     '<div class="payroll-notice"><strong>Periode Minggu–Sabtu.</strong> Pembayaran dicatat setelah benar-benar dilakukan.</div>' +
     '<div class="payroll-tabs" role="tablist"><button type="button" data-view="summary">Ringkasan Mingguan</button><button type="button" data-view="attendance">Absensi Harian</button><button type="button" data-view="employees">Data Karyawan</button></div>' +
-    '<div id="payroll-feedback" role="status" aria-live="polite"></div><section id="payroll-workspace"></section>';
+    '<div id="payroll-feedback" role="status" aria-live="polite"></div><div class="payroll-cache-toolbar"><span id="payroll-cache-status" aria-live="polite">Data belum dimuat</span><button class="btn btn-light btn-sm" data-refresh-current type="button">↻ Refresh</button></div><section id="payroll-workspace"></section>';
   root.querySelectorAll("[data-view]").forEach(button => {
     button.classList.toggle("active", button.dataset.view === view);
     button.addEventListener("click", () => { view = button.dataset.view; renderPayrollPage(); });
   });
+  root.querySelector("[data-refresh-current]").addEventListener("click", () => loadView(root, { force: true }));
   root.querySelector("[data-logout]").addEventListener("click", async () => {
     window.clearTimeout(sessionExpiryTimer);
+    clearPayrollCache();
     await payrollApi.logout();
     renderPayrollPage();
   });
 }
 
-async function loadView(root) {
+function payrollCacheKey() {
+  if (view === "employees") return "employees:all";
+  if (view === "attendance") return "attendance:" + selectedDate;
+  return "summary:" + weekStart(selectedDate);
+}
+
+function clearPayrollCache() {
+  payrollViewCache.clear();
+  currentData = null;
+}
+
+function renderCurrentView(workspace) {
+  if (view === "employees") showEmployees(workspace);
+  else if (view === "attendance") showAttendance(workspace);
+  else showSummary(workspace);
+}
+
+function setPayrollCacheStatus(message, updatedAt) {
+  const status = pageRoot() && pageRoot().querySelector("#payroll-cache-status");
+  if (!status) return;
+  const time = updatedAt ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(updatedAt)) : "";
+  status.textContent = message + (time ? " · " + time : "");
+}
+
+async function fetchCurrentView() {
+  if (view === "employees") return payrollApi.listEmployees(true);
+  if (view === "attendance") return payrollApi.getAttendance(selectedDate);
+  return payrollApi.getSummary(weekStart(selectedDate));
+}
+
+async function loadView(root, options = {}) {
   const workspace = root.querySelector("#payroll-workspace");
-  workspace.innerHTML = '<div class="payroll-loading">Memuat data Payroll…</div>';
-  try {
-    if (view === "employees") {
-      currentData = await payrollApi.listEmployees(true);
-      showEmployees(workspace);
-    } else if (view === "attendance") {
-      currentData = await payrollApi.getAttendance(selectedDate);
-      showAttendance(workspace);
-    } else {
-      currentData = await payrollApi.getSummary(weekStart(selectedDate));
-      showSummary(workspace);
+  const key = payrollCacheKey();
+  const cached = payrollViewCache.get(key);
+  if (cached) {
+    currentData = cached.data;
+    renderCurrentView(workspace);
+    const age = Date.now() - cached.updatedAt;
+    if (!options.force && age < PAYROLL_CACHE_TTL_MS) {
+      setPayrollCacheStatus("Cache data", cached.updatedAt);
+      return;
     }
+    setPayrollCacheStatus("Memperbarui data", cached.updatedAt);
+  } else {
+    workspace.innerHTML = '<div class="payroll-loading">Memuat data Payroll…</div>';
+    setPayrollCacheStatus("Memuat data terbaru");
+  }
+
+  try {
+    const data = await fetchCurrentView();
+    const updatedAt = Date.now();
+    payrollViewCache.set(key, { data, updatedAt });
+    if (payrollCacheKey() !== key) return;
+    currentData = data;
+    renderCurrentView(workspace);
+    setPayrollCacheStatus("Data terbaru", updatedAt);
   } catch (error) {
     if (error.code === "SESSION_EXPIRED" || error.code === "SESSION_REQUIRED") {
       payrollApi.clearSession();
+      clearPayrollCache();
       renderPayrollPage();
       return;
     }
+    if (payrollCacheKey() !== key) return;
+    if (cached) {
+      currentData = cached.data;
+      renderCurrentView(workspace);
+      setPayrollCacheStatus("Refresh gagal · memakai cache terakhir", cached.updatedAt);
+      say(error.message, "error");
+      return;
+    }
     workspace.innerHTML = '<div class="payroll-error">' + htmlEscape(error.message) + '</div><button class="btn btn-light" data-retry type="button">Coba lagi</button>';
-    workspace.querySelector("[data-retry]").addEventListener("click", () => loadView(root));
+    setPayrollCacheStatus("Data belum tersedia");
+    workspace.querySelector("[data-retry]").addEventListener("click", () => loadView(root, { force: true }));
   }
 }
 
@@ -136,6 +195,7 @@ function showEmployees(workspace) {
         status: "ACTIVE"
       });
       say("Data karyawan tersimpan.", "success");
+      clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); button.disabled = false; }
   });
@@ -157,6 +217,7 @@ function showEmployees(workspace) {
     try {
       await payrollApi.deactivateEmployee(employee.employeeId);
       say("Karyawan dinonaktifkan.", "success");
+      clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); }
   }));
@@ -189,6 +250,7 @@ function showAttendance(workspace) {
     try {
       await payrollApi.saveAttendance(selectedDate, entries);
       say("Absensi tersimpan.", "success");
+      clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); }
   });
@@ -207,12 +269,13 @@ function showSummary(workspace) {
       '</div>' + (row.reviewReason ? '<small class="payroll-review-text">' + htmlEscape(row.reviewReason) + '</small>' : "") + '</td></tr>').join("") : '<tr><td colspan="9" class="payroll-empty">Belum ada karyawan pada periode ini.</td></tr>') +
     '</tbody></table></div></div>';
   workspace.querySelector("#period-date").addEventListener("change", async event => { selectedDate = event.target.value || today(); await loadView(pageRoot()); });
-  workspace.querySelector("#refresh-summary").addEventListener("click", () => loadView(pageRoot()));
+  workspace.querySelector("#refresh-summary").addEventListener("click", () => loadView(pageRoot(), { force: true }));
   workspace.querySelectorAll("[data-adjust]").forEach(button => button.addEventListener("click", async () => {
     const row = workspace.querySelector('[data-pay-row="' + CSS.escape(button.dataset.adjust) + '"]');
     try {
       await payrollApi.saveAdjustment(period.weekStart, button.dataset.adjust, Number(row.querySelector(".pay-bonus").value || 0), Number(row.querySelector(".pay-advance").value || 0));
       say("Bonus dan kasbon tersimpan.", "success");
+      clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); }
   }));
@@ -221,6 +284,7 @@ function showSummary(workspace) {
     try {
       await payrollApi.finalize(period.weekStart);
       say("Periode berhasil difinalisasi.", "success");
+      clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); }
   });
@@ -232,6 +296,7 @@ function showSummary(workspace) {
     try {
       await payrollApi.recordPayment(period.weekStart, row.employeeId, row.netPay, method.toUpperCase());
       say("Pembayaran dicatat.", "success");
+      clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); }
   }));
