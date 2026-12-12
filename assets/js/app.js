@@ -9,6 +9,7 @@ import { renderInvoicePage } from "./pages/invoice.js?v=20261209-invoice-payable
 import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=20261108-nippon-cache-v2";
 import { renderCalculatorPage } from "./pages/calculator.js?v=20261202-calculator-localized-input-v1";
 import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=20261108-bonus-tukang-cache-v7";
+import { renderPayrollPage } from "./pages/payroll.js?v=20261212-payroll-page-v1";
 
 const sidebar = document.querySelector("#sidebar");
 const content = document.querySelector("#page-content");
@@ -83,6 +84,7 @@ sidebar.innerHTML = `
     <a class="nav-item" href="#invoice">Invoice</a>
     <a class="nav-item" href="#price-list-nippon">Price List Nippon Paint</a>
     <a class="nav-item" href="#bonus-tukang">Bonus Tukang</a>
+    <a class="nav-item" href="#payroll">Absensi & Penggajian</a>
     <a class="nav-item" href="#barang">Data Barang</a>
     <a class="nav-item" href="#kalkulator">Kalkulator</a>
   </nav>
@@ -149,6 +151,10 @@ function route({ focusContent = false } = {}) {
     "#bonus-tukang": {
       title: "Bonus Tukang",
       render: () => renderBonusTukangPage()
+    },
+    "#payroll": {
+      title: "Absensi & Penggajian",
+      render: () => renderPayrollPage()
     },
     "#barang": {
       title: "Data Barang",
