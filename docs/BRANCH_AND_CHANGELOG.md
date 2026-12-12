@@ -23,6 +23,16 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-12 — Pratinjau gerbang login khusus payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit rancangan:** `1672df40f3`; **commit mockup:** `dc01788d22`.
+- **Area:** rancangan Absensi/Penggajian dan mockup HTML.
+- **Perubahan:** Menambahkan rancangan layar login khusus owner/admin sebelum halaman payroll, dengan tombol keluar. Mockup login ditandai simulasi dan tidak memverifikasi identitas. Setiap request tetap direncanakan memakai autentikasi server-side; pilihan penyedia login Google Sign-In atau Cloudflare Access belum dikunci.
+- **Status review:** Rancangan login disetujui untuk dipertimbangkan; mekanisme autentikasi sebenarnya masih perlu dipilih dan diuji.
+- **Status deployment:** Dokumen dan mockup saja; tidak ada perubahan autentikasi aplikasi, GAS, Spreadsheet, atau deployment.
+
+
 ### 2026-12-12 — Audit autentikasi untuk API payroll
 
 - **Branch:** `ui/ux-polish-v3`
