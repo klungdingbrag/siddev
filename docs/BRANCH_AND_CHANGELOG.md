@@ -23,6 +23,16 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-12 — Rancangan Absensi dan Penggajian Karyawan
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit rancangan:** `1317b48e36`; **commit pratinjau:** `857af67778`.
+- **Area:** `docs/EMPLOYEE_ATTENDANCE_PAYROLL_PLAN.md` dan `docs/mockups/employee-attendance-payroll-preview.html`.
+- **Perubahan:** Mencatat rencana halaman absensi/penggajian mingguan, data karyawan, input bonus dan kasbon, pencatatan status pembayaran manual, slip PDF/WhatsApp, batas akses payroll GAS, serta tahapan sebelum implementasi. Mockup memperlihatkan pilihan hadir penuh dan hadir ½ hari yang saling eksklusif; asumsi upah ½ hari sebesar 50% ditandai untuk konfirmasi.
+- **Status review:** Rancangan awal disetujui untuk dicatat; menunggu review khusus opsi setengah hari dan keamanan/akses sebelum implementasi.
+- **Status deployment:** Tidak ada perubahan aplikasi, Spreadsheet, atau GAS. Dokumen dan mockup saja.
+
+
 ### 2026-12-11 — Checklist regresi v1.1.0
 
 - **Branch:** main dan ui/ux-polish-v3.
