@@ -9,7 +9,7 @@ import { renderInvoicePage } from "./pages/invoice.js?v=20261209-invoice-payable
 import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=20261108-nippon-cache-v2";
 import { renderCalculatorPage } from "./pages/calculator.js?v=20261202-calculator-localized-input-v1";
 import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=20261108-bonus-tukang-cache-v7";
-import { renderPayrollPage } from "./pages/payroll.js?v=20261212-payroll-page-v1";
+import { renderPayrollPage } from "./pages/payroll.js?v=20261212-payroll-session-v2";
 
 const sidebar = document.querySelector("#sidebar");
 const content = document.querySelector("#page-content");
