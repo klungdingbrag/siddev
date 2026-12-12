@@ -1,0 +1,95 @@
+# Rancangan Absensi dan Penggajian Karyawan
+
+**Status:** Rancangan untuk ditinjau; belum diimplementasikan.  
+**Branch:** `ui/ux-polish-v3`  
+**Pratinjau HTML:** [employee-attendance-payroll-preview.html](mockups/employee-attendance-payroll-preview.html)
+
+## Tujuan dan batas tahap
+
+Menyediakan halaman untuk owner/admin mencatat absensi harian, menghitung upah mingguan, mencatat bonus dan kasbon, menandai pembayaran yang benar-benar telah dilakukan, lalu membagikan atau mencetak slip gaji. Absensi mandiri karyawan, transfer bank otomatis, dan integrasi transaksi ke SID Retail tidak termasuk rancangan tahap awal.
+
+Data direncanakan memakai Spreadsheet serta proyek GAS Invoice yang sudah ada, dengan tab dan endpoint payroll tersendiri. Fungsi Invoice yang berjalan tidak boleh berubah. Sebelum data gaji disajikan, akses endpoint payroll harus dibatasi dan diverifikasi di server GAS untuk akun owner/admin yang diizinkan; menyembunyikan menu atau mengandalkan URL rahasia tidak cukup.
+
+## Aturan kerja yang sudah disepakati
+
+- Absensi diinput owner/admin. Hari kerja terjadwal Minggu sampai Sabtu; belum ada hari libur rutin.
+- Periode gaji berjalan Minggu–Sabtu dan pembayaran dijadwalkan setiap Sabtu.
+- Upah ditetapkan per hari di Data Karyawan. Hari tidak hadir (termasuk izin/libur) tidak memperoleh upah hari itu.
+- Untuk satu tanggal, admin memilih salah satu status kehadiran: **Hadir penuh**, **Hadir ½ hari**, atau tidak hadir. Dua pilihan hadir saling eksklusif; keduanya tidak dapat aktif bersamaan.
+- **Usulan hitung hadir ½ hari:** upah pokok hari tersebut sebesar 50% upah harian. Perlu dikonfirmasi pada review rancangan sebelum implementasi.
+- Absensi yang belum dicatat dibedakan dari tidak hadir. Periode tidak dapat difinalkan selama ada tanggal/karyawan yang belum dicatat.
+- Jam kerja acuan 08.00–16.00. Keterlambatan dan lembur dimasukkan manual dalam jam pecahan kelipatan 0,25 jam (15 menit).
+- Nilai rancangan: potongan terlambat Rp10.000/jam dan lembur Rp20.000/jam; nilai serta kebijakan penerapannya perlu divalidasi sebelum penggunaan produksi.
+- Bonus dimasukkan manual untuk tiap karyawan pada tiap periode mingguan.
+- Kasbon baru dicatat manual. Sisa kasbon lama dihitung dan dibawa sebagai saldo ke periode berikutnya. Saldo kasbon harus dapat ditelusuri per karyawan.
+- Perhitungan yang menghasilkan potongan melebihi upah tersedia atau kasus yang melampaui batas kebijakan ditandai **Perlu ditinjau**; sistem tidak membuat gaji bersih negatif dan tidak boleh mengubah denda keterlambatan menjadi utang kasbon secara otomatis.
+- Status pembayaran dicatat terpisah dari absensi dan perhitungan. Aksi **Catat pembayaran** hanya merekam pembayaran manual yang sudah benar-benar dilakukan; aplikasi tidak mengirim transfer.
+- Slip gaji dapat dicetak sebagai PDF dan dibagikan melalui WhatsApp dengan rincian upah, kehadiran, lembur, bonus, potongan, kasbon, periode, dan status pembayaran.
+
+## Alur halaman
+
+### 1. Data Karyawan
+
+Daftar karyawan menampilkan nama, alamat/kontak, tanggal mulai, upah harian, dan status aktif. Owner/admin dapat menambah, mengedit, atau menonaktifkan/menghapus karyawan. Riwayat periode lama harus tetap dapat dibaca; mengubah atau menonaktifkan profil tidak boleh mengubah slip/perhitungan yang sudah difinalkan.
+
+### 2. Absensi harian
+
+- Pilih periode Minggu–Sabtu, lalu pilih tanggal.
+- Tampilkan satu baris per karyawan aktif pada tanggal tersebut.
+- Pilih **Hadir penuh** atau **Hadir ½ hari**; jika tidak hadir, keduanya tidak dipilih dan admin menyimpan status tidak hadir. Sebelum disimpan, status kosong ditampilkan sebagai belum dicatat.
+- Masukkan jam terlambat/lembur bila ada.
+- Simpan harian; perubahan tersimpan mencatat siapa dan kapan yang mengubahnya.
+- Tombol tandai semua hadir hanya mengisi pilihan di layar dan tetap memerlukan penyimpanan serta pemeriksaan.
+
+### 3. Penyesuaian mingguan
+
+Pada periode yang sama, pilih karyawan untuk memasukkan bonus manual dan kasbon baru serta catatan opsional. Ringkasan gaji memperlihatkan kasbon periode berjalan, saldo lama, jumlah yang dipotong, dan sisa saldo yang dibawa ke depan.
+
+### 4. Tinjau dan finalisasi gaji
+
+Rincian per karyawan menampilkan jumlah hari hadir penuh/½ hari/tidak hadir, upah pokok, hitungan keterlambatan dan lembur, bonus, kasbon, potongan, gaji bersih, dan peringatan. Periode hanya dapat difinalkan setelah absensi lengkap dan semua peringatan diselesaikan. Finalisasi membekukan snapshot perhitungan; koreksi setelah finalisasi harus menjadi revisi tercatat, bukan mengubah diam-diam catatan lama.
+
+### 5. Catat pembayaran dan slip
+
+Untuk gaji yang sudah difinalkan, admin mencatat tanggal pembayaran, metode (tunai/transfer), nominal aktual, dan referensi/catatan. Status awal **Belum dibayar** berubah menjadi **Sudah dibayar** setelah pencatatan sesuai jumlah final. Rancangan awal tidak memasukkan pembayaran sebagian; bila dibutuhkan, perlu keputusan terpisah. Slip PDF dan pesan WhatsApp dibuat dari snapshot periode yang sama.
+
+## Rancangan data Spreadsheet
+
+Nama tab final mengikuti konvensi workbook Invoice yang sudah ada setelah audit skemanya. Secara konsep diperlukan:
+
+- **Employees** — ID, nama, alamat/kontak, tanggal mulai/berhenti, upah harian, status.
+- **Attendance** — tanggal/periode, ID karyawan, status hadir penuh/½ hari/tidak hadir, jam terlambat, jam lembur, catatan, editor, waktu simpan.
+- **PayrollAdjustments** — bonus mingguan, kasbon baru, catatan, dan pencatat.
+- **PayrollPeriods / PayrollDetails** — status periode, snapshot rincian/perhitungan per karyawan, angka final, dan revisi.
+- **Payments** — catatan pembayaran aktual untuk slip yang sudah difinalkan.
+- **AuditLog** — aksi tambah/edit/nonaktif/finalisasi/pembayaran dan aktor/waktu.
+
+Skema tersebut adalah rancangan, bukan keputusan kolom final. Sebelum implementasi, audit perlu memastikan tab existing, ID unik, penanganan edit bersamaan, dan kompatibilitas dengan GAS Invoice saat ini.
+
+## Keamanan dan batas arsitektur
+
+- Gunakan Spreadsheet dan GAS Invoice yang sama hanya setelah konfigurasi aksesnya diperiksa.
+- Tambahkan tindakan payroll sebagai API tersendiri; jangan mengubah kontrak API Invoice.
+- Otorisasi owner/admin wajib diperiksa di server untuk setiap baca dan tulis, bukan hanya pada UI.
+- Jangan mengirim data gaji ke endpoint publik atau menyimpan kredensial akses di JavaScript browser.
+- Pastikan ada pencatatan perubahan dan validasi input nominal/jam di GAS.
+
+## Komponen UI pada pratinjau
+
+Pratinjau memuat navigasi **Absensi & Penggajian** dan **Data Karyawan**, kartu ringkasan periode, pemilih tanggal mingguan, dua opsi hadir yang saling eksklusif, input jam, panel bonus/kasbon, ringkasan gaji, status pembayaran, serta aksi pencatatan pembayaran. Semua data contoh dan interaksi pratinjau tidak terhubung ke GAS/Spreadsheet.
+
+## Hal yang perlu ditinjau sebelum implementasi
+
+1. Konfirmasi bahwa hadir ½ hari dibayar 50% dari upah harian.
+2. Konfirmasi penanganan pembayaran sebagian (tidak termasuk rancangan awal).
+3. Tetapkan akun Google owner/admin yang boleh mengakses endpoint payroll dan tinjau deployment GAS untuk memastikan akses dapat dibatasi.
+4. Validasi aturan potongan dan lembur sebelum mengaktifkannya sebagai hitungan produksi.
+
+## Tahapan setelah rancangan disetujui
+
+1. Review mockup dan aturan bisnis; selesaikan empat keputusan di atas.
+2. Audit struktur Spreadsheet dan konfigurasi akses/deployment GAS Invoice tanpa perubahan.
+3. Setujui skema tab/kolom dan kontrak API payroll.
+4. Implementasikan penyimpanan dan validasi GAS secara terisolasi.
+5. Implementasikan halaman UI dan slip PDF/WhatsApp.
+6. Uji akses owner/admin, periode lengkap/tidak lengkap, setengah hari, bonus, kasbon berjalan, finalisasi, dan pencatatan pembayaran sebelum rilis.
