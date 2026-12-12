@@ -26,8 +26,9 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 ### 2026-12-12 — Halaman Absensi & Penggajian terhubung ke GAS
 
 - **Branch:** `ui/ux-polish-v3`
-- **Commit:** `7180edf7` (API client), `5746646c` (halaman), `de1775d9` (CSS), `8278776c` (route), `93d7b010` (stylesheet), `385cc5c7` dan `378a20eb` (aksi slip/cache), `bc2f7f9e` (README), `ed9738f3` (status rancangan).
+- **Commit:** `7180edf7` (API client), `5746646c` (halaman), `de1775d9` (CSS), `8278776c` (route), `93d7b010` (stylesheet), `385cc5c7` dan `378a20eb` (aksi slip/cache), `bc2f7f9e` (README), `ed9738f3` (status rancangan), `50c6c1d2` (versi pengembangan).
 - **Area:** `assets/js/api/payroll-client.js`, `assets/js/pages/payroll.js`, `assets/css/payroll.css`, `app.js`, `index.html`, dokumentasi Payroll.
+- **Versi pengembangan:** `v1.2.0-dev`; baseline stabil sebelumnya `v1.1.0`.
 - **Perubahan:** Menambahkan halaman login Payroll dengan token sesi di sessionStorage, daftar/edit/nonaktifkan karyawan, absensi penuh/½ hari/tidak hadir, jam terlambat/lembur, ringkasan mingguan, bonus/kasbon, finalisasi, pencatatan pembayaran, WhatsApp, dan cetak slip. Frontend memakai URL GAS Payroll terpisah yang diberikan pengguna; setiap action data tetap memerlukan sesi.
 - **Verifikasi endpoint:** Pengguna mengonfirmasi health check, login, dan `listEmployees` berhasil; daftar berisi 0 karyawan. Tidak ada data karyawan contoh yang dibuat.
 - **Status review:** Source terhubung; review visual halaman dan uji simpan absensi, karyawan, finalisasi, pembayaran, WhatsApp, serta cetak TM-U220B masih menunggu pengguna. Source GAS yang diubah perlu disalin/deploy ulang hanya bila perubahan backend dilakukan.
