@@ -90,8 +90,8 @@ Skema tersebut adalah rancangan, bukan keputusan kolom final. Sebelum implementa
 - Gunakan proyek dan deployment GAS payroll tersendiri. Spreadsheet dapat sama dengan Invoice hanya jika izin seluruh workbook dibatasi kepada owner/admin.
 - Tambahkan tindakan payroll sebagai API tersendiri; jangan mengubah kontrak API Invoice.
 - Halaman payroll menampilkan gerbang login khusus sebelum konten gaji dibuka. Layar ini hanya UX; otorisasi owner/admin tetap harus diverifikasi server-side untuk setiap baca/tulis dan tidak boleh hanya mengandalkan status login pada browser.
-- Kredensial diverifikasi di GAS melalui verifier pada Script Properties, bukan disimpan di source frontend atau Spreadsheet. Setiap admin mendapat akun unik; kata sandi kuat dan reset dilakukan owner melalui pengaturan server.
-- Setelah login, GAS menerbitkan token acak berumur terbatas. Frontend menyimpan token hanya dalam `sessionStorage`; semua action data dikirim melalui POST dengan token di body, bukan query URL. Logout mencabut sesi.
+- Akun standar menggunakan username `admin`. Owner menetapkan kata sandi kuat dan unik langsung pada Script Properties sebelum deployment; jangan memakai `admin` sebagai kata sandi/default aktif. Kredensial tidak disimpan di source frontend atau Spreadsheet. Reset hanya dilakukan owner melalui pengaturan server.
+- Setelah login, GAS menerbitkan token acak dengan masa berlaku maksimal **10 menit sejak login**; aktivitas tidak memperpanjang masa berlaku. Frontend menyimpan token hanya dalam `sessionStorage`; semua action data dikirim melalui POST dengan token di body, bukan query URL. Logout mencabut sesi.
 - Jika sesi menggunakan CacheService dan entri hilang sebelum waktunya, perlakukan token sebagai tidak sah dan minta login kembali; cache tidak menjadi sumber izin permanen. Dokumentasi Apps Script menyatakan cache dapat hilang sebelum waktu kedaluwarsanya.
 - Terapkan batas percobaan gagal dan jeda/lockout sementara. Gunakan LockService saat memperbarui penghitung agar request bersamaan tidak saling menimpa; catat waktu/akun/hasil tanpa mencatat password atau token.
 - Jangan mengirim data gaji ke endpoint publik atau menyimpan kredensial akses di JavaScript browser.
@@ -105,7 +105,7 @@ Pratinjau memuat layar login khusus payroll (simulasi), navigasi **Absensi & Pen
 
 1. Konfirmasi bahwa hadir ½ hari dibayar 50% dari upah harian.
 2. Konfirmasi penanganan pembayaran sebagian (tidak termasuk rancangan awal).
-3. Tetapkan daftar akun unik owner/admin, masa sesi, batas percobaan gagal, dan prosedur reset; pastikan request tanpa sesi/bertoken salah/kedaluwarsa ditolak oleh GAS.
+3. Siapkan username `admin`, atur kata sandi kuat di Script Properties sebelum deployment, masa sesi 10 menit, batas percobaan gagal, dan prosedur reset; pastikan request tanpa sesi/bertoken salah/kedaluwarsa ditolak GAS.
 4. Konfirmasi lebar gulungan TM-U220B yang digunakan dan uji margin/feeding pada komputer yang terhubung.\n5. Validasi aturan potongan dan lembur sebelum mengaktifkannya sebagai hitungan produksi.
 
 ## Tahapan setelah rancangan disetujui
