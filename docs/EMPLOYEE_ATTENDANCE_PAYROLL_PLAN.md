@@ -1,6 +1,6 @@
 # Rancangan Absensi dan Penggajian Karyawan
 
-**Status:** Rancangan untuk ditinjau; belum diimplementasikan.  
+**Status:** Source GAS awal tersedia untuk review; belum dikonfigurasi, disalin ke proyek GAS pengguna, atau di-deploy. Frontend belum terhubung.  
 **Branch:** `ui/ux-polish-v3`  
 **Pratinjau HTML:** [employee-attendance-payroll-preview.html](mockups/employee-attendance-payroll-preview.html)
 
@@ -58,7 +58,7 @@ Untuk gaji yang sudah difinalkan, admin mencatat tanggal pembayaran, metode (tun
 
 - Frontend tetap berada di situs admin dan menggunakan pola komunikasi `fetch` seperti halaman Invoice, tetapi URL deployment payroll berdiri sendiri dan disimpan sebagai konfigurasi endpoint publik (URL bukan rahasia).
 - Kode browser direncanakan memakai modul API payroll khusus. GET untuk health, data karyawan, absensi, dan ringkasan periode; POST JSON untuk menyimpan absensi/penyesuaian, finalisasi, serta pencatatan pembayaran. Bentuk POST dapat memakai `Content-Type: text/plain;charset=utf-8` seperti kontrak fetch Invoice, lalu membaca body teks dan memvalidasi JSON.
-- Source GAS payroll berada di folder repo tersendiri `code-payroll/`, minimal `Code.gs`, `Setup.gs`, dan `README.md`. `Code.gs` memiliki dispatcher `doGet`/`doPost` dan action payroll saja; `Setup.gs` menyiapkan tab payroll secara aman/idempoten. Deployment dan URL payroll tidak menggantikan deployment Invoice.
+- Source GAS payroll berada di folder repo tersendiri `code-payroll/` (`Code.gs`, `Setup.gs`, `README.md`). Source awal sekarang memiliki dispatcher `doGet`/`doPost`, login/session, action payroll, serta setup tab yang memvalidasi header tanpa mengosongkan data. Deployment dan URL payroll tidak menggantikan deployment Invoice.
 - Kontrak awal: GET hanya untuk `health` minimal yang tidak membocorkan data payroll. POST berisi action `login`, `logout`, `listEmployees`, `getAttendance`, `getPayrollPeriod`, `getPayrollDetail`, `saveEmployee`, `saveAttendance`, `savePayrollAdjustment`, `finalizePayroll`, dan `recordPayrollPayment`. Action data mewajibkan sesi sah dalam body; semua endpoint mengembalikan JSON sukses/error konsisten.
 - Login khusus payroll dikelola oleh GAS payroll: owner membuat akun unik bagi tiap admin, GAS memverifikasi kredensial, menerbitkan token sesi singkat, dan memeriksa sesi pada setiap action data. Login di browser saja tidak memberi akses; setiap endpoint data wajib menolak token yang hilang, salah, atau kedaluwarsa.
 - Preferensi login GAS sederhana sudah disetujui untuk dirancang. Karena frontend tidak memiliki autentikasi saat ini, endpoint login harus membatasi percobaan dan endpoint data harus memerlukan sesi server-side; jangan menaruh password/token master di JavaScript. Apps Script dapat berjalan sebagai pemilik atau pengguna yang mengakses, sehingga akses Deployment tetap harus dievaluasi sebelum data payroll dibuka. Rujukan: [Apps Script Web Apps](https://developers.google.com/apps-script/guides/web).
@@ -76,12 +76,12 @@ Untuk gaji yang sudah difinalkan, admin mencatat tanggal pembayaran, metode (tun
 
 Nama tab final mengikuti konvensi workbook Invoice yang sudah ada setelah audit skemanya. Secara konsep diperlukan:
 
-- **Employees** — ID, nama, alamat/kontak, tanggal mulai/berhenti, upah harian, status.
-- **Attendance** — tanggal/periode, ID karyawan, status hadir penuh/½ hari/tidak hadir, jam terlambat, jam lembur, catatan, editor, waktu simpan.
-- **PayrollAdjustments** — bonus mingguan, kasbon baru, catatan, dan pencatat.
-- **PayrollPeriods / PayrollDetails** — status periode, snapshot rincian/perhitungan per karyawan, angka final, dan revisi.
-- **Payments** — catatan pembayaran aktual untuk slip yang sudah difinalkan.
-- **AuditLog** — aksi tambah/edit/nonaktif/finalisasi/pembayaran dan aktor/waktu.
+- Tab PayrollEmployees — ID, nama, alamat/kontak, tanggal mulai/berhenti, upah harian, status.
+- Tab PayrollAttendance — tanggal/periode, ID karyawan, status hadir penuh/½ hari/tidak hadir, jam terlambat/lembur, catatan, editor, waktu simpan.
+- Tab PayrollAdjustments — bonus mingguan, kasbon baru, catatan, dan pencatat.
+- Tab PayrollPeriods dan PayrollDetails — status periode serta snapshot final rincian/perhitungan per karyawan.
+- Tab PayrollPayments — catatan pembayaran aktual setelah finalisasi.
+- Tab PayrollAuditLog — aksi tambah/edit/nonaktif/finalisasi/pembayaran dan aktor/waktu.
 
 Skema tersebut adalah rancangan, bukan keputusan kolom final. Sebelum implementasi, audit perlu memastikan tab existing, ID unik, penanganan edit bersamaan, dan kompatibilitas dengan GAS Invoice saat ini.
 
@@ -100,6 +100,15 @@ Skema tersebut adalah rancangan, bukan keputusan kolom final. Sebelum implementa
 ## Komponen UI pada pratinjau
 
 Pratinjau memuat layar login khusus payroll (simulasi), navigasi **Absensi & Penggajian** dan **Data Karyawan**, kartu ringkasan periode, pemilih tanggal mingguan, dua opsi hadir yang saling eksklusif, input jam, panel bonus/kasbon, ringkasan gaji, status pembayaran, serta aksi pencatatan pembayaran. Login, data contoh, dan interaksi pratinjau tidak terhubung ke autentikasi nyata, GAS, atau Spreadsheet.
+
+
+## Status source GAS awal
+
+Source awal tersedia di `code-payroll/` dan dibuat sebagai baseline yang belum terhubung ke akun/Spreadsheet pengguna. API mempunyai health umum, login username `admin`, sesi maksimal 10 menit, rate limit lima kegagalan dalam 15 menit, dan action POST untuk data. Password awal harus diatur owner melalui Script Property PAYROLL_INITIAL_PASSWORD sebelum menjalankan setup auth; tidak ada password tetap di repository. Jika CacheService menghapus sesi lebih cepat, server menolak token dan meminta login ulang.
+
+Setup.gs menyiapkan tab Payroll* hanya jika belum ada serta berhenti bila header tab yang sudah ada berbeda. Source memerlukan PAYROLL_SPREADSHEET_ID. Finalisasi juga menolak request sampai owner menetapkan PAYROLL_MAX_DEDUCTION_PERCENT setelah kebijakan potongan ditinjau. Tidak ada proses delete tab, pengosongan data, pembukaan deployment, atau integrasi frontend pada tahap ini.
+
+Source awal ini perlu code review dan uji di proyek GAS terpisah sebelum data payroll nyata dimasukkan. Custom login sederhana bukan pengganti autentikasi terkelola dan memerlukan pengamanan akun Google pemilik serta pembatasan editor proyek.
 
 ## Hal yang perlu ditinjau sebelum implementasi
 
