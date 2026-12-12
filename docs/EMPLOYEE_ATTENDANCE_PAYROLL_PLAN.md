@@ -64,6 +64,14 @@ Untuk gaji yang sudah difinalkan, admin mencatat tanggal pembayaran, metode (tun
 - Tahap awal adalah audit login/identitas yang tersedia pada situs dan uji kelayakan autentikasi Google terhadap deployment Web App. Jika tidak dapat membatasi request ke owner/admin secara aman sambil tetap kompatibel dengan fetch situs, tentukan gateway autentikasi server-side sebelum endpoint payroll dibuka. Jangan deploy payroll sebagai endpoint anonim produksi sampai keputusan ini beres. Rujukan: [Apps Script Web Apps](https://developers.google.com/apps-script/guides/web) dan [konfigurasi akses/identitas deployment](https://developers.google.com/apps-script/manifest/web-app-api-executable).
 - Setiap request tulis divalidasi ulang di GAS: action yang diizinkan, identitas pemanggil, ID karyawan/periode, rentang jam/nominal, keadaan periode, serta pencegahan pengiriman ganda. Jangan mengandalkan validasi UI.
 
+### Hasil audit awal akses aplikasi (12 Desember 2026)
+
+- Pemeriksaan `assets/js/app.js`, modul Invoice, dan pencarian source terkait login/session/token tidak menemukan alur autentikasi aplikasi yang dapat dipakai untuk payroll.
+- `code-invoice/README.md` menyatakan pola fetch langsung Invoice tidak menyediakan autentikasi aplikasi; URL endpoint terlihat di browser dan CORS bukan kontrol akses.
+- Karena itu, frontend payroll belum boleh memanggil endpoint GAS anonim untuk membaca/menulis data gaji. Keputusan autentikasi server-side menjadi prasyarat sebelum endpoint dibuka.
+- Jalur berikutnya: pastikan apakah situs sudah memiliki Cloudflare Access atau penyedia login lain; jika belum, rancang gateway/API yang dapat memverifikasi owner/admin sebelum meneruskan request ke GAS. Jangan menaruh shared secret di JavaScript.
+- Deployment GAS, konfigurasi Spreadsheet, dan kode produksi belum diubah.
+
 ## Rancangan data Spreadsheet
 
 Nama tab final mengikuti konvensi workbook Invoice yang sudah ada setelah audit skemanya. Secara konsep diperlukan:
