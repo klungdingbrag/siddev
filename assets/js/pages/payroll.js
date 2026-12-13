@@ -1,4 +1,4 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261212-payroll-session-v3";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261213-payroll-week-v1";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -93,7 +93,7 @@ function renderShell(root) {
 
 function payrollCacheKey() {
   if (view === "employees") return "employees:all";
-  if (view === "attendance") return "attendance-page:" + selectedDate;
+  if (view === "attendance") return "attendance-week:" + weekStart(selectedDate);
 }
 
 function clearPayrollCache() {
@@ -117,11 +117,15 @@ function setPayrollCacheStatus(message, updatedAt) {
 async function fetchCurrentView() {
   if (view === "employees") return payrollApi.listEmployees(true);
   const start = weekStart(selectedDate);
-  const results = await Promise.all([
-    payrollApi.getAttendance(selectedDate),
-    payrollApi.getSummary(start)
-  ]);
-  return { attendance: results[0], summary: results[1] };
+  const weekDates = Array.from({ length: 7 }, (_, index) => addDays(start, index));
+  const attendancePromise = payrollApi.getAttendanceWeek(start).then(result => result.days || []).catch(async error => {
+    if (error.code !== "ACTION_NOT_ALLOWED") throw error;
+    return Promise.all(weekDates.map(date => payrollApi.getAttendance(date)));
+  });
+  const results = await Promise.all([attendancePromise, payrollApi.getSummary(start)]);
+  const attendanceByDate = {};
+  results[0].forEach(day => { attendanceByDate[day.date] = day; });
+  return { attendanceByDate, summary: results[1] };
 }
 
 async function loadView(root, options = {}) {
@@ -247,7 +251,7 @@ function showEmployees(workspace) {
 }
 
 function showAttendance(workspace) {
-  const attendance = currentData.attendance || { rows: [], editable: true, date: selectedDate };
+  const attendance = (currentData.attendanceByDate && currentData.attendanceByDate[selectedDate]) || currentData.attendance || { rows: [], editable: true, date: selectedDate };
   const summary = currentData.summary || { rows: [], period: {}, policyReady: false };
   const rows = summary.rows || [];
   const employees = rows.map(row => ({ employeeId: row.employeeId, name: row.employeeName }));
@@ -265,7 +269,7 @@ function showAttendance(workspace) {
   const weekDates = Array.from({ length: 7 }, (_, index) => addDays(start, index));
 
   workspace.innerHTML =
-    '<div class="payroll-toolbar payroll-period-toolbar"><label class="payroll-date">Periode kerja<input id="payroll-period-picker" type="date" value="' + htmlEscape(selectedDate) + '"></label><span>Periode ' + dateText(start) + ' – ' + dateText(end) + ' · pembayaran dijadwalkan Sabtu</span><button id="payroll-prev-week" type="button" class="btn btn-light">← Minggu lalu</button><button id="payroll-finalize" type="button" class="btn btn-primary" ' + (finalized || !rows.length || !summary.policyReady || Number(summary.missingAttendanceCount || 0) > 0 || needsReview > 0 ? "disabled" : "") + '>Finalisasi gaji</button></div>' +
+    '<div class="payroll-toolbar payroll-period-toolbar"><label class="payroll-date">Tanggal absensi<input id="payroll-period-picker" type="date" value="' + htmlEscape(selectedDate) + '"></label><span>Periode ' + dateText(start) + ' – ' + dateText(end) + ' · pembayaran dijadwalkan Sabtu</span><div class="payroll-week-navigation"><button id="payroll-prev-week" type="button" class="btn btn-light">← Minggu lalu</button><button id="payroll-current-week" type="button" class="btn btn-light" ' + (selectedDate === today() ? "disabled" : "") + '>Minggu ini</button><button id="payroll-next-week" type="button" class="btn btn-light">Minggu depan →</button></div><button id="payroll-finalize" type="button" class="btn btn-primary" ' + (finalized || !rows.length || !summary.policyReady || Number(summary.missingAttendanceCount || 0) > 0 || needsReview > 0 ? "disabled" : "") + '>Finalisasi gaji</button></div>' +
     '<div class="payroll-notice"><strong>' + dateText(start) + ' – ' + dateText(end) + '.</strong> Hari kerja Minggu sampai Sabtu. Absensi kosong belum dianggap final; lengkapi sebelum memproses gaji.</div>' +
     (!summary.policyReady && !finalized ? '<div class="payroll-warning">Finalisasi terkunci sampai PAYROLL_MAX_DEDUCTION_PERCENT ditetapkan owner.</div>' : "") +
     '<div class="payroll-metrics">' +
@@ -371,6 +375,14 @@ function showAttendance(workspace) {
   });
   bindPayrollEvent(workspace.querySelector("#payroll-prev-week"), "click", async () => {
     selectedDate = addDays(selectedDate, -7);
+    await loadView(pageRoot());
+  });
+  bindPayrollEvent(workspace.querySelector("#payroll-current-week"), "click", async () => {
+    selectedDate = today();
+    await loadView(pageRoot());
+  });
+  bindPayrollEvent(workspace.querySelector("#payroll-next-week"), "click", async () => {
+    selectedDate = addDays(selectedDate, 7);
     await loadView(pageRoot());
   });
   workspace.querySelectorAll("[data-day]").forEach(button => button.addEventListener("click", async () => {
