@@ -143,3 +143,39 @@ Source awal ini perlu code review dan uji di proyek GAS terpisah sebelum data pa
 4. Implementasikan penyimpanan dan validasi GAS secara terisolasi.
 5. Implementasikan halaman UI, slip PDF/WhatsApp, dan tampilan cetak ringkas TM-U220B.
 6. Uji akses owner/admin, periode lengkap/tidak lengkap, setengah hari, bonus, kasbon berjalan, finalisasi, dan pencatatan pembayaran sebelum rilis.
+
+
+## Peta Audit UI/UX Payroll — 13 Desember 2026
+
+**Branch:** `ui/ux-polish-v3`  
+**Cara kerja:** kerjakan satu tahap, periksa desktop/tablet/mobile, minta review pengguna, lalu centang tahap yang disetujui sebelum mulai tahap berikutnya. Audit ini memetakan source; tampilan akhir pada perangkat pengguna tetap perlu diperiksa saat review.
+
+### Status
+
+- [x] Audit source CSS, markup, kontrol, dan breakpoint selesai; belum ada perubahan UI dari audit ini.
+- [ ] Perbaikan tahap 1–7 belum dikerjakan.
+
+### Urutan pengerjaan
+
+| Tahap | Fokus | Temuan yang dipetakan | Syarat selesai sebelum lanjut |
+|---|---|---|---|
+| 1 | Tombol dan interaksi | Samakan skala/posisi Refresh dan Keluar. Tinjau hover, tekan, fokus keyboard, disabled, dan loading. Refresh mempertahankan animasi selama request; Keluar diberi feedback hanya selama proses logout. | Tombol terlihat satu keluarga pada desktop/mobile; tidak mengubah aksi atau request; pengguna menyetujui. |
+| 2 | Tanggal dan navigasi minggu | Tinjau focus ring tanggal absensi, keadaan tanggal terpilih, tombol Minggu lalu/ini/depan, serta tab hari. | Fokus keyboard terlihat, tanggal aktif jelas, navigasi tetap mudah disentuh pada ponsel; pengguna menyetujui. |
+| 3 | Checkbox absensi | Evaluasi ukuran kotak 12×12 px, warna terpilih, kontras, jarak antarpilihan, serta target sentuh label. | Checkbox tetap ringkas tetapi mudah dipilih; pilihan Hadir/Hadir ½ hari tetap saling eksklusif; pengguna menyetujui. |
+| 4 | Input dan pencarian | Selaraskan tinggi, font, border, placeholder, dan fokus pada search box, tanggal, formulir karyawan, bonus/kasbon, jam, serta pilihan dropdown. | Kontrol sejajar dan memiliki state fokus konsisten; fungsi input dan validasi tidak berubah. |
+| 5 | Tabel dan aksi baris | Tinjau ukuran font/spacing, lebar kolom, tombol aksi, status, serta scroll horizontal tabel Absensi, Karyawan, dan Rekap. | Tidak ada teks/aksi bertabrakan pada desktop/tablet/mobile; data dan aksi tetap sama. |
+| 6 | Kartu, warna, dan tipografi | Selaraskan skala heading, teks isi, teks bantu, nominal; petakan warna lokal ke token bersama hanya jika hasil visual tetap tepat. Periksa kartu metrik dan nominal panjang pada layar sempit. | Hierarki terbaca dan nominal tidak meluber; warna status tetap mudah dibedakan; pengguna menyetujui. |
+| 7 | Pemeriksaan lintas layar dan cetak | Tinjau keseluruhan halaman Absensi, Data Karyawan, ringkasan PDF/slip, breakpoint, reduced motion, serta atribut aksesibilitas tab/kontrol. | Desktop, tablet, mobile, dan cetak lolos review visual; tidak ada perubahan kontrak GAS atau aturan bisnis. |
+
+### Checklist per tahap
+
+Untuk setiap tahap, isi setelah implementasi dan review selesai:
+
+- **Source:** [ ] selesai
+- **Desktop:** [ ] ditinjau pengguna
+- **Tablet:** [ ] ditinjau pengguna
+- **Mobile:** [ ] ditinjau pengguna
+- **Cetak (jika terdampak):** [ ] ditinjau pengguna
+- **Hasil:** [ ] disetujui — catat commit dan tanggal review di changelog
+
+**Batas perubahan:** rapikan CSS/markup Payroll secara terisolasi. Jangan mengubah endpoint, bentuk data, cache, perhitungan upah, aturan absensi/finalisasi/pembayaran, atau fungsi GAS. Animasi harus singkat dan mengikuti `prefers-reduced-motion`.
