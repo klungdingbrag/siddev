@@ -13,3 +13,5 @@
   #payroll-slip-print pre{white-space:pre-wrap;font:9pt/1.35 "Courier New",monospace;margin:3mm 0}
   @page{margin:2mm}
 }
+.payroll-week-navigation{display:flex;align-items:center;gap:6px}.payroll-week-navigation .btn{white-space:nowrap}
+@media(max-width:600px){.payroll-week-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.payroll-week-navigation .btn{width:100%;padding-inline:6px;font-size:11px}}
