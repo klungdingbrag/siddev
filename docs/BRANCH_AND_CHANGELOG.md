@@ -23,6 +23,15 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-13 — Batasi margin cetak 2 mm untuk slip Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Temuan:** `invoice.css` menetapkan margin halaman A4 12 mm. `payroll.css` dimuat setelahnya dan sebelumnya menerapkan `@page { margin: 2mm }` secara global, sehingga dapat mengubah margin cetak Invoice.
+- **Perbaikan:** Aturan menjadi `@page payroll-slip { margin: 2mm }` dan hanya elemen slip Payroll yang memakai nama halaman tersebut. Margin Invoice tidak diubah.
+- **Status:** Source diperbarui; review cetak Invoice dan slip Payroll menunggu pengguna.
+- **Deployment:** Tidak ada deployment hosting atau GAS yang dilakukan.
+
+
 ### 2026-12-13 — Cache absensi satu minggu dan navigasi periode Payroll
 
 - **Branch:** `ui/ux-polish-v3`
