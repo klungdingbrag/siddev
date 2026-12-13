@@ -5,12 +5,27 @@
 @media(max-width:900px){.payroll-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.payroll-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.payroll-preview-columns{grid-template-columns:1fr}}
 @media(max-width:600px){.payroll-day-toolbar{align-items:stretch;flex-direction:column}.payroll-day-tabs{width:100%}.payroll-period-toolbar>span{margin:0}.payroll-table-foot{align-items:flex-start;flex-direction:column}.payroll-panel-head .payroll-search{width:100%}.payroll-dotmatrix-body>.payroll-paper-control{justify-self:stretch;justify-content:space-between}.payroll-heading{align-items:flex-start;flex-direction:column}.payroll-heading-actions{width:100%;justify-content:space-between}.payroll-tabs{width:100%;overflow:auto}.payroll-tabs button{flex:1;white-space:nowrap;padding-inline:10px;font-size:12px}.payroll-panel-head{align-items:flex-start;flex-direction:column;padding:14px}.payroll-form-grid{grid-template-columns:1fr;padding:14px}.payroll-form-actions{align-items:stretch}.payroll-form-actions .btn{flex:1}.payroll-toolbar{align-items:stretch}.payroll-toolbar .payroll-date,.payroll-toolbar button{width:100%}.payroll-toolbar>span{margin:0}.payroll-metrics article strong{font-size:16px}.payroll-login-card{padding:22px}}
 @media print{
-  body:has(#payroll-slip-print){background:#fff!important}
-  body:has(#payroll-slip-print) #app{display:none!important}
+  body:has(#payroll-slip-print),body:has(#payroll-summary-print){background:#fff!important}
+  body:has(#payroll-slip-print) #app,body:has(#payroll-summary-print) #app{display:none!important}
+  #payroll-summary-print{page:payroll-summary;display:block!important;width:auto;margin:0;padding:0;color:#111;font:8pt/1.35 Arial,sans-serif}
   #payroll-slip-print{page:payroll-slip;display:block!important;width:72mm;margin:0;padding:2mm;font:10pt/1.35 "Courier New",monospace;color:#000}
   #payroll-slip-print h2,#payroll-slip-print h3{text-align:center;margin:0 0 4mm;font-size:12pt}
   #payroll-slip-print p{margin:2mm 0}
   #payroll-slip-print pre{white-space:pre-wrap;font:9pt/1.35 "Courier New",monospace;margin:3mm 0}
+  #payroll-summary-print .payroll-pdf-header{text-align:center;margin-bottom:5mm}
+  #payroll-summary-print .payroll-pdf-header strong{font-size:11pt;letter-spacing:.03em}
+  #payroll-summary-print .payroll-pdf-header h1{margin:1mm 0;font-size:14pt}
+  #payroll-summary-print .payroll-pdf-header p{margin:1mm 0;color:#475467;font-size:8pt}
+  #payroll-summary-print .payroll-pdf-period-status{margin:0 0 4mm;padding:2mm;border:1px solid #98a2b3;text-align:center;font-weight:700;letter-spacing:.04em}
+  #payroll-summary-print .payroll-pdf-period-status.is-draft{border-color:#d98b19;color:#80520d;background:#fff8eb}
+  #payroll-summary-print .payroll-pdf-period-status.is-final{border-color:#159455;color:#16633f;background:#f0fdf4}
+  #payroll-summary-print .payroll-pdf-summary-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7pt}
+  #payroll-summary-print .payroll-pdf-summary-table th,#payroll-summary-print .payroll-pdf-summary-table td{border:1px solid #cfd5dc;padding:2mm 1.5mm;vertical-align:top;text-align:left;overflow-wrap:anywhere}
+  #payroll-summary-print .payroll-pdf-summary-table th{background:#f1f4f7;font-size:7pt}
+  #payroll-summary-print .payroll-pdf-summary-table td small{display:block;margin-top:1mm;color:#475467;font-size:6pt}
+  #payroll-summary-print .payroll-pdf-summary-table tfoot{font-weight:700;background:#f8fafc}
+  #payroll-summary-print .payroll-pdf-note{margin-top:4mm;color:#475467;font-size:7pt}
+  @page payroll-summary{size:A4 landscape;margin:10mm}
   @page payroll-slip{margin:2mm}
 }
 .payroll-week-navigation{display:flex;align-items:center;gap:6px}.payroll-week-navigation .btn{white-space:nowrap}
@@ -41,3 +56,6 @@
 @media(prefers-reduced-motion:reduce){
   .payroll-table .payroll-attendance-options input[type=checkbox]::before{transition:none}
 }
+
+.payroll-panel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#payroll-summary-print{display:none}
