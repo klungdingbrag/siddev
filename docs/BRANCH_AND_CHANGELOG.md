@@ -23,6 +23,16 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-13 — Proteksi event Payroll dan diagnostik selector
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit:** `57c8bc17` (handler defensif); cache asset dinaikkan ke `payroll-guard-v4`.
+- **Temuan:** Browser masih melaporkan akses `addEventListener` pada elemen `null`. Pemeriksaan source menemukan satu handler bisa menghentikan seluruh render ketika kontrol yang diharapkan belum ada atau asset UI tidak serasi.
+- **Perbaikan:** Semua pemasangan event pada elemen tunggal di halaman Payroll melewati pemeriksaan null. Bila kontrol hilang, halaman tidak lagi berhenti total dan konsol mencatat diagnostik `[Payroll]`; handler tetap dipasang normal ketika elemen tersedia. Tombol simpan absensi yang sebelumnya hilang sudah dikembalikan.
+- **Status:** Belum diverifikasi ulang pada sesi login pengguna; mohon hard refresh dan lihat apakah halaman terbuka. Jika kontrol masih hilang, pesan konsol `[Payroll]` akan membantu mengidentifikasi selector yang belum cocok.
+- **Batas:** Tidak mengubah autentikasi, API/GAS, payload, maupun aturan penggajian.
+
+
 ### 2026-12-13 — Pemulihan tombol simpan absensi Payroll
 
 - **Branch:** `ui/ux-polish-v3`
