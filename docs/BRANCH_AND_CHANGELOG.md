@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-13 — Selaraskan absensi dengan mockup Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit:** `698877f4` (kontrol absensi), `b927b7e4` (CSS), `8d8c2a58` dan `6522819f` (cache key).
+- **Area:** halaman Absensi & Penggajian.
+- **Perubahan:** Dropdown status diganti dua checkbox terpisah, Hadir penuh dan Hadir ½ hari, yang saling eksklusif. Baris tanpa centang tetap menunjukkan perbedaan antara belum dicatat dan tidak hadir; penyimpanan baris yang belum dicatat tanpa centang meminta konfirmasi dan mencatatnya sebagai tidak hadir. Ditambahkan keterangan status, pratinjau upah harian, pencarian, dan tombol Tandai semua hadir sesuai mockup.
+- **Yang tidak berubah:** API GAS, rumus penggajian, skema Spreadsheet, dan aturan finalisasi.
+- **Status review:** Source diperbarui untuk mengikuti rancangan; review visual pengguna masih menunggu.
+- **Status deployment:** Frontend belum ditinjau pada situs setelah build terbaru. Tidak ada perubahan/deployment GAS.
+
+
 ### 2026-12-12 — Halaman Absensi & Penggajian terhubung ke GAS
 
 - **Branch:** `ui/ux-polish-v3`
