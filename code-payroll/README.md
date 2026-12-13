@@ -55,6 +55,7 @@ Sukses: object JSON dengan success true dan data. Gagal: success false, code, da
 - saveEmployee: employeeId opsional, name, address, phone, startDate YYYY-MM-DD, endDate opsional, dailyWage rupiah bulat, status opsional.
 - deactivateEmployee: employeeId dan endDate opsional. Ini menonaktifkan profil, bukan menghapus histori.
 - getAttendance: date YYYY-MM-DD.
+- getAttendanceWeek: weekStart tanggal hari Minggu; mengembalikan absensi tujuh tanggal dengan satu request read-only.
 - saveAttendance: date dan entries array berisi employeeId, status FULL_DAY/HALF_DAY/ABSENT, lateHours, overtimeHours, note. Status tidak hadir harus dicatat eksplisit; baris yang belum ada tetap UNRECORDED.
 - getPayrollSummary: weekStart tanggal hari Minggu.
 - getPayrollDetail: weekStart, employeeId opsional.
@@ -82,4 +83,4 @@ Employee dinonaktifkan secara soft-delete agar histori tetap tersedia. Finalisas
 
 ## Status implementasi
 
-Source awal dibuat untuk ditinjau dan belum dikonfigurasi dengan Spreadsheet ID, password, kebijakan potongan, deployment ID, atau URL aktif. Tidak ada deployment GAS atau perubahan Spreadsheet yang dilakukan oleh repository ini.
+Source GAS ada di repository; kredensial, Spreadsheet ID, dan URL deployment tetap berada di Script Properties/proyek GAS pengguna. Perubahan source di repo tidak otomatis memperbarui deployment Web App.
