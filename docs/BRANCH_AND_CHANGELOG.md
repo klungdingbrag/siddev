@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-13 — Pemulihan tombol simpan absensi Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit:** `8ae1b210` (tombol simpan absensi); cache asset dinaikkan ke `payroll-preview-v3`.
+- **Temuan:** Handler halaman memasang event pada `#save-attendance`, tetapi tombolnya tidak ikut dirender setelah layout diselaraskan dengan mockup. Browser melempar `Cannot read properties of null (reading 'addEventListener')` sehingga render halaman berhenti.
+- **Perbaikan:** Tombol **Simpan absensi** dikembalikan di footer tabel, dan dinonaktifkan saat periode tidak dapat diedit. Handler penyimpanan yang sudah ada tetap dipakai.
+- **Yang tidak berubah:** Payload, API/GAS, validasi, dan aturan pencatatan absensi.
+- **Status:** Source diperbaiki dan cache key diperbarui. Perlu hard refresh untuk memuat build baru.
+- **Deployment:** Tidak ada deployment GAS atau hosting manual.
+
+
 ### 2026-12-13 — Halaman Payroll diselaraskan dengan pratinjau
 
 - **Branch:** `ui/ux-polish-v3`
