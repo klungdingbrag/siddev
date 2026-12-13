@@ -18,7 +18,7 @@ const addDays = (value, count) => {
   return date.toISOString().slice(0, 10);
 };
 const dateText = value => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(new Date(value + "T12:00:00")) : "—";
-let view = "summary";
+let view = "attendance";
 let selectedDate = today();
 let currentData = null;
 let sessionExpiryTimer = null;
@@ -69,7 +69,7 @@ function renderShell(root) {
   }, expiryDelay);
   root.innerHTML = '<section class="page-heading payroll-heading"><div><p class="eyebrow">Administrasi internal</p><h2>Absensi & Penggajian</h2><p class="page-description">Catat kehadiran, tinjau upah mingguan, dan simpan status pembayaran.</p></div><div class="payroll-heading-actions"><span>Sesi admin · 10 menit</span><button class="btn btn-light" data-logout type="button">Keluar</button></div></section>' +
     '<div class="payroll-notice"><strong>Periode Minggu–Sabtu.</strong> Pembayaran dicatat setelah benar-benar dilakukan.</div>' +
-    '<div class="payroll-tabs" role="tablist"><button type="button" data-view="summary">Ringkasan Mingguan</button><button type="button" data-view="attendance">Absensi Harian</button><button type="button" data-view="employees">Data Karyawan</button></div>' +
+    '<div class="payroll-tabs" role="tablist"><button type="button" data-view="attendance">Absensi & Penggajian</button><button type="button" data-view="employees">Data Karyawan</button></div>' +
     '<div id="payroll-feedback" role="status" aria-live="polite"></div><div class="payroll-cache-toolbar"><span id="payroll-cache-status" aria-live="polite">Data belum dimuat</span><button class="btn btn-light btn-sm" data-refresh-current type="button">↻ Refresh</button></div><section id="payroll-workspace"></section>';
   root.querySelectorAll("[data-view]").forEach(button => {
     button.classList.toggle("active", button.dataset.view === view);
@@ -86,8 +86,7 @@ function renderShell(root) {
 
 function payrollCacheKey() {
   if (view === "employees") return "employees:all";
-  if (view === "attendance") return "attendance:" + selectedDate;
-  return "summary:" + weekStart(selectedDate);
+  if (view === "attendance") return "attendance-page:" + selectedDate;
 }
 
 function clearPayrollCache() {
@@ -98,8 +97,7 @@ function clearPayrollCache() {
 
 function renderCurrentView(workspace) {
   if (view === "employees") showEmployees(workspace);
-  else if (view === "attendance") showAttendance(workspace);
-  else showSummary(workspace);
+  else showAttendance(workspace);
 }
 
 function setPayrollCacheStatus(message, updatedAt) {
@@ -111,8 +109,13 @@ function setPayrollCacheStatus(message, updatedAt) {
 
 async function fetchCurrentView() {
   if (view === "employees") return payrollApi.listEmployees(true);
-  if (view === "attendance") return payrollApi.getAttendance(selectedDate);
-  return payrollApi.getSummary(weekStart(selectedDate));
+  const start = weekStart(selectedDate);
+  const results = await Promise.all([
+    payrollApi.getAttendance(selectedDate),
+    payrollApi.getSummary(start),
+    payrollApi.listEmployees(false)
+  ]);
+  return { attendance: results[0], summary: results[1], employees: results[2].employees || [] };
 }
 
 async function loadView(root, options = {}) {
