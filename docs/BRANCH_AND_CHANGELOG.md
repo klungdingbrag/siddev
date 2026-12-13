@@ -13,6 +13,15 @@
 - **Status review:** Menunggu hard refresh dan pemeriksaan pengguna.
 - **Status deployment:** Belum diterapkan ke hosting.
 
+### 2026-12-13 — Peta audit UI/UX Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit dokumen:** `bd40e918` (peta audit di `docs/EMPLOYEE_ATTENDANCE_PAYROLL_PLAN.md`).
+- **Area:** tampilan Payroll: Absensi & Penggajian, Data Karyawan, ringkasan, dan cetak.
+- **Perubahan:** Mencatat audit source serta checklist 7 tahap: tombol/interaksi, tanggal/navigasi, checkbox, input/search, tabel/aksi, kartu/warna/tipografi, dan pemeriksaan lintas layar/cetak. Setiap tahap memiliki kriteria selesai dan review desktop/tablet/mobile sebelum berpindah ke tahap berikutnya.
+- **Status:** Pemetaan audit selesai; seluruh perbaikan belum dikerjakan. Tidak ada kode aplikasi atau GAS yang diubah.
+- **Catatan:** Audit source belum menggantikan pemeriksaan visual pada perangkat pengguna.
+
 ## Pembagian branch
 
 - `main` adalah branch stabil yang menjadi acuan rilis aplikasi.
