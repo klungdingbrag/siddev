@@ -558,12 +558,13 @@ function shareSlipWhatsApp(row, period) {
   window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
 }
 
-function printPayrollSlip(row, period) {
+function printPayrollSlip(row, period, paperWidth = 76) {
   const lines = slipLines(row, period);
   const existing = document.querySelector("#payroll-slip-print");
   if (existing) existing.remove();
   const section = document.createElement("section");
   section.id = "payroll-slip-print";
+  section.style.width = Math.max(50, Number(paperWidth) - 4) + "mm";
   section.innerHTML = "<h2>TB NUSANTARA</h2><h3>SLIP GAJI MINGGUAN</h3><p>" + htmlEscape(row.employeeName) + " · " + htmlEscape(row.employeeId) + "</p><p>" + dateText(period.weekStart) + " s.d. " + dateText(period.weekEnd) + "</p><pre>" + htmlEscape(lines.slice(3).join("\n")) + "</pre>";
   document.body.appendChild(section);
   window.setTimeout(() => window.print(), 300);
