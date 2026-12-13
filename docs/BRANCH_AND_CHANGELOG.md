@@ -22,6 +22,16 @@
 - **Status:** Pemetaan audit selesai; seluruh perbaikan belum dikerjakan. Tidak ada kode aplikasi atau GAS yang diubah.
 - **Catatan:** Audit source belum menggantikan pemeriksaan visual pada perangkat pengguna.
 
+### 2026-12-13 — Tahap 1 audit Payroll: tombol dan interaksi
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** Tombol Refresh dan Keluar pada halaman Payroll.
+- **Perubahan:** Tinggi Refresh dan Keluar diselaraskan menjadi 42 px dengan gaya tombol putih aplikasi yang sama. Refresh tetap mengunci tombol, menampilkan **Memuat…**, dan memutar ikon selama request. Keluar sekarang menampilkan **Keluar…** dengan spinner selama logout; bila logout gagal, tombol pulih dan pesan kesalahan ditampilkan. Fokus keyboard dan hover/active tetap mengikuti komponen tombol bersama.
+- **Yang tidak berubah:** Endpoint, isi request, cache, aturan bisnis, dan GAS.
+- **Cache key:** `20261213-payroll-controls-v1` untuk app JS dan CSS Payroll.
+- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap berikutnya belum dimulai.
+- **Commit:** `30901f28` (JS), `9539f2f2` (CSS), `dad896e7` dan `c73d7e80` (cache key), `c9c7ba14` (checklist tahap).
+
 ## Pembagian branch
 
 - `main` adalah branch stabil yang menjadi acuan rilis aplikasi.
