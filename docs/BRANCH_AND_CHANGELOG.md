@@ -23,6 +23,16 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-13 — Koreksi cascade checkbox absensi Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Temuan audit:** Aturan generik `.payroll-table input` muncul sesudah aturan checkbox dan menimpa tinggi/min-width checkbox. Deklarasi 13 px sebelumnya karena itu tidak terlihat; warna aksen juga identik dengan warna sebelumnya.
+- **Perbaikan:** Checkbox absensi sekarang memakai selector yang lebih spesifik dan ditempatkan setelah aturan generik: 12 × 12 px, outline abu-abu, isian aksen biru saat tercentang, dan tanda centang putih. Label tetap menjadi area klik yang lebih besar; fokus keyboard tetap terlihat.
+- **Cakupan:** Hanya dua pilihan absensi Penuh/½ hari. Tidak mengubah nilai/status, penyimpanan, atau data Payroll.
+- **Cache asset:** Stylesheet memakai key `payroll-checkbox-cascade-v2`.
+- **Status review:** Source diperbaiki; menunggu tinjauan pengguna pada layar Payroll setelah hard refresh.
+
+
 ### 2026-12-13 — Sesuaikan checkbox absensi Payroll
 
 - **Branch:** `ui/ux-polish-v3`
