@@ -2,6 +2,16 @@
 
 **Terakhir diperbarui:** 13 Desember 2026
 
+### 2026-12-13 — Animasi Refresh Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit:** `6d63817d` (markup dan perilaku), `85ecaedd` (CSS), `36099519`, `f025e429` (cache key).
+- **Area:** tombol Refresh pada halaman Payroll.
+- **Perubahan:** Ikon SVG panah melingkar dan gaya biru gradien ditambahkan. Saat refresh manual berlangsung, tombol dinonaktifkan, label menjadi **Memuat…**, dan ikon berputar sampai request selesai atau gagal; animasi tidak memakai timer tetap. Status loading diumumkan melalui `aria-busy`, dan animasi mengikuti preferensi reduced motion.
+- **Yang tidak berubah:** Request/API, cache Payroll, dan aturan bisnis.
+- **Status review:** Source sudah diperbarui; menunggu pengguna hard refresh dan review visual.
+- **Status deployment:** Belum diterapkan ke hosting.
+
 ## Pembagian branch
 
 - `main` adalah branch stabil yang menjadi acuan rilis aplikasi.
