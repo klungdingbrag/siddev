@@ -28,8 +28,9 @@ Payroll dirancang memakai proyek Apps Script dan deployment Web App tersendiri a
 
 ## Cache halaman Payroll
 
-- Data karyawan, absensi per tanggal, dan ringkasan per minggu memakai cache memori JavaScript dengan masa segar 2 menit.
-- Saat tab dibuka kembali, cache segar ditampilkan langsung tanpa menunggu request. Cache kedaluwarsa ditampilkan terlebih dahulu sambil diperbarui; kegagalan refresh mempertahankan data cache dan memberi status pembaruan.
+- Data karyawan memakai cache memori dua menit. Halaman absensi menyimpan satu snapshot tujuh tanggal dan ringkasan untuk tiap minggu selama dua menit.
+- Saat memilih tanggal lain dalam minggu yang sama, halaman mengambil data dari cache minggu dan tidak menampilkan loading atau mengulang request. Pada deployment GAS terbaru, membuka minggu berbeda membaca tujuh tanggal dalam satu action read-only. Deployment lama didukung melalui fallback tujuh request `getAttendance` sampai `Code.gs` diperbarui. Cache kedaluwarsa ditampilkan dahulu sambil diperbarui; kegagalan refresh mempertahankan cache terakhir.
+- Navigasi menyediakan **Minggu lalu**, **Minggu ini**, dan **Minggu depan**. Pemilih tanggal tetap memilih satu hari di dalam periode aktif.
 - Tombol Refresh meminta data terbaru secara manual.
 - Cache dihapus setelah perubahan data, logout, atau sesi kedaluwarsa. Cache tidak disimpan di localStorage/sessionStorage karena berisi data gaji; hanya token sesi yang disimpan sementara di sessionStorage.
 - Navigasi dan cache bersifat sementara selama tab situs tetap terbuka; reload penuh halaman memuat ulang data.
