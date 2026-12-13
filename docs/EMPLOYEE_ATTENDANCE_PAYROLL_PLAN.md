@@ -1,6 +1,6 @@
 # Rancangan Absensi dan Penggajian Karyawan
 
-**Status:** GAS terpisah sudah dikonfigurasi dan di-deploy oleh pengguna. Health check, login admin, dan `listEmployees` berhasil; daftar karyawan masih kosong. Halaman Payroll sudah terhubung di source branch dan menunggu review visual/fungsional pengguna.  
+**Status:** GAS Payroll terpisah sudah dikonfigurasi dan di-deploy pengguna. Health check, login admin, dan `listEmployees` berhasil; belum ada karyawan yang didaftarkan. Frontend kini mengikuti susunan mockup dan menunggu review visual/fungsional pengguna.  
 **Branch:** `ui/ux-polish-v3`  
 **Pratinjau HTML:** [employee-attendance-payroll-preview.html](mockups/employee-attendance-payroll-preview.html)
 
@@ -16,7 +16,7 @@ Payroll dirancang memakai proyek Apps Script dan deployment Web App tersendiri a
 - Periode gaji berjalan Minggu–Sabtu dan pembayaran dijadwalkan setiap Sabtu.
 - Upah ditetapkan per hari di Data Karyawan. Hari tidak hadir (termasuk izin/libur) tidak memperoleh upah hari itu.
 - Untuk satu tanggal, admin memilih salah satu status kehadiran: **Hadir penuh**, **Hadir ½ hari**, atau tidak hadir. Dua pilihan hadir saling eksklusif; keduanya tidak dapat aktif bersamaan.
-- **Usulan hitung hadir ½ hari:** upah pokok hari tersebut sebesar 50% upah harian. Perlu dikonfirmasi pada review rancangan sebelum implementasi.
+- **Hadir ½ hari:** dibayar 50% dari upah harian.
 - Absensi yang belum dicatat dibedakan dari tidak hadir. Periode tidak dapat difinalkan selama ada tanggal/karyawan yang belum dicatat.
 - Jam kerja acuan 08.00–16.00. Keterlambatan dan lembur dimasukkan manual dalam jam pecahan kelipatan 0,25 jam (15 menit).
 - Nilai rancangan: potongan terlambat Rp10.000/jam dan lembur Rp20.000/jam; nilai serta kebijakan penerapannya perlu divalidasi sebelum penggunaan produksi.
