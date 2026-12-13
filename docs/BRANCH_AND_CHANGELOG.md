@@ -22,6 +22,16 @@
 - **Status:** Pemetaan audit selesai; seluruh perbaikan belum dikerjakan. Tidak ada kode aplikasi atau GAS yang diubah.
 - **Catatan:** Audit source belum menggantikan pemeriksaan visual pada perangkat pengguna.
 
+### 2026-12-13 — Tahap 2 audit Payroll: tanggal dan navigasi minggu
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** pemilih Tanggal Absensi, tombol Minggu lalu/ini/depan, dan pilihan hari.
+- **Temuan/perbaikan:** Aturan mobile `.payroll-toolbar button { width:100% }` juga mengenai tombol hari yang bersarang dan berisiko membuat masing-masing pilihan hari melebar. Selector dibatasi ke kontrol toolbar langsung. Focus ring pemilih tanggal, navigasi minggu, dan pilihan hari diperjelas; tanggal terpilih mendapat garis aksen yang lebih jelas.
+- **Yang tidak berubah:** Nilai tanggal, navigasi periode, request API, cache, dan perhitungan payroll.
+- **Cache key:** `20261213-payroll-date-controls-v1`.
+- **Commit:** `cf0e7523` (CSS), `cea71f7a` dan `27a0f6e1` (cache key), `612aa2f2` (status checklist).
+- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap 3 belum dimulai.
+
 ### 2026-12-13 — Tahap 1 audit Payroll: tombol dan interaksi
 
 - **Branch:** `ui/ux-polish-v3`
@@ -29,7 +39,7 @@
 - **Perubahan:** Tinggi Refresh dan Keluar diselaraskan menjadi 42 px dengan gaya tombol putih aplikasi yang sama. Refresh tetap mengunci tombol, menampilkan **Memuat…**, dan memutar ikon selama request. Keluar sekarang menampilkan **Keluar…** dengan spinner selama logout; bila logout gagal, tombol pulih dan pesan kesalahan ditampilkan. Timer kedaluwarsa sesi tetap aktif bila logout gagal. Fokus keyboard dan hover/active tetap mengikuti komponen tombol bersama.
 - **Yang tidak berubah:** Endpoint, isi request, cache, aturan bisnis, dan GAS.
 - **Cache key:** `20261213-payroll-controls-v1` untuk app JS dan CSS Payroll.
-- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap berikutnya belum dimulai.
+- **Status:** Source dan review pengguna selesai; tombol/interaksi disetujui pengguna pada 13 Desember 2026 di desktop, tablet, dan mobile.
 - **Commit:** `30901f28`, `e620d9b9` (JS), `9539f2f2` (CSS), `dad896e7` dan `c73d7e80` (cache key), `c9c7ba14` (checklist tahap).
 
 ## Pembagian branch
