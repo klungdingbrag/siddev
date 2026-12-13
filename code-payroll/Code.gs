@@ -67,6 +67,8 @@ function payrollDispatch_(action, payload, session) {
       return payrollDeactivateEmployee_(payload, session);
     case "getAttendance":
       return payrollGetAttendance_(payload);
+    case "getAttendanceWeek":
+      return payrollGetAttendanceWeek_(payload);
     case "saveAttendance":
       return payrollSaveAttendance_(payload, session);
     case "getPayrollSummary":
@@ -475,6 +477,47 @@ function payrollGetAttendance_(payload) {
     });
 
   return { date: date, weekStart: weekStart, periodStatus: periodStatus, editable: editable, rows: rows };
+}
+
+function payrollGetAttendanceWeek_(payload) {
+  var weekStart = payrollWeekStart_(payload.weekStart);
+  var weekEnd = payrollAddDays_(weekStart, 6);
+  var employees = payrollReadRecords_("PayrollEmployees").map(payrollEmployeeFromRecord_);
+  var attendanceRecords = payrollReadRecords_("PayrollAttendance").filter(function(record) {
+    var date = payrollDateKey_(record.date);
+    return date >= weekStart && date <= weekEnd;
+  });
+  var attendanceMap = {};
+  attendanceRecords.forEach(function(record) {
+    attendanceMap[payrollDateKey_(record.date) + "|" + String(record.employee_id)] = record;
+  });
+
+  var period = payrollFindPeriod_(weekStart);
+  var periodStatus = period ? String(period.status) : "DRAFT";
+  var editable = ["FINALIZED", "PAID"].indexOf(periodStatus) < 0;
+  var days = [];
+  for (var dayIndex = 0; dayIndex < 7; dayIndex++) {
+    var date = payrollAddDays_(weekStart, dayIndex);
+    var rows = employees.filter(function(employee) {
+      return payrollEmployeeActiveOn_(employee, date);
+    }).sort(function(a, b) {
+      return a.name.localeCompare(b.name, "id");
+    }).map(function(employee) {
+      var record = attendanceMap[date + "|" + employee.employeeId];
+      return {
+        employeeId: employee.employeeId,
+        name: employee.name,
+        dailyWage: employee.dailyWage,
+        status: record ? String(record.status) : "UNRECORDED",
+        lateHours: record ? Number(record.late_hours || 0) : 0,
+        overtimeHours: record ? Number(record.overtime_hours || 0) : 0,
+        note: record ? String(record.note || "") : "",
+        savedAt: record ? String(record.updated_at || "") : ""
+      };
+    });
+    days.push({ date: date, weekStart: weekStart, periodStatus: periodStatus, editable: editable, rows: rows });
+  }
+  return { weekStart: weekStart, weekEnd: weekEnd, periodStatus: periodStatus, editable: editable, days: days };
 }
 
 function payrollSaveAttendance_(payload, session) {
