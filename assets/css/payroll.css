@@ -91,3 +91,24 @@
 .payroll-day-tabs button.active{
   box-shadow:inset 0 0 0 1px var(--accent),0 1px 3px #1018281a;
 }
+
+
+/* Attendance options keep a compact checkbox with a larger clickable label target. */
+.payroll-attendance-options{gap:2px}
+.payroll-attendance-options label{
+  min-height:28px;padding:3px 6px;border-radius:6px;line-height:1.2;
+  transition:background-color .14s ease;
+}
+.payroll-attendance-options label:hover{background:#f5f8fc}
+.payroll-table .payroll-attendance-options input[type=checkbox]{
+  width:14px;height:14px;min-width:14px;border-radius:4px;
+}
+.payroll-table .payroll-attendance-options input[type=checkbox]::before{
+  width:7px;height:4px;border-width:0 0 1.7px 1.7px;
+}
+.payroll-table .payroll-attendance-options input[type=checkbox]:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;
+}
+@media(prefers-reduced-motion:reduce){
+  .payroll-attendance-options label{transition:none}
+}
