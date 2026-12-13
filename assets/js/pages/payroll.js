@@ -277,7 +277,7 @@ function showAttendance(workspace) {
           const half = row.status === "HALF_DAY";
           const statusText = full ? "Hadir penuh" : half ? "Hadir ½ hari" : row.status === "ABSENT" ? "Tidak hadir" : "Belum dicatat";
           const statusClass = full || half ? "is-ready" : row.status === "ABSENT" ? "is-muted" : "is-review";
-          const dailyEstimate = row.status === "UNRECORDED" ? "—" : cash(row.status === "ABSENT" ? 0 : Number(row.dailyWage || 0) * (full ? 1 : 0.5) - Number(row.lateHours || 0) * 10000 + Number(row.overtimeHours || 0) * 20000);
+          const dailyEstimate = row.status === "UNRECORDED" ? "—" : cash(row.status === "ABSENT" ? 0 : Math.max(0, Number(row.dailyWage || 0) * (full ? 1 : 0.5) - Number(row.lateHours || 0) * 10000 + Number(row.overtimeHours || 0) * 20000));
           return '<tr data-att-row="' + htmlEscape(row.employeeId) + '" data-original-status="' + htmlEscape(row.status) + '" data-wage="' + Number(row.dailyWage || 0) + '">' +
             '<td><strong>' + htmlEscape(row.name) + '</strong><small>Upah harian ' + cash(row.dailyWage) + '</small></td>' +
             '<td><div class="payroll-attendance-options"><label><input class="att-full" type="checkbox" ' + (full ? "checked" : "") + (attendance.editable ? "" : " disabled") + ' aria-label="' + htmlEscape(row.name) + ' hadir penuh"> Penuh</label><label><input class="att-half" type="checkbox" ' + (half ? "checked" : "") + (attendance.editable ? "" : " disabled") + ' aria-label="' + htmlEscape(row.name) + ' hadir setengah hari"> ½ hari</label></div></td>' +
