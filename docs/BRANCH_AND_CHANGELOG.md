@@ -23,6 +23,17 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-13 — Cache absensi satu minggu dan navigasi periode Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit source:** `9ac334ba` (action GAS mingguan read-only), `bfb27887` (client API), `cb3db28d` (cache dan navigasi), `bbffd304` (tata letak tombol).
+- **Commit aset/dokumentasi:** `36bc3316`, `79fe1258`, `4a707490`.
+- **Perubahan:** Absensi tujuh hari dan ringkasan mingguan dimuat sebagai snapshot per minggu. Berpindah tanggal di minggu yang sama memakai cache tanpa layar loading atau request ulang. Navigasi minggu menyediakan **Minggu lalu**, **Minggu ini**, dan **Minggu depan**; pemilih tanggal tetap tersedia.
+- **Backend:** Action `getAttendanceWeek` membaca daftar karyawan, absensi tujuh hari, dan status periode dalam satu request read-only. Tidak ada sheet, header, autentikasi, perhitungan, atau jalur tulis yang diubah. Jika deployment GAS lama belum memiliki action ini, frontend fallback ke tujuh request `getAttendance`; deploy source terbaru dari `code-payroll/Code.gs` untuk memakai satu request.
+- **Status review:** Source selesai; perlu hard refresh dan review perpindahan tanggal serta tombol navigasi pada desktop/mobile.
+- **Status deployment:** GAS source sudah dicatat di GitHub; pengguna perlu memperbarui deployment GAS Payroll agar endpoint mingguan satu-request aktif. Hosting belum dideploy oleh Codex.
+
+
 ### 2026-12-13 — Proteksi event Payroll dan diagnostik selector
 
 - **Branch:** `ui/ux-polish-v3`
