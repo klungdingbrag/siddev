@@ -1,6 +1,6 @@
 # Alur Branch dan Catatan Perubahan
 
-**Terakhir diperbarui:** 12 Desember 2026
+**Terakhir diperbarui:** 13 Desember 2026
 
 ## Pembagian branch
 
@@ -22,6 +22,19 @@ Setiap perubahan fitur, perbaikan bug, refactor, atau penyesuaian UI yang masuk 
 Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan keputusan, tetapi tidak dianggap sebagai perubahan yang masih aktif.
 
 ## Riwayat perubahan
+
+### 2026-12-13 — Halaman Payroll diselaraskan dengan pratinjau
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit implementasi:** `affd40de` (layout dan data halaman), `ab7f2c10` (koreksi pratinjau upah).
+- **Commit cache asset:** `ce808dae` (import halaman), `70e93a05` (stylesheet dan entry point).
+- **Area:** `assets/js/pages/payroll.js`, `assets/js/app.js`, dan `index.html`.
+- **Perubahan:** Halaman Absensi & Penggajian menyatukan absensi harian, ringkasan mingguan, ringkasan total, input bonus/kasbon, dan pratinjau slip TM-U220B sesuai mockup. Status pembayaran ditampilkan terpisah dari status absensi. Data Karyawan mendapat kartu ringkasan dan pencarian.
+- **Perbaikan perilaku:** Pengambilan data halaman absensi dikurangi dari tiga request menjadi dua; daftar karyawan untuk penyesuaian diambil dari ringkasan periode. Status final `FINALIZED` tidak lagi keliru ditandai sebagai `REVIEW_REQUIRED`. Estimasi upah harian mencegah nilai negatif.
+- **Yang tidak berubah:** Kontrak/API GAS, struktur Spreadsheet, autentikasi, rumus finalisasi dan pembayaran.
+- **Status review:** Source mengikuti susunan pratinjau; pengguna perlu meninjau kembali halaman Payroll di desktop dan perangkat kecil, termasuk checkbox, ringkasan pembayaran, dan pratinjau slip.
+- **Status deployment:** Tidak ada deployment hosting atau GAS. Asset key diperbarui agar browser meminta file terbaru.
+
 
 ### 2026-12-13 — Selaraskan absensi dengan mockup Payroll
 
