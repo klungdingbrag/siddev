@@ -306,7 +306,7 @@ function showAttendance(workspace) {
         '<label>Catatan (opsional)<input id="adjust-note" maxlength="300" placeholder="Contoh: bonus target / kasbon pribadi" ' + (finalized ? "disabled" : "") + '></label>' +
         '<div class="payroll-form-actions"><button class="btn btn-primary" type="submit" ' + (finalized || !employees.length ? "disabled" : "") + '>Simpan penyesuaian</button></div>' +
       '</form><div class="payroll-inline-note">Kasbon yang belum tertutup oleh upah tersedia dibawa sebagai saldo ke periode berikutnya.</div></div>' +
-    '<div class="payroll-preview-columns"><div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Ringkasan gaji mingguan</h3><p>Periode ' + dateText(start) + ' – ' + dateText(end) + ' · Pembayaran Sabtu</p></div><span class="payroll-status ' + (finalized ? "is-ready" : "is-review") + '">' + (finalized ? "Final" : "Draft") + '</span></div>' +
+    '<div class="payroll-preview-columns"><div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Ringkasan gaji mingguan</h3><p>Periode ' + dateText(start) + ' – ' + dateText(end) + ' · Pembayaran Sabtu</p></div><div class="payroll-panel-actions"><button id="payroll-export-summary-pdf" class="btn btn-light btn-sm" type="button" ' + (!rows.length ? "disabled" : "") + ' title="Cetak atau simpan ringkasan sebagai PDF">Cetak / Simpan PDF</button><span class="payroll-status ' + (finalized ? "is-ready" : "is-review") + '">' + (finalized ? "Final" : "Draft") + '</span></div></div>' +
       '<div class="payroll-table-wrap"><table class="payroll-table payroll-weekly-table"><thead><tr><th>Karyawan</th><th>Hadir</th><th>Upah pokok</th><th>Bonus</th><th>Kasbon dipotong</th><th>Estimasi bersih</th><th>Status pembayaran</th><th>Aksi</th></tr></thead><tbody>' +
         (rows.length ? rows.map(row => {
           const paid = row.paymentStatus === "PAID";
@@ -321,7 +321,7 @@ function showAttendance(workspace) {
             '<td><span class="payroll-status ' + paymentClass + '">' + paymentText + '</span>' + (paid && row.payment ? '<small>' + dateText(row.payment.paidAt) + ' · ' + (row.payment.method === "CASH" ? "Tunai" : "Transfer") + '</small>' : "") + '</td>' +
             '<td class="payroll-row-actions">' +
               (finalized && !paid && !review ? '<button class="btn btn-primary btn-sm" data-pay="' + htmlEscape(row.employeeId) + '" type="button">Catat pembayaran</button>' : "") +
-              (finalized ? '<button class="btn btn-light btn-sm" data-share-slip="' + htmlEscape(row.employeeId) + '" type="button">WhatsApp</button><button class="btn btn-light btn-sm" data-print-slip="' + htmlEscape(row.employeeId) + '" type="button">Cetak slip</button>' : review ? '<small class="payroll-review-text">' + htmlEscape(row.reviewReason || "Perlu peninjauan sebelum dibayar.") + '</small>' : '<span class="payroll-muted">Menunggu finalisasi</span>') +
+              (finalized ? '<button class="btn btn-light btn-sm" data-share-slip="' + htmlEscape(row.employeeId) + '" type="button">WhatsApp</button><button class="btn btn-light btn-sm" data-print-slip="' + htmlEscape(row.employeeId) + '" type="button" title="Cetak atau simpan slip sebagai PDF">Cetak / PDF</button>' : review ? '<small class="payroll-review-text">' + htmlEscape(row.reviewReason || "Perlu peninjauan sebelum dibayar.") + '</small>' : '<span class="payroll-muted">Menunggu finalisasi</span>') +
             '</td></tr>';
         }).join("") : '<tr><td colspan="8" class="payroll-empty">Belum ada karyawan dalam periode ini.</td></tr>') +
       '</tbody></table></div><div class="payroll-table-foot"><span>Catat pembayaran setelah uang benar-benar diserahkan atau ditransfer.</span><span>' + paidCount + ' sudah dibayar · ' + unpaidCount + ' belum dibayar · ' + needsReview + ' perlu ditinjau</span></div></div>' +
@@ -335,7 +335,7 @@ function showAttendance(workspace) {
         '<div class="payroll-inline-note">' + paidCount + ' karyawan sudah dibayar · ' + unpaidCount + ' belum dibayar · ' + needsReview + ' perlu ditinjau sebelum pembayaran.</div>' +
       '</div></aside></div>' +
     '<div class="payroll-panel payroll-dotmatrix-panel"><div class="payroll-panel-head"><div><h3>Pratinjau slip cetak dot matrix · Epson TM-U220B</h3><p>Format ringkas untuk dicetak lewat dialog dan driver printer komputer.</p></div><label class="payroll-paper-control">Lebar kertas<select id="payroll-paper-width"><option value="76">76 mm</option><option value="69.5">69,5 mm</option><option value="57.5">57,5 mm</option></select></label></div>' +
-      '<div class="payroll-dotmatrix-body"><label class="payroll-paper-control">Karyawan<select id="payroll-slip-employee">' + rows.map(row => '<option value="' + htmlEscape(row.employeeId) + '">' + htmlEscape(row.employeeName) + '</option>').join("") + '</select></label><div id="payroll-receipt-preview" class="payroll-receipt-paper"></div><button id="payroll-print-selected" class="btn btn-primary" type="button" ' + (!finalized || !rows.length ? "disabled" : "") + '>Cetak slip terpilih</button></div></div>';
+      '<div class="payroll-dotmatrix-body"><label class="payroll-paper-control">Karyawan<select id="payroll-slip-employee">' + rows.map(row => '<option value="' + htmlEscape(row.employeeId) + '">' + htmlEscape(row.employeeName) + '</option>').join("") + '</select></label><div id="payroll-receipt-preview" class="payroll-receipt-paper"></div><button id="payroll-print-selected" class="btn btn-primary" type="button" ' + (!finalized || !rows.length ? "disabled" : "") + ' title="Cetak atau simpan slip sebagai PDF">Cetak / Simpan PDF</button></div></div>';
 
   const updateAttendanceRow = row => {
     const full = row.querySelector(".att-full");
@@ -459,6 +459,9 @@ function showAttendance(workspace) {
   }
   updateAdjustmentFields();
 
+  bindPayrollEvent(workspace.querySelector("#payroll-export-summary-pdf"), "click", () => {
+    printPayrollSummary(rows, summary, period);
+  });
   bindPayrollEvent(workspace.querySelector("#payroll-finalize"), "click", async () => {
     if (!confirm("Finalisasikan periode ini? Data absensi dan penyesuaian akan terkunci.")) return;
     try {
@@ -584,6 +587,44 @@ function slipLines(row, period) {
 function shareSlipWhatsApp(row, period) {
   const text = slipLines(row, period).join("\n");
   window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+
+function printPayrollSummary(rows, summary, period) {
+  if (!rows || !rows.length) return;
+  const existing = document.querySelector("#payroll-summary-print");
+  if (existing) existing.remove();
+  const oldSlip = document.querySelector("#payroll-slip-print");
+  if (oldSlip) oldSlip.remove();
+  const finalized = period.status === "FINALIZED" || period.status === "PAID";
+  const paidCount = rows.filter(row => row.paymentStatus === "PAID").length;
+  const section = document.createElement("section");
+  section.id = "payroll-summary-print";
+  const totals = {
+    base: rows.reduce((sum, row) => sum + Number(row.basePay || 0), 0),
+    overtime: rows.reduce((sum, row) => sum + Number(row.overtimePay || 0), 0),
+    bonus: rows.reduce((sum, row) => sum + Number(row.bonusAmount || 0), 0),
+    deductions: rows.reduce((sum, row) => sum + Number(row.totalDeductions || 0), 0),
+    net: rows.reduce((sum, row) => sum + Number(row.netPay || 0), 0)
+  };
+  const statusLabel = finalized ? (period.status === "PAID" ? "FINAL · PERIODE SUDAH DIBAYAR" : "FINAL · MENUNGGU PEMBAYARAN") : "DRAFT · BELUM DIFINALISASI";
+  section.innerHTML = '<header class="payroll-pdf-header"><strong>TB NUSANTARA</strong><h1>RINGKASAN GAJI MINGGUAN</h1><p>Periode ' + dateText(period.weekStart) + ' s.d. ' + dateText(period.weekEnd) + '</p><p>Dicetak ' + dateText(today()) + '</p></header>' +
+    '<div class="payroll-pdf-period-status ' + (finalized ? "is-final" : "is-draft") + '">' + statusLabel + '</div>' +
+    '<table class="payroll-pdf-summary-table"><thead><tr><th>Karyawan</th><th>Kehadiran</th><th>Upah Pokok</th><th>Lembur</th><th>Bonus</th><th>Total Potongan</th><th>Gaji Bersih</th><th>Status Pembayaran</th></tr></thead><tbody>' +
+      rows.map(row => {
+        const paymentStatus = row.paymentStatus === "PAID" ? "Sudah dibayar" : row.reviewStatus === "REVIEW_REQUIRED" ? "Perlu ditinjau" : finalized ? "Belum dibayar" : "Belum final";
+        return '<tr><td><strong>' + htmlEscape(row.employeeName) + '</strong><small>' + htmlEscape(row.employeeId) + '</small></td>' +
+          '<td>' + Number(row.fullDays || 0) + ' penuh<br>' + Number(row.halfDays || 0) + ' ½ hari<br>' + Number(row.absentDays || 0) + ' absen</td>' +
+          '<td>' + cash(row.basePay) + '</td><td>' + cash(row.overtimePay) + '</td><td>' + cash(row.bonusAmount) + '</td>' +
+          '<td>' + cash(row.totalDeductions) + '<small>Terlambat ' + cash(row.lateDeduction) + ' · Kasbon ' + cash(row.advanceDeducted) + '</small></td>' +
+          '<td><strong>' + cash(row.netPay) + '</strong></td><td>' + paymentStatus + (row.payment ? '<small>' + dateText(row.payment.paidAt) + ' · ' + (row.payment.method === "CASH" ? "Tunai" : "Transfer") + '</small>' : "") + '</td></tr>';
+      }).join("") +
+    '</tbody><tfoot><tr><th colspan="2">TOTAL PERIODE</th><th>' + cash(totals.base) + '</th><th>' + cash(totals.overtime) + '</th><th>' + cash(totals.bonus) + '</th><th>' + cash(totals.deductions) + '</th><th>' + cash(totals.net) + '</th><th>' + paidCount + ' dari ' + rows.length + ' dibayar</th></tr></tfoot></table>' +
+    '<p class="payroll-pdf-note">Laporan internal TB Nusantara · Data pembayaran hanya menandai transaksi yang sudah dicatat.</p>';
+  document.body.appendChild(section);
+  const originalTitle = document.title;
+  document.title = "Ringkasan_Gaji_" + period.weekStart;
+  window.addEventListener("afterprint", () => { section.remove(); document.title = originalTitle; }, { once: true });
+  window.setTimeout(() => window.print(), 300);
 }
 
 function printPayrollSlip(row, period, paperWidth = 76) {
