@@ -230,36 +230,113 @@ function showEmployees(workspace) {
 function showAttendance(workspace) {
   const data = currentData || { rows: [], editable: true };
   const start = data.weekStart || weekStart(selectedDate);
-  workspace.innerHTML = '<div class="payroll-toolbar"><label class="payroll-date">Tanggal<input id="attendance-date" type="date" value="' + htmlEscape(data.date || selectedDate) + '"></label><span>Periode ' + dateText(start) + ' – ' + dateText(addDays(start, 6)) + ' · ' + (data.editable ? "Dapat diedit" : "Sudah final") + '</span><button id="save-attendance" class="btn btn-primary" type="button" ' + (data.editable ? "" : "disabled") + '>Simpan Absensi</button></div>' +
-    '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Absensi Harian</h3><p>Jam terlambat dan lembur memakai kelipatan 0,25 jam.</p></div></div><div class="payroll-table-wrap"><table class="payroll-table"><thead><tr><th>Karyawan</th><th>Kehadiran</th><th>Terlambat</th><th>Lembur</th><th>Catatan</th></tr></thead><tbody>' +
-    (data.rows.length ? data.rows.map(row => '<tr data-att-row="' + htmlEscape(row.employeeId) + '"><td><strong>' + htmlEscape(row.name) + '</strong><small>Upah ' + cash(row.dailyWage) + ' / hari</small></td><td><select class="att-status" ' + (data.editable ? "" : "disabled") + '><option value="UNRECORDED" ' + (row.status === "UNRECORDED" ? "selected" : "") + '>Belum dicatat</option><option value="FULL_DAY" ' + (row.status === "FULL_DAY" ? "selected" : "") + '>Hadir penuh</option><option value="HALF_DAY" ' + (row.status === "HALF_DAY" ? "selected" : "") + '>Hadir ½ hari</option><option value="ABSENT" ' + (row.status === "ABSENT" ? "selected" : "") + '>Tidak hadir</option></select></td><td><input class="att-late" type="number" min="0" max="8" step="0.25" value="' + Number(row.lateHours || 0) + '" ' + (data.editable ? "" : "disabled") + '></td><td><input class="att-overtime" type="number" min="0" max="24" step="0.25" value="' + Number(row.overtimeHours || 0) + '" ' + (data.editable ? "" : "disabled") + '></td><td><input class="att-note" maxlength="300" value="' + htmlEscape(row.note || "") + '" ' + (data.editable ? "" : "disabled") + '></td></tr>').join("") : '<tr><td colspan="5" class="payroll-empty">Belum ada karyawan aktif pada tanggal ini.</td></tr>') +
+  const locked = !data.editable;
+  workspace.innerHTML = '<div class="payroll-toolbar"><label class="payroll-date">Tanggal<input id="attendance-date" type="date" value="' + htmlEscape(data.date || selectedDate) + '"></label><span>Periode ' + dateText(start) + ' – ' + dateText(addDays(start, 6)) + ' · ' + (locked ? "Sudah final" : "Dapat diedit") + '</span><button id="mark-all-present" class="btn btn-light" type="button" ' + (locked ? "disabled" : "") + '>Tandai semua hadir</button><button id="save-attendance" class="btn btn-primary" type="button" ' + (locked ? "disabled" : "") + '>Simpan Absensi</button></div>' +
+    '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Absensi Harian</h3><p>Centang hadir penuh atau hadir ½ hari. Tanpa centang berarti tidak hadir. Jam menggunakan kelipatan 0,25.</p></div><input id="attendance-search" class="payroll-search" type="search" placeholder="Cari nama karyawan…" aria-label="Cari karyawan"></div><div class="payroll-table-wrap"><table class="payroll-table"><thead><tr><th>Karyawan</th><th>Kehadiran</th><th>Keterangan</th><th>Terlambat (jam)</th><th>Lembur (jam)</th><th>Upah hari ini</th><th>Catatan</th></tr></thead><tbody>' +
+    (data.rows.length ? data.rows.map(row => {
+      const full = row.status === "FULL_DAY";
+      const half = row.status === "HALF_DAY";
+      const statusText = full ? "Hadir penuh" : half ? "Hadir ½ hari" : row.status === "ABSENT" ? "Tidak hadir" : "Belum dicatat";
+      const statusClass = full || half ? "is-ready" : row.status === "ABSENT" ? "is-muted" : "is-review";
+      return '<tr data-att-row="' + htmlEscape(row.employeeId) + '" data-original-status="' + htmlEscape(row.status) + '" data-wage="' + Number(row.dailyWage || 0) + '">' +
+        '<td><strong>' + htmlEscape(row.name) + '</strong><small>Upah harian ' + cash(row.dailyWage) + '</small></td>' +
+        '<td><div class="payroll-attendance-options"><label><input class="att-full" type="checkbox" ' + (full ? "checked" : "") + (locked ? " disabled" : "") + ' aria-label="' + htmlEscape(row.name) + ' hadir penuh"> Penuh</label><label><input class="att-half" type="checkbox" ' + (half ? "checked" : "") + (locked ? " disabled" : "") + ' aria-label="' + htmlEscape(row.name) + ' hadir setengah hari"> ½ hari</label></div></td>' +
+        '<td><span class="payroll-status ' + statusClass + '" data-att-status>' + statusText + '</span></td>' +
+        '<td><input class="att-late" type="number" min="0" max="8" step="0.25" value="' + Number(row.lateHours || 0) + '"' + (locked || (!full && !half) ? " disabled" : "") + ' aria-label="Jam terlambat ' + htmlEscape(row.name) + '"></td>' +
+        '<td><input class="att-overtime" type="number" min="0" max="24" step="0.25" value="' + Number(row.overtimeHours || 0) + '"' + (locked || (!full && !half) ? " disabled" : "") + ' aria-label="Jam lembur ' + htmlEscape(row.name) + '"></td>' +
+        '<td class="payroll-day-pay" data-att-pay>' + (row.status === "UNRECORDED" ? "—" : cash(row.status === "ABSENT" ? 0 : (Number(row.dailyWage || 0) * (full ? 1 : 0.5)) - Number(row.lateHours || 0) * 10000 + Number(row.overtimeHours || 0) * 20000)) + '</td>' +
+        '<td><input class="att-note" maxlength="300" value="' + htmlEscape(row.note || "") + '"' + (locked ? " disabled" : "") + ' aria-label="Catatan ' + htmlEscape(row.name) + '"></td></tr>';
+    }).join("") : '<tr><td colspan="7" class="payroll-empty">Belum ada karyawan aktif pada tanggal ini.</td></tr>') +
     '</tbody></table></div></div>';
+
+  const updateRow = row => {
+    const full = row.querySelector(".att-full");
+    const half = row.querySelector(".att-half");
+    const late = row.querySelector(".att-late");
+    const overtime = row.querySelector(".att-overtime");
+    const isFull = full.checked;
+    const isHalf = half.checked;
+    const present = isFull || isHalf;
+    const originalStatus = row.dataset.originalStatus;
+    const statusText = row.querySelector("[data-att-status]");
+    if (present) {
+      statusText.textContent = isFull ? "Hadir penuh" : "Hadir ½ hari";
+      statusText.className = "payroll-status is-ready";
+    } else if (originalStatus === "UNRECORDED" && row.dataset.touched !== "true") {
+      statusText.textContent = "Belum dicatat";
+      statusText.className = "payroll-status is-review";
+    } else {
+      statusText.textContent = "Tidak hadir";
+      statusText.className = "payroll-status is-muted";
+    }
+    const disabled = locked || !present;
+    late.disabled = disabled;
+    overtime.disabled = disabled;
+    if (!present) {
+      late.value = "0";
+      overtime.value = "0";
+    }
+    const wage = Number(row.dataset.wage || 0);
+    const hoursPay = Number(overtime.value || 0) * 20000;
+    const lateCut = Number(late.value || 0) * 10000;
+    const basePay = wage * (isFull ? 1 : isHalf ? 0.5 : 0);
+    row.querySelector("[data-att-pay]").textContent = originalStatus === "UNRECORDED" && !row.dataset.touched && !present ? "—" : cash(Math.max(0, basePay + hoursPay - lateCut));
+  };
+
   workspace.querySelector("#attendance-date").addEventListener("change", async event => {
     selectedDate = event.target.value || today();
     await loadView(pageRoot());
   });
+  workspace.querySelector("#attendance-search").addEventListener("input", event => {
+    const query = event.target.value.trim().toLocaleLowerCase("id");
+    workspace.querySelectorAll("[data-att-row]").forEach(row => {
+      row.hidden = !row.querySelector("td strong").textContent.toLocaleLowerCase("id").includes(query);
+    });
+  });
+  workspace.querySelectorAll("[data-att-row]").forEach(row => {
+    const full = row.querySelector(".att-full");
+    const half = row.querySelector(".att-half");
+    [full, half].forEach(input => input.addEventListener("change", event => {
+      row.dataset.touched = "true";
+      if (event.target.checked) (event.target === full ? half : full).checked = false;
+      updateRow(row);
+    }));
+    row.querySelectorAll(".att-late,.att-overtime").forEach(input => input.addEventListener("input", () => updateRow(row)));
+    updateRow(row);
+  });
+  workspace.querySelector("#mark-all-present").addEventListener("click", () => {
+    workspace.querySelectorAll("[data-att-row]").forEach(row => {
+      row.dataset.touched = "true";
+      row.querySelector(".att-full").checked = true;
+      row.querySelector(".att-half").checked = false;
+      updateRow(row);
+    });
+  });
   workspace.querySelector("#save-attendance").addEventListener("click", async () => {
     const rows = [...workspace.querySelectorAll("[data-att-row]")];
-    const entries = rows.map(row => ({
-      employeeId: row.dataset.attRow,
-      status: row.querySelector(".att-status").value,
-      lateHours: Number(row.querySelector(".att-late").value || 0),
-      overtimeHours: Number(row.querySelector(".att-overtime").value || 0),
-      note: row.querySelector(".att-note").value
-    }));
-    if (entries.some(entry => entry.status === "UNRECORDED")) {
-      say("Pilih status kehadiran untuk semua karyawan sebelum menyimpan.", "error");
-      return;
-    }
+    const firstTimeAbsentCount = rows.filter(row => row.dataset.originalStatus === "UNRECORDED" && !row.querySelector(".att-full").checked && !row.querySelector(".att-half").checked).length;
+    if (firstTimeAbsentCount && !confirm(firstTimeAbsentCount + " karyawan belum ditandai hadir. Baris tanpa centang akan dicatat sebagai tidak hadir. Lanjutkan?")) return;
+    const entries = rows.map(row => {
+      const full = row.querySelector(".att-full").checked;
+      const half = row.querySelector(".att-half").checked;
+      return {
+        employeeId: row.dataset.attRow,
+        status: full ? "FULL_DAY" : half ? "HALF_DAY" : "ABSENT",
+        lateHours: Number(row.querySelector(".att-late").value || 0),
+        overtimeHours: Number(row.querySelector(".att-overtime").value || 0),
+        note: row.querySelector(".att-note").value
+      };
+    });
+    const button = workspace.querySelector("#save-attendance");
+    button.disabled = true;
     try {
       await payrollApi.saveAttendance(selectedDate, entries);
       say("Absensi tersimpan.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
-    } catch (error) { say(error.message, "error"); }
+    } catch (error) { say(error.message, "error"); button.disabled = false; }
   });
 }
-
 function showSummary(workspace) {
   const data = currentData || { rows: [], period: {}, policyReady: false };
   const period = data.period || {};
