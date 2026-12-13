@@ -35,6 +35,18 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 - **Deployment:** Hosting belum di-deploy oleh Codex.
 
 
+### 2026-12-13 — Ekspor PDF ringkasan Payroll mingguan
+
+- **Branch:** `ui/ux-polish-v3`
+- **Commit source:** `0be4e9fd` (tombol dan renderer), `6a36b9f2` (layout cetak A4 landscape).
+- **Commit cache:** `dd6e5ffd` dan `81b31c9d`.
+- **Perubahan:** Menambahkan tombol **Cetak / Simpan PDF** untuk ringkasan gaji periode Minggu–Sabtu. Laporan mencakup kehadiran, upah pokok, lembur, bonus, total potongan, gaji bersih, serta status pembayaran. Periode belum final diberi tanda **DRAFT**; periode final dan pembayaran tetap ditampilkan terpisah.
+- **Slip karyawan:** Aksi cetak slip tetap memakai dialog cetak, dengan label yang menjelaskan pengguna dapat mencetak atau menyimpan ke PDF.
+- **Privasi dan data:** PDF dirender lokal dari data halaman Payroll yang sudah memerlukan sesi; tidak membuat link publik, file Drive, atau perubahan di GAS/Spreadsheet.
+- **Status review:** Source selesai; hasil PDF perlu ditinjau pengguna, termasuk keterbacaan landscape dan halaman multi-karyawan.
+- **Deployment:** Hosting belum di-deploy oleh Codex.
+
+
 ### 2026-12-13 — Koreksi cascade checkbox absensi Payroll
 
 - **Branch:** `ui/ux-polish-v3`
