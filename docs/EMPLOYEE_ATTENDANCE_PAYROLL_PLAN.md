@@ -26,6 +26,15 @@ Payroll dirancang memakai proyek Apps Script dan deployment Web App tersendiri a
 - Status pembayaran dicatat terpisah dari absensi dan perhitungan. Aksi **Catat pembayaran** hanya merekam pembayaran manual yang sudah benar-benar dilakukan; aplikasi tidak mengirim transfer.
 - Slip gaji dapat dicetak sebagai PDF, dibagikan melalui WhatsApp, dan dicetak ke printer dot matrix Epson TM-U220B. Slip printer adalah format ringkas terpisah dari PDF A4; rincian meliputi upah, kehadiran, lembur, bonus, potongan, kasbon, periode, dan status pembayaran.
 
+## Ekspor PDF dan Excel
+
+- **PDF ringkasan mingguan:** tersedia dari halaman Absensi & Penggajian melalui dialog cetak browser, lalu pilih simpan sebagai PDF. Laporan memakai A4 landscape dan menampilkan periode, kehadiran, rincian penghasilan/potongan, gaji bersih, serta status pembayaran.
+- **Status dokumen:** Periode yang belum difinalisasi harus jelas bertanda **DRAFT**. Slip atau ringkasan untuk periode final memakai snapshot final; status pembayaran tetap dibedakan dari status finalisasi.
+- **Slip per karyawan:** cetak slip yang ada dapat diarahkan ke printer TM-U220B atau disimpan sebagai PDF melalui dialog cetak.
+- **Excel tahap berikutnya:** rekap mingguan untuk owner, idealnya sheet Ringkasan Gaji dan Absensi Harian, hanya untuk rekonsiliasi. Excel tidak mengubah data Payroll.
+- **Akses:** ekspor dibuat di browser setelah login Payroll, tanpa tautan publik atau penyimpanan Drive otomatis.
+- **Status:** PDF ringkasan sudah tersedia di source branch dan menunggu review cetak pengguna. Excel belum diimplementasikan.
+
 ## Cache halaman Payroll
 
 - Data karyawan memakai cache memori dua menit. Halaman absensi menyimpan satu snapshot tujuh tanggal dan ringkasan untuk tiap minggu selama dua menit.
