@@ -107,10 +107,10 @@ function renderShell(root) {
     logoutButton.classList.add("loading");
     logoutButton.setAttribute("aria-busy", "true");
     label.textContent = "Keluar…";
-    window.clearTimeout(sessionExpiryTimer);
     clearPayrollCache();
     try {
       await payrollApi.logout();
+      window.clearTimeout(sessionExpiryTimer);
       renderPayrollPage();
     } catch (error) {
       say(error.message || "Keluar gagal. Silakan coba lagi.", "error");
