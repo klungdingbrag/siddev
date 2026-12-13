@@ -7,11 +7,11 @@
 @media print{
   body:has(#payroll-slip-print){background:#fff!important}
   body:has(#payroll-slip-print) #app{display:none!important}
-  #payroll-slip-print{display:block!important;width:72mm;margin:0;padding:2mm;font:10pt/1.35 "Courier New",monospace;color:#000}
+  #payroll-slip-print{page:payroll-slip;display:block!important;width:72mm;margin:0;padding:2mm;font:10pt/1.35 "Courier New",monospace;color:#000}
   #payroll-slip-print h2,#payroll-slip-print h3{text-align:center;margin:0 0 4mm;font-size:12pt}
   #payroll-slip-print p{margin:2mm 0}
   #payroll-slip-print pre{white-space:pre-wrap;font:9pt/1.35 "Courier New",monospace;margin:3mm 0}
-  @page{margin:2mm}
+  @page payroll-slip{margin:2mm}
 }
 .payroll-week-navigation{display:flex;align-items:center;gap:6px}.payroll-week-navigation .btn{white-space:nowrap}
 @media(max-width:600px){.payroll-week-navigation{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.payroll-week-navigation .btn{width:100%;padding-inline:6px;font-size:11px}}
