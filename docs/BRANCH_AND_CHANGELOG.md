@@ -23,6 +23,15 @@ Eksperimen yang ditolak atau dibatalkan juga dicatat bila membantu menjelaskan k
 
 ## Riwayat perubahan
 
+### 2026-12-13 — Sesuaikan checkbox absensi Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Perubahan:** Checkbox Hadir penuh/½ hari diperkecil dari 15 px menjadi 13 px dan memakai token warna aksen aplikasi. Focus ring keyboard tetap terlihat.
+- **Ruang lingkup:** Hanya kontrol absensi Payroll; status dan penyimpanan absensi tidak berubah.
+- **Status review:** Menunggu tinjauan visual pengguna.
+- **Cache:** Stylesheet Payroll diperbarui melalui asset key baru.
+
+
 ### 2026-12-13 — Batasi margin cetak 2 mm untuk slip Payroll
 
 - **Branch:** `ui/ux-polish-v3`
