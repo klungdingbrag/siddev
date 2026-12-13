@@ -112,10 +112,9 @@ async function fetchCurrentView() {
   const start = weekStart(selectedDate);
   const results = await Promise.all([
     payrollApi.getAttendance(selectedDate),
-    payrollApi.getSummary(start),
-    payrollApi.listEmployees(false)
+    payrollApi.getSummary(start)
   ]);
-  return { attendance: results[0], summary: results[1], employees: results[2].employees || [] };
+  return { attendance: results[0], summary: results[1] };
 }
 
 async function loadView(root, options = {}) {
@@ -176,16 +175,26 @@ function say(message, kind) {
 
 function showEmployees(workspace) {
   const list = currentData.employees || [];
-  workspace.innerHTML = '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Data Karyawan</h3><p>Upah ditetapkan per hari. Karyawan nonaktif tetap tersimpan untuk riwayat.</p></div></div>' +
+  const activeEmployees = list.filter(employee => employee.status === "ACTIVE");
+  const activeDailyWage = activeEmployees.reduce((total, employee) => total + Number(employee.dailyWage || 0), 0);
+  workspace.innerHTML = '<div class="payroll-metrics payroll-employee-metrics"><article><span>Karyawan aktif</span><strong>' + activeEmployees.length + '</strong><small>Terdaftar saat ini</small></article><article><span>Total upah harian</span><strong>' + cash(activeDailyWage) + '</strong><small>Untuk seluruh karyawan aktif</small></article><article><span>Nonaktif</span><strong>' + (list.length - activeEmployees.length) + '</strong><small>Riwayat tetap tersimpan</small></article><article><span>Periode pembayaran</span><strong>Sabtu</strong><small>Rekap kerja Minggu–Sabtu</small></article></div>' +
+    '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Data Karyawan</h3><p>Upah ditetapkan per hari. Karyawan nonaktif tetap tersimpan untuk riwayat.</p></div></div>' +
     '<form id="employee-form" class="payroll-form-grid"><input type="hidden" id="emp-id">' +
     '<label>Nama karyawan<input id="emp-name" maxlength="120" required></label><label>No. HP<input id="emp-phone" maxlength="40" type="tel"></label>' +
     '<label>Alamat<input id="emp-address" maxlength="300"></label><label>Upah per hari<input id="emp-wage" type="number" min="1" step="1" required></label>' +
     '<label>Tanggal mulai<input id="emp-start" type="date" value="' + today() + '" required></label><div class="payroll-form-actions"><button class="btn btn-primary" type="submit">Simpan Karyawan</button><button class="btn btn-light" id="emp-clear" type="button">Karyawan Baru</button></div></form>' +
+    '<div class="payroll-panel-head payroll-employee-list-head"><div><h3>Daftar karyawan</h3><p>' + list.length + ' data karyawan</p></div><input id="employee-search" class="payroll-search" type="search" placeholder="Cari nama, kode, atau kontak…" aria-label="Cari nama, kode, atau kontak karyawan"></div>' +
     '<div class="payroll-table-wrap"><table class="payroll-table"><thead><tr><th>Karyawan</th><th>Kontak</th><th>Tanggal Mulai</th><th>Upah / Hari</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
-    (list.length ? list.map(employee => '<tr><td><strong>' + htmlEscape(employee.name) + '</strong><small>' + htmlEscape(employee.employeeId) + '</small></td><td>' + htmlEscape(employee.phone || "—") + '<small>' + htmlEscape(employee.address || "") + '</small></td><td>' + dateText(employee.startDate) + '</td><td>' + cash(employee.dailyWage) + '</td><td><span class="payroll-status ' + (employee.status === "ACTIVE" ? "is-ready" : "is-muted") + '">' + (employee.status === "ACTIVE" ? "Aktif" : "Nonaktif") + '</span></td><td class="payroll-row-actions">' +
+    (list.length ? list.map(employee => '<tr data-employee-row><td><strong>' + htmlEscape(employee.name) + '</strong><small>' + htmlEscape(employee.employeeId) + '</small></td><td>' + htmlEscape(employee.phone || "—") + '<small>' + htmlEscape(employee.address || "") + '</small></td><td>' + dateText(employee.startDate) + '</td><td>' + cash(employee.dailyWage) + '</td><td><span class="payroll-status ' + (employee.status === "ACTIVE" ? "is-ready" : "is-muted") + '">' + (employee.status === "ACTIVE" ? "Aktif" : "Nonaktif") + '</span></td><td class="payroll-row-actions">' +
       '<button class="btn btn-light btn-sm" data-edit="' + htmlEscape(employee.employeeId) + '" type="button">Edit</button>' +
       (employee.status === "ACTIVE" ? '<button class="btn btn-danger btn-sm" data-deactivate="' + htmlEscape(employee.employeeId) + '" type="button">Nonaktifkan</button>' : "") + '</td></tr>').join("") : '<tr><td colspan="6" class="payroll-empty">Belum ada karyawan. Tambahkan karyawan di formulir ini.</td></tr>') +
     '</tbody></table></div></div>';
+  workspace.querySelector("#employee-search").addEventListener("input", event => {
+    const query = event.target.value.trim().toLocaleLowerCase("id");
+    workspace.querySelectorAll("[data-employee-row]").forEach(row => {
+      row.hidden = !row.textContent.toLocaleLowerCase("id").includes(query);
+    });
+  });
   workspace.querySelector("#employee-form").addEventListener("submit", async event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -233,9 +242,9 @@ function showEmployees(workspace) {
 function showAttendance(workspace) {
   const attendance = currentData.attendance || { rows: [], editable: true, date: selectedDate };
   const summary = currentData.summary || { rows: [], period: {}, policyReady: false };
-  const employees = currentData.employees || [];
-  const period = summary.period || {};
   const rows = summary.rows || [];
+  const employees = rows.map(row => ({ employeeId: row.employeeId, name: row.employeeName }));
+  const period = summary.period || {};
   const attRows = attendance.rows || [];
   const start = period.weekStart || weekStart(selectedDate);
   const end = period.weekEnd || addDays(start, 6);
@@ -243,7 +252,7 @@ function showAttendance(workspace) {
   const presentToday = attRows.filter(row => row.status === "FULL_DAY" || row.status === "HALF_DAY").length;
   const recordedToday = attRows.filter(row => row.status !== "UNRECORDED").length;
   const baseTotal = rows.reduce((sum, row) => sum + Number(row.basePay || 0), 0);
-  const needsReview = rows.filter(row => row.reviewStatus !== "READY").length;
+  const needsReview = rows.filter(row => row.reviewStatus === "REVIEW_REQUIRED").length;
   const paidCount = rows.filter(row => row.paymentStatus === "PAID").length;
   const unpaidCount = rows.filter(row => row.paymentStatus !== "PAID").length;
   const weekDates = Array.from({ length: 7 }, (_, index) => addDays(start, index));
@@ -290,7 +299,7 @@ function showAttendance(workspace) {
       '<div class="payroll-table-wrap"><table class="payroll-table payroll-weekly-table"><thead><tr><th>Karyawan</th><th>Hadir</th><th>Upah pokok</th><th>Bonus</th><th>Kasbon dipotong</th><th>Estimasi bersih</th><th>Status pembayaran</th><th>Aksi</th></tr></thead><tbody>' +
         (rows.length ? rows.map(row => {
           const paid = row.paymentStatus === "PAID";
-          const review = row.reviewStatus !== "READY";
+          const review = row.reviewStatus === "REVIEW_REQUIRED";
           const paymentText = review ? "Perlu ditinjau" : paid ? "Sudah dibayar" : finalized ? "Belum dibayar" : "Belum diproses";
           const paymentClass = paid ? "is-ready" : review || !finalized ? "is-review" : "is-muted";
           return '<tr data-summary-row="' + htmlEscape(row.employeeId) + '">' +
