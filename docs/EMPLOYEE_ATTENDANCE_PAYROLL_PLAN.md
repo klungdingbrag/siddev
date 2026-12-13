@@ -152,8 +152,10 @@ Source awal ini perlu code review dan uji di proyek GAS terpisah sebelum data pa
 
 ### Status
 
-- [x] Audit source CSS, markup, kontrol, dan breakpoint selesai; belum ada perubahan UI dari audit ini.
-- [ ] Perbaikan tahap 1–7 belum dikerjakan.
+- [x] Audit source CSS, markup, kontrol, dan breakpoint selesai.
+- [x] Tahap 1 — implementasi source tombol/interaksi selesai; review visual desktop/tablet/mobile menunggu pengguna.
+- [ ] Tahap 1 disetujui setelah review pengguna.
+- [ ] Tahap 2–7 belum dikerjakan.
 
 ### Urutan pengerjaan
 
