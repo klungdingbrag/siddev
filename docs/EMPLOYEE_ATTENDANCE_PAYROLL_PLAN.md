@@ -193,4 +193,6 @@ Untuk setiap tahap, isi setelah implementasi dan review selesai:
 - Saat admin menekan **Simpan absensi**, tombol terkunci dan menampilkan spinner serta **Menyimpan…** selama request tulis GAS berlangsung.
 - Area status di dekat tombol menyatakan bahwa Spreadsheet sedang menyimpan. Setelah GAS mengonfirmasi sukses, status mengatakan **Data telah diupdate di Spreadsheet.** Cache dibersihkan dan tampilan absensi dimuat ulang seperti alur sebelumnya.
 - Jika request gagal, status menampilkan pesan error, tombol kembali dapat digunakan, dan absensi dapat dicoba lagi.
+
+- **Animasi notifikasi:** Saat sukses, spinner diganti tanda centang dan notifikasi masuk dengan transisi singkat lalu menutup otomatis setelah 4 detik. Pesan error masuk dengan transisi yang sama dan tetap terlihat sampai tindakan berikutnya. Animasi berhenti saat preferensi `prefers-reduced-motion` aktif.
 - Perubahan hanya pada UI Payroll; kontrak GAS, format data, dan aturan absensi tidak berubah.
