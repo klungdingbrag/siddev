@@ -93,6 +93,17 @@
 - **Status:** Source dan review pengguna selesai; tombol/interaksi disetujui pengguna pada 13 Desember 2026 di desktop, tablet, dan mobile.
 - **Commit:** `30901f28`, `e620d9b9` (JS), `9539f2f2` (CSS), `dad896e7` dan `c73d7e80` (cache key), `c9c7ba14` (checklist tahap).
 
+### 2026-12-14 — Feedback proses simpan Absensi Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** tombol **Simpan absensi** dan notifikasi dalam halaman Payroll.
+- **Perubahan:** Selama request tulis, tombol terkunci dan menampilkan spinner/label **Menyimpan…**; status di dekat tombol menyatakan bahwa Spreadsheet sedang menyimpan. Setelah GAS mengonfirmasi sukses, notifikasi menyatakan **Data telah diupdate di Spreadsheet.** Kegagalan menampilkan pesan error dan memulihkan tombol agar admin dapat mencoba lagi. Setelah sukses, alur lama membersihkan cache dan memuat ulang data tetap berjalan.
+- **Yang tidak berubah:** Kontrak/API GAS, payload, aturan absensi, dan penyimpanan Spreadsheet.
+- **Cache key:** `20261214-payroll-attendance-save-feedback-v1`.
+- **Commit:** `0add2ea2` (JS), `1dd0cfdd` (CSS), `8d74bbce` dan `da57842f` (cache key), `251cb99f` (dokumentasi alur).
+- **Status review:** Source selesai; menunggu pengguna meninjau proses Simpan Absensi pada halaman Payroll.
+- **Status deployment:** Belum diterapkan melalui Codex.
+
 ## Pembagian branch
 
 - `main` adalah branch stabil yang menjadi acuan rilis aplikasi.
