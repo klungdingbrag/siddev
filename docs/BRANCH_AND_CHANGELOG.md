@@ -104,6 +104,17 @@
 - **Status review:** Source selesai; menunggu pengguna meninjau proses Simpan Absensi pada halaman Payroll.
 - **Status deployment:** Belum diterapkan melalui Codex.
 
+### 2026-12-14 — Animasi notifikasi simpan Absensi Payroll
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** notifikasi sukses/error setelah tombol Simpan Absensi.
+- **Perubahan:** Status menyimpan tetap memakai spinner. Setelah GAS mengonfirmasi sukses, tanda centang muncul dengan transisi singkat, pesan sukses menutup otomatis setelah 4 detik, dan error tetap terlihat sampai aksi berikutnya. Animasi mengikuti `prefers-reduced-motion`.
+- **Yang tidak berubah:** API/GAS, data, cache, dan aturan absensi.
+- **Cache key:** `20261214-payroll-attendance-save-animation-v1`.
+- **Commit:** `b71f9d7c` (JS), `a725db33` (CSS), `0b4093e7` dan `182644c3` (cache key), `a01a247a` (rencana), dokumentasi ini.
+- **Status review:** Source selesai; menunggu pengguna meninjau animasi proses simpan.
+- **Status deployment:** Belum diterapkan melalui Codex.
+
 ## Pembagian branch
 
 - `main` adalah branch stabil yang menjadi acuan rilis aplikasi.
