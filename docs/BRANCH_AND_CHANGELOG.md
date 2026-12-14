@@ -22,6 +22,16 @@
 - **Status:** Pemetaan audit selesai; seluruh perbaikan belum dikerjakan. Tidak ada kode aplikasi atau GAS yang diubah.
 - **Catatan:** Audit source belum menggantikan pemeriksaan visual pada perangkat pengguna.
 
+### 2026-12-14 — Tahap 6 audit Payroll: kartu, warna, dan tipografi
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** kartu metrik, teks pendukung, status, pilihan aktif, dan label ringkasan.
+- **Perubahan:** Teks pendukung/status layar dinaikkan dari 10 ke 11 px. Angka kartu memakai ukuran responsif 14–18 px, angka tabular, dan dapat membungkus bila kolom sempit. Warna netral/perhitungan dan warna pilihan aktif memakai token UI bersama; warna status berhasil/perlu ditinjau/error tetap dibedakan.
+- **Yang tidak berubah:** Perhitungan nominal, isi status, data, API, cetak/PDF, dan aturan bisnis.
+- **Cache key:** `20261214-payroll-visual-hierarchy-v1`.
+- **Commit:** `911a6078` (CSS), `a3807f83` dan `3935787d` (cache key), `498c23d9` (checklist).
+- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap 7 belum dimulai.
+
 ### 2026-12-14 — Tahap 5 audit Payroll: tabel dan aksi baris
 
 - **Branch:** `ui/ux-polish-v3`
@@ -30,7 +40,7 @@
 - **Yang tidak berubah:** Struktur kolom, isi/status data, urutan aksi, handler, API, dan aturan payroll.
 - **Cache key:** `20261214-payroll-table-density-v1`.
 - **Commit:** `8e69712d` (CSS), `9c15f5da` dan `31ca0bb8` (cache key), `6c73603a` (checklist).
-- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap 6 belum dimulai.
+- **Status:** Source dan review pengguna selesai; tabel/aksi disetujui pengguna pada 14 Desember 2026.
 
 ### 2026-12-14 — Tahap 4 audit Payroll: input dan pencarian
 
