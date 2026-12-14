@@ -146,3 +146,19 @@
 .payroll-tabs button:focus-visible,.payroll-day-tabs button:focus-visible{
   outline:3px solid var(--ui-focus);outline-offset:2px;position:relative;z-index:1;
 }
+
+
+/* Attendance save feedback stays beside its action while GAS writes the sheet. */
+.payroll-save-status{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;line-height:1.35}
+.payroll-save-status.is-saving{color:var(--ui-primary-dark)}
+.payroll-save-status.is-success{color:var(--success);font-weight:650}
+.payroll-save-status.is-error{color:var(--ui-danger);font-weight:650}
+.payroll-save-attendance-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.payroll-save-attendance-btn.is-saving{cursor:wait;opacity:.82}
+.payroll-save-spinner{display:none;width:13px;height:13px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+.payroll-save-attendance-btn.is-saving .payroll-save-spinner,.payroll-save-status.is-saving::before{
+  content:"";display:inline-block;width:13px;height:13px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:payroll-save-spin .8s linear infinite;
+}
+@keyframes payroll-save-spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.payroll-save-status{max-width:100%;white-space:normal}.payroll-table-foot{align-items:stretch}.payroll-save-attendance-btn{align-self:flex-start}}
+@media(prefers-reduced-motion:reduce){.payroll-save-spinner,.payroll-save-status.is-saving::before{animation:none}}
