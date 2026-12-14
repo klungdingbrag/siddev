@@ -22,6 +22,17 @@
 - **Status:** Pemetaan audit selesai; seluruh perbaikan belum dikerjakan. Tidak ada kode aplikasi atau GAS yang diubah.
 - **Catatan:** Audit source belum menggantikan pemeriksaan visual pada perangkat pengguna.
 
+### 2026-12-14 — Tahap 7 audit Payroll: aksesibilitas dan lintas layar
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** navigasi Absensi/Data Karyawan, pemilih hari, fokus keyboard, reduced motion, breakpoint, dan gaya cetak.
+- **Temuan/perbaikan:** Kontrol view dan tanggal sebelumnya memakai `role=tablist` tanpa kontrak tab lengkap. Keduanya kini dijelaskan sebagai grup tombol dengan `aria-pressed`; pemilih hari mengumumkan nama tanggal penuh. Focus ring untuk kedua grup disamakan dengan token UI. Source memastikan animasi spinner mengikuti `prefers-reduced-motion`.
+- **Pemeriksaan:** Source breakpoint dan CSS cetak A4/slip ditinjau. Tampilan desktop Payroll (absensi dan pratinjau slip) diperiksa; tidak tampak tabrakan besar pada area yang terlihat. Tablet, mobile, dan hasil cetak fisik/PDF masih menunggu review pengguna.
+- **Yang tidak berubah:** Endpoint/API, cache, data, perhitungan, finalisasi, pembayaran, dan GAS.
+- **Cache key:** `20261214-payroll-accessibility-review-v1`.
+- **Commit:** `6cfc39fb` (markup/ARIA), `394e34a9` (fokus), `abfca2ff` dan `0a673699` (cache key), `078a96ea` (checklist).
+- **Status source:** Selesai. **Status review visual tahap akhir:** Menunggu pengguna memeriksa tablet, mobile, dan cetak. Tahap 7 belum dicentang selesai.
+
 ### 2026-12-14 — Tahap 6 audit Payroll: kartu, warna, dan tipografi
 
 - **Branch:** `ui/ux-polish-v3`
@@ -30,7 +41,7 @@
 - **Yang tidak berubah:** Perhitungan nominal, isi status, data, API, cetak/PDF, dan aturan bisnis.
 - **Cache key:** `20261214-payroll-visual-hierarchy-v1`.
 - **Commit:** `911a6078` (CSS), `a3807f83` dan `3935787d` (cache key), `498c23d9` (checklist).
-- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap 7 belum dimulai.
+- **Status:** Source dan review pengguna selesai; kartu/warna/tipografi disetujui pada 14 Desember 2026.
 
 ### 2026-12-14 — Tahap 5 audit Payroll: tabel dan aksi baris
 
