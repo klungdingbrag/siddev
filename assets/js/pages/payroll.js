@@ -29,6 +29,7 @@ let view = "attendance";
 let selectedDate = today();
 let currentData = null;
 let sessionExpiryTimer = null;
+let attendanceSaveNoticeTimer = null;
 const PAYROLL_CACHE_TTL_MS = 120000;
 const payrollViewCache = new Map();
 let payrollCacheRevision = 0;
@@ -217,6 +218,26 @@ function say(message, kind) {
   if (!box) return;
   box.textContent = message;
   box.className = "payroll-feedback " + (kind || "info");
+}
+
+function sayAttendanceSaveNotice(message, kind) {
+  window.clearTimeout(attendanceSaveNoticeTimer);
+  attendanceSaveNoticeTimer = null;
+  say(message, kind);
+  const box = pageRoot() && pageRoot().querySelector("#payroll-feedback");
+  if (!box) return;
+  box.classList.add("payroll-save-notice", kind === "success" ? "is-saved" : "is-error");
+  if (kind !== "success") return;
+  attendanceSaveNoticeTimer = window.setTimeout(() => {
+    if (box.textContent !== message || !box.classList.contains("payroll-save-notice")) return;
+    box.classList.add("is-dismissing");
+    window.setTimeout(() => {
+      if (box.textContent === message && box.classList.contains("is-dismissing")) {
+        box.textContent = "";
+        box.className = "payroll-feedback";
+      }
+    }, 220);
+  }, 4000);
 }
 
 function showEmployees(workspace) {
@@ -475,6 +496,8 @@ function showAttendance(workspace) {
       status.className = "payroll-save-status is-saving";
       status.textContent = "Menunggu Spreadsheet menyimpan absensi…";
     }
+    window.clearTimeout(attendanceSaveNoticeTimer);
+    attendanceSaveNoticeTimer = null;
     say("Menyimpan absensi ke Spreadsheet…", "info");
     try {
       await payrollApi.saveAttendance(selectedDate, entries);
@@ -482,7 +505,7 @@ function showAttendance(workspace) {
         status.className = "payroll-save-status is-success";
         status.textContent = "Data telah diupdate di Spreadsheet.";
       }
-      say("Data telah diupdate di Spreadsheet.", "success");
+      sayAttendanceSaveNotice("Data telah diupdate di Spreadsheet.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) {
@@ -490,7 +513,7 @@ function showAttendance(workspace) {
         status.className = "payroll-save-status is-error";
         status.textContent = error.message || "Penyimpanan absensi gagal.";
       }
-      say(error.message || "Penyimpanan absensi gagal.", "error");
+      sayAttendanceSaveNotice(error.message || "Penyimpanan absensi gagal.", "error");
     } finally {
       if (button.isConnected) {
         button.disabled = false;
