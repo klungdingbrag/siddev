@@ -332,7 +332,7 @@ function showAttendance(workspace) {
             '<td><input class="att-overtime" type="number" min="0" max="24" step="0.25" value="' + Number(row.overtimeHours || 0) + '"' + (attendance.editable && (full || half) ? "" : " disabled") + ' aria-label="Jam lembur ' + htmlEscape(row.name) + '"></td>' +
             '<td class="payroll-day-pay" data-att-pay>' + dailyEstimate + '</td></tr>';
         }).join("") : '<tr><td colspan="6" class="payroll-empty">Belum ada karyawan aktif pada tanggal ini.</td></tr>') +
-      '</tbody></table></div><div class="payroll-table-foot"><span>Terlambat Rp10.000/jam · Lembur Rp20.000/jam · Input per 15 menit</span><span>Catatan absensi tersimpan di Spreadsheet</span><button id="save-attendance" class="btn btn-primary btn-sm" type="button" ' + (attendance.editable ? "" : "disabled") + '>Simpan absensi</button></div></div>' +
+      '</tbody></table></div><div class="payroll-table-foot"><span>Terlambat Rp10.000/jam · Lembur Rp20.000/jam · Input per 15 menit</span><span>Catatan absensi tersimpan di Spreadsheet</span><span id="attendance-save-status" class="payroll-save-status" role="status" aria-live="polite"></span><button id="save-attendance" class="btn btn-primary btn-sm payroll-save-attendance-btn" type="button" aria-live="polite" aria-busy="false" ' + (attendance.editable ? "" : "disabled") + '><span class="payroll-save-spinner" aria-hidden="true"></span><span data-save-attendance-label>Simpan absensi</span></button></div></div>' +
     '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Input bonus & kasbon minggu ini</h3><p>Bonus manual dan kasbon baru dicatat untuk karyawan terpilih. Saldo kasbon lama ikut dihitung pada ringkasan.</p></div><span class="payroll-status ' + (finalized ? "is-ready" : "is-review") + '">Periode ' + (finalized ? "difinalisasi" : "draft") + '</span></div>' +
       '<form id="payroll-adjustment-form" class="payroll-form-grid">' +
         '<label>Karyawan<select id="adjust-employee" ' + (finalized || !employees.length ? "disabled" : "") + '>' + employees.map(employee => '<option value="' + htmlEscape(employee.employeeId) + '">' + htmlEscape(employee.name) + '</option>').join("") + '</select></label>' +
@@ -465,13 +465,40 @@ function showAttendance(workspace) {
       };
     });
     const button = workspace.querySelector("#save-attendance");
+    const label = button.querySelector("[data-save-attendance-label]");
+    const status = workspace.querySelector("#attendance-save-status");
     button.disabled = true;
+    button.classList.add("is-saving");
+    button.setAttribute("aria-busy", "true");
+    label.textContent = "Menyimpan…";
+    if (status) {
+      status.className = "payroll-save-status is-saving";
+      status.textContent = "Menunggu Spreadsheet menyimpan absensi…";
+    }
+    say("Menyimpan absensi ke Spreadsheet…", "info");
     try {
       await payrollApi.saveAttendance(selectedDate, entries);
-      say("Absensi tersimpan.", "success");
+      if (status) {
+        status.className = "payroll-save-status is-success";
+        status.textContent = "Data telah diupdate di Spreadsheet.";
+      }
+      say("Data telah diupdate di Spreadsheet.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
-    } catch (error) { say(error.message, "error"); button.disabled = false; }
+    } catch (error) {
+      if (status) {
+        status.className = "payroll-save-status is-error";
+        status.textContent = error.message || "Penyimpanan absensi gagal.";
+      }
+      say(error.message || "Penyimpanan absensi gagal.", "error");
+    } finally {
+      if (button.isConnected) {
+        button.disabled = false;
+        button.classList.remove("is-saving");
+        button.setAttribute("aria-busy", "false");
+        label.textContent = "Simpan absensi";
+      }
+    }
   });
   bindPayrollEvent(workspace.querySelector("#payroll-adjustment-form"), "submit", async event => {
     event.preventDefault();
