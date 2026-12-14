@@ -128,3 +128,15 @@
 
 /* Improve row tracking in wide Payroll tables without changing their data layout. */
 .payroll-table tbody tr:not([hidden]):hover>td{background:#f8fafc}
+
+
+/* Payroll hierarchy: readable supporting text, stable figures, and shared neutral tokens. */
+.payroll-table td small,.payroll-status,.payroll-muted,.payroll-review-text,.payroll-inline-note,.payroll-metrics article small{font-size:11px}
+.payroll-metrics article small{color:var(--muted);line-height:1.4}
+.payroll-metrics article strong{
+  min-width:0;max-width:100%;font-size:clamp(14px,1.35vw,18px);line-height:1.25;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+.payroll-tabs button.active,.payroll-day-tabs button.active,.payroll-day-tabs button.active strong{color:var(--ui-primary-dark)}
+.payroll-calc-row{color:var(--ui-text-body)}
+.payroll-calc-row b{color:var(--ui-text-strong)}
