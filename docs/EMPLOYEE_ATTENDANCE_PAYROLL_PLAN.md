@@ -156,9 +156,10 @@ Source awal ini perlu code review dan uji di proyek GAS terpisah sebelum data pa
 - [x] Tahap 1 — implementasi dan review pengguna selesai; tombol/interaksi disetujui pada 13 Desember 2026.
 - [x] Tahap 2 — implementasi dan review pengguna selesai; tanggal/navigasi disetujui pada 13 Desember 2026.
 - [x] Tahap 3 — implementasi dan review pengguna selesai; checkbox disetujui pada 14 Desember 2026.
-- [x] Tahap 4 — implementasi source input/pencarian selesai; review visual desktop/tablet/mobile menunggu pengguna.
-- [ ] Tahap 4 disetujui setelah review pengguna.
-- [ ] Tahap 5–7 belum dikerjakan.
+- [x] Tahap 4 — implementasi dan review pengguna selesai; input/pencarian disetujui pada 14 Desember 2026.
+- [x] Tahap 5 — implementasi source tabel/aksi selesai; review visual desktop/tablet/mobile menunggu pengguna.
+- [ ] Tahap 5 disetujui setelah review pengguna.
+- [ ] Tahap 6–7 belum dikerjakan.
 
 ### Urutan pengerjaan
 
@@ -167,8 +168,8 @@ Source awal ini perlu code review dan uji di proyek GAS terpisah sebelum data pa
 | 1 | Tombol dan interaksi | Samakan skala/posisi Refresh dan Keluar. Tinjau hover, tekan, fokus keyboard, disabled, dan loading. Refresh mempertahankan animasi selama request; Keluar diberi feedback hanya selama proses logout. | **Selesai dan disetujui 13 Desember 2026.** Tombol terlihat satu keluarga; aksi/request tetap. |
 | 2 | Tanggal dan navigasi minggu | Tinjau focus ring tanggal absensi, keadaan tanggal terpilih, tombol Minggu lalu/ini/depan, serta tab hari. Perbaiki aturan mobile agar tombol tab hari tidak ikut melebar 100%. | **Selesai dan disetujui 13 Desember 2026.** Fokus dan tanggal aktif jelas; aturan mobile dibatasi ke kontrol toolbar langsung. |
 | 3 | Checkbox absensi | Evaluasi ukuran kotak 12×12 px, warna terpilih, kontras, jarak antarpilihan, serta target sentuh label. | **Selesai dan disetujui 14 Desember 2026.** Kotak tetap ringkas; label mudah disentuh; logika pilihan tidak berubah. |
-| 4 | Input dan pencarian | Selaraskan tinggi, font, border, placeholder, dan fokus pada search box, formulir karyawan, bonus/kasbon, jam, serta pilihan dropdown. Fokus tanggal ditangani pada tahap 2. | Kontrol sejajar dan memiliki state fokus konsisten; fungsi input dan validasi tidak berubah. Source selesai, review menunggu. |
-| 5 | Tabel dan aksi baris | Tinjau ukuran font/spacing, lebar kolom, tombol aksi, status, serta scroll horizontal tabel Absensi, Karyawan, dan Rekap. | Tidak ada teks/aksi bertabrakan pada desktop/tablet/mobile; data dan aksi tetap sama. |
+| 4 | Input dan pencarian | Selaraskan tinggi, font, border, placeholder, dan fokus pada search box, formulir karyawan, bonus/kasbon, jam, serta pilihan dropdown. Fokus tanggal ditangani pada tahap 2. | **Selesai dan disetujui 14 Desember 2026.** Kontrol utama sejajar dan state fokus konsisten; fungsi input tetap. |
+| 5 | Tabel dan aksi baris | Tinjau ukuran font/spacing, lebar kolom, tombol aksi, status, serta scroll horizontal tabel Absensi, Karyawan, dan Rekap. | Tidak ada teks/aksi bertabrakan pada desktop/tablet/mobile; data dan aksi tetap sama. Source selesai, review menunggu. |
 | 6 | Kartu, warna, dan tipografi | Selaraskan skala heading, teks isi, teks bantu, nominal; petakan warna lokal ke token bersama hanya jika hasil visual tetap tepat. Periksa kartu metrik dan nominal panjang pada layar sempit. | Hierarki terbaca dan nominal tidak meluber; warna status tetap mudah dibedakan; pengguna menyetujui. |
 | 7 | Pemeriksaan lintas layar dan cetak | Tinjau keseluruhan halaman Absensi, Data Karyawan, ringkasan PDF/slip, breakpoint, reduced motion, serta atribut aksesibilitas tab/kontrol. | Desktop, tablet, mobile, dan cetak lolos review visual; tidak ada perubahan kontrak GAS atau aturan bisnis. |
 
