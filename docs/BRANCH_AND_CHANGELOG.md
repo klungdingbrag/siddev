@@ -22,6 +22,16 @@
 - **Status:** Pemetaan audit selesai; seluruh perbaikan belum dikerjakan. Tidak ada kode aplikasi atau GAS yang diubah.
 - **Catatan:** Audit source belum menggantikan pemeriksaan visual pada perangkat pengguna.
 
+### 2026-12-14 — Tahap 4 audit Payroll: input dan pencarian
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** search box, formulir karyawan/login, input jam/bonus/kasbon, field tabel, dan dropdown.
+- **Perubahan:** Search box diselaraskan ke tinggi 39 px dan font 13 px bersama kontrol formulir. Placeholder dibuat lebih lembut. Focus-visible memakai satu ring keyboard agar tidak menumpuk dengan bayangan fokus lama; kontrol disabled memakai latar dan kursor yang konsisten. Input tabel tetap kompak pada 34 px.
+- **Yang tidak berubah:** Nilai/form data, validasi, API, cache, dan aturan bisnis.
+- **Cache key:** `20261214-payroll-form-controls-v1`.
+- **Commit:** `91ddeda0` (CSS), `97a8967c` dan `af03356e` (cache key), `edcb099a` (checklist).
+- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap 5 belum dimulai.
+
 ### 2026-12-13 — Tahap 3 audit Payroll: checkbox absensi
 
 - **Branch:** `ui/ux-polish-v3`
@@ -30,7 +40,7 @@
 - **Yang tidak berubah:** Logika absensi, penyimpanan, API, dan GAS.
 - **Cache key:** `20261213-payroll-attendance-checkbox-v1`.
 - **Commit:** `707522ba` (CSS), `3c355f7c` dan `2591b183` (cache key), `400b8657` (status checklist).
-- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap 4 belum dimulai.
+- **Status:** Source dan review pengguna selesai; checkbox disetujui pengguna pada 14 Desember 2026.
 
 ### 2026-12-13 — Tahap 2 audit Payroll: tanggal dan navigasi minggu
 
