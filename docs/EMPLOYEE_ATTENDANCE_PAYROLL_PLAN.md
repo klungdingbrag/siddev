@@ -186,3 +186,11 @@ Untuk setiap tahap, isi setelah implementasi dan review selesai:
 - **Hasil:** [ ] disetujui — catat commit dan tanggal review di changelog
 
 **Batas perubahan:** rapikan CSS/markup Payroll secara terisolasi. Jangan mengubah endpoint, bentuk data, cache, perhitungan upah, aturan absensi/finalisasi/pembayaran, atau fungsi GAS. Animasi harus singkat dan mengikuti `prefers-reduced-motion`.
+
+
+## Notifikasi simpan absensi
+
+- Saat admin menekan **Simpan absensi**, tombol terkunci dan menampilkan spinner serta **Menyimpan…** selama request tulis GAS berlangsung.
+- Area status di dekat tombol menyatakan bahwa Spreadsheet sedang menyimpan. Setelah GAS mengonfirmasi sukses, status mengatakan **Data telah diupdate di Spreadsheet.** Cache dibersihkan dan tampilan absensi dimuat ulang seperti alur sebelumnya.
+- Jika request gagal, status menampilkan pesan error, tombol kembali dapat digunakan, dan absensi dapat dicoba lagi.
+- Perubahan hanya pada UI Payroll; kontrak GAS, format data, dan aturan absensi tidak berubah.
