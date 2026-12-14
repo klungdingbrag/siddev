@@ -140,3 +140,9 @@
 .payroll-tabs button.active,.payroll-day-tabs button.active,.payroll-day-tabs button.active strong{color:var(--ui-primary-dark)}
 .payroll-calc-row{color:var(--ui-text-body)}
 .payroll-calc-row b{color:var(--ui-text-strong)}
+
+
+/* Payroll view selectors are button groups; keep keyboard focus visible. */
+.payroll-tabs button:focus-visible,.payroll-day-tabs button:focus-visible{
+  outline:3px solid var(--ui-focus);outline-offset:2px;position:relative;z-index:1;
+}
