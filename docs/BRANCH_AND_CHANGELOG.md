@@ -22,6 +22,16 @@
 - **Status:** Pemetaan audit selesai; seluruh perbaikan belum dikerjakan. Tidak ada kode aplikasi atau GAS yang diubah.
 - **Catatan:** Audit source belum menggantikan pemeriksaan visual pada perangkat pengguna.
 
+### 2026-12-14 — Tahap 5 audit Payroll: tabel dan aksi baris
+
+- **Branch:** `ui/ux-polish-v3`
+- **Area:** tabel Karyawan, Absensi, Rekap, dan container scroll horizontal.
+- **Perubahan:** Tombol aksi baris diberi tinggi kompak 32 px agar label Edit/Nonaktifkan tidak mendominasi tabel. Scroll tabel mempertahankan momentum sentuh dan membatasi efek scroll horizontal ke area tabel. Baris tabel mendapat hover tipis untuk membantu mengikuti baris.
+- **Yang tidak berubah:** Struktur kolom, isi/status data, urutan aksi, handler, API, dan aturan payroll.
+- **Cache key:** `20261214-payroll-table-density-v1`.
+- **Commit:** `8e69712d` (CSS), `9c15f5da` dan `31ca0bb8` (cache key), `6c73603a` (checklist).
+- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap 6 belum dimulai.
+
 ### 2026-12-14 — Tahap 4 audit Payroll: input dan pencarian
 
 - **Branch:** `ui/ux-polish-v3`
@@ -30,7 +40,7 @@
 - **Yang tidak berubah:** Nilai/form data, validasi, API, cache, dan aturan bisnis.
 - **Cache key:** `20261214-payroll-form-controls-v1`.
 - **Commit:** `91ddeda0` (CSS), `97a8967c` dan `af03356e` (cache key), `edcb099a` (checklist).
-- **Status source:** Selesai. **Status review visual:** Menunggu pengguna memeriksa desktop, tablet, dan mobile. Tahap 5 belum dimulai.
+- **Status:** Source dan review pengguna selesai; input/pencarian disetujui pengguna pada 14 Desember 2026.
 
 ### 2026-12-13 — Tahap 3 audit Payroll: checkbox absensi
 
