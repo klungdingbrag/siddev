@@ -1,6 +1,16 @@
 # Alur Branch dan Catatan Perubahan
 
-**Terakhir diperbarui:** 13 Desember 2026
+**Terakhir diperbarui:** 17 Desember 2026
+
+### 2026-12-17 — Penyederhanaan notifikasi Simpan Absensi
+
+- **Branch:** `ui/ux-polish-v3`.
+- **Commit:** `be370c3e` (alur simpan dan sinkronisasi latar belakang), `402dda92` dan `aae4d492` (versi aset).
+- **Saat menyimpan:** Hanya tombol menampilkan spinner dan label **Menyimpan…**. Pesan pendamping dan notifikasi atas yang berulang dihapus.
+- **Saat berhasil:** Satu notifikasi **Data absensi berhasil diperbarui.** tampil selama 4 detik. Data di layar tetap tersedia ketika sinkronisasi berlangsung di latar belakang.
+- **Keamanan tampilan:** Perubahan input selama sinkronisasi dipertahankan. Jika penyegaran gagal, status cache memberi informasi tanpa menyatakan penyimpanan gagal.
+- **Yang tidak berubah:** API GAS, data Spreadsheet, aturan absensi dan penggajian.
+- **Verifikasi:** Sintaks JavaScript diperiksa. Review visual dan penyimpanan nyata menunggu pengguna.
 
 ### 2026-12-13 — Alur Refresh Payroll dengan gaya tombol yang sudah ada
 
