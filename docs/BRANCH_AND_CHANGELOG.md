@@ -2,6 +2,14 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### 2026-12-17 — Koreksi pecahan jam Payroll
+
+- **Branch:** `ui/ux-polish-v3`.
+- **Commit GAS:** `61eb5879`.
+- **Perbaikan:** Validasi jam mempertahankan kelipatan 0,25 jam saat disimpan. Rekap terlambat dan lembur mempertahankan pecahan jam. Pembulatan rupiah tetap berlaku.
+- **Verifikasi lokal:** 0,25 / 0,5 / 0,75 / 1 / 1,5 jam lolos uji fungsi. Pengguna perlu memperbarui deployment GAS Payroll dan memeriksa data lama yang mungkin sudah dibulatkan.
+- **Status:** Menunggu review di GAS aktif.
+
 ### 2026-12-17 — Penyederhanaan notifikasi Simpan Absensi
 
 - **Branch:** `ui/ux-polish-v3`.
