@@ -740,9 +740,9 @@ function payrollBuildSummary_(inputWeekStart) {
         absentDays: absentDays,
         missingDates: missingDates,
         basePay: basePay,
-        lateHours: payrollMoney_(lateHours),
+        lateHours: lateHours,
         lateDeduction: lateDeduction,
-        overtimeHours: payrollMoney_(overtimeHours),
+        overtimeHours: overtimeHours,
         overtimePay: overtimePay,
         bonusAmount: bonusAmount,
         openingAdvanceBalance: openingAdvanceBalance,
@@ -1099,7 +1099,7 @@ function payrollHours_(value, label, maxHours) {
   if (Math.abs(number / PAYROLL_HOUR_STEP - Math.round(number / PAYROLL_HOUR_STEP)) > 0.000001) {
     payrollThrow_("INVALID_HOUR_STEP", label + " harus dalam kelipatan 0,25 jam.");
   }
-  return payrollMoney_(number);
+  return number;
 }
 
 function payrollAmount_(value, label, allowZero) {
