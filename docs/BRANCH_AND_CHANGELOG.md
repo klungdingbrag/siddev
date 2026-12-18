@@ -2,6 +2,13 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### Insiden tampilan absensi kosong — pemeriksaan awal
+
+- **Branch:** `ui/ux-polish-v3`.
+- **Diagnostik:** `code-payroll/Attendance_Diagnostic.gs`, commit `8d367bbc`, membaca jumlah baris dan perbedaan tanggal zona waktu tanpa menulis data.
+- **Temuan:** Perubahan bar Refresh tidak menghapus baris. Konversi Date Sheets ke GMT berpotensi menggeser tanggal; penyebab pada Spreadsheet aktif belum terkonfirmasi.
+- **Tindak lanjut:** Jalankan `diagnosePayrollAttendanceDates` di GAS Payroll dan periksa tab `PayrollAttendance` sebelum menyimpan absensi baru. Menunggu hasil diagnosis.
+
 ### 2026-12-17 — Status dan Refresh data di atas Payroll
 
 - **Branch:** `ui/ux-polish-v3`.
