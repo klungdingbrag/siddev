@@ -236,13 +236,8 @@
 .payroll-login-error:empty{display:none}
 .payroll-login-error:not(:empty){padding:10px 12px;border-radius:8px;background:#fff1f0;color:#a12620;line-height:1.45}
 .payroll-login-submit{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%}
-.payroll-login-spinner{
-  display:none;width:16px;height:16px;border:2px solid currentColor;
-  border-right-color:transparent;border-radius:50%;flex:none;
-}
-.payroll-login-submit.is-loading .payroll-login-spinner{display:block;animation:payroll-login-spin .75s linear infinite}
+.payroll-login-submit.is-loading .payroll-save-spinner{display:inline-block;animation:payroll-save-spin .8s linear infinite}
 .payroll-login-submit.is-loading{cursor:wait}
 .payroll-login-card small{font-size:12px;color:var(--muted,#59697d)}
-@keyframes payroll-login-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.payroll-login-submit.is-loading .payroll-login-spinner{animation:none}}
+@media(prefers-reduced-motion:reduce){.payroll-login-submit.is-loading .payroll-save-spinner{animation:none}}
 @media(max-width:600px){.payroll-login-wrap{min-height:55vh;padding:16px 8px}.payroll-login-card{padding:20px}}
