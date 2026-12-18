@@ -2,6 +2,13 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### Login Payroll — spinner mengikuti Simpan absensi
+
+- **Branch:** `ui/ux-polish-v3`.
+- **Commit:** `86d1536f` (markup), `453339e4` (animasi), `ed13bd49`, `a4c45552`, `1bdfeb1c` (versi aset).
+- **Perubahan:** Tombol Masuk memakai ukuran, garis, dan animasi putar yang sama dengan spinner Simpan absensi. Spinner muncul selama login diproses.
+- **Batas:** Autentikasi dan sesi GAS tidak berubah. Preferensi reduced motion tetap dihormati. Menunggu review visual.
+
 ### Login Payroll — perapihan dan animasi masuk
 
 - **Branch:** `ui/ux-polish-v3`.
