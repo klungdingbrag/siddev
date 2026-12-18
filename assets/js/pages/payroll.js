@@ -1,4 +1,4 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261213-payroll-print-page-v1";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261217-payroll-login-v1";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -51,7 +51,13 @@ export function renderPayrollPage() {
       const form = event.currentTarget;
       const button = form.querySelector("button[type=submit]");
       const error = form.querySelector("#payroll-login-error");
+      if (button.disabled) return;
+      const label = button.querySelector("[data-login-label]");
       button.disabled = true;
+      button.classList.add("is-loading");
+      button.setAttribute("aria-busy", "true");
+      form.setAttribute("aria-busy", "true");
+      label.textContent = "Memeriksa login…";
       error.textContent = "";
       try {
         await payrollApi.login(form.querySelector("#payroll-username").value, form.querySelector("#payroll-password").value);
@@ -60,6 +66,10 @@ export function renderPayrollPage() {
       } catch (failure) {
         error.textContent = failure.message || "Login gagal.";
         button.disabled = false;
+        button.classList.remove("is-loading");
+        button.setAttribute("aria-busy", "false");
+        form.setAttribute("aria-busy", "false");
+        label.textContent = "Masuk";
       }
     });
     return;
