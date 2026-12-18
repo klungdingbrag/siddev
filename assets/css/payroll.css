@@ -211,3 +211,38 @@
   .payroll-cache-toolbar{padding:6px 8px;gap:6px}
 }
 @media print{.payroll-cache-toolbar{display:none!important}}
+
+
+/* Payroll login */
+.payroll-login-wrap{
+  min-height:65vh;padding:24px 16px;
+}
+.payroll-login-card{
+  width:min(100%,420px);gap:16px;padding:28px;
+  border:1px solid var(--border,#dce4ed);border-radius:16px;
+  background:var(--surface,#fff);box-shadow:0 8px 24px rgba(31,52,73,.08);
+}
+.payroll-login-header{display:flex;align-items:center;gap:13px;padding-bottom:17px;border-bottom:1px solid var(--border,#dce4ed)}
+.payroll-login-symbol{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;
+  border-radius:12px;background:#e8f0fa;color:#315f91;
+}
+.payroll-login-symbol svg{width:23px;height:23px}
+.payroll-login-card h2{margin:0;font-size:22px;line-height:1.25;color:var(--text,#26384a);font-weight:700}
+.payroll-login-card .page-description{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--muted,#59697d)}
+.payroll-login-card label{gap:7px;font-size:13px;color:var(--text,#34465a)}
+.payroll-login-card input{height:42px;padding:9px 12px;border-radius:9px}
+.payroll-login-card input:focus-visible{outline:2px solid #5284bd;outline-offset:2px}
+.payroll-login-error:empty{display:none}
+.payroll-login-error:not(:empty){padding:10px 12px;border-radius:8px;background:#fff1f0;color:#a12620;line-height:1.45}
+.payroll-login-submit{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%}
+.payroll-login-spinner{
+  display:none;width:16px;height:16px;border:2px solid currentColor;
+  border-right-color:transparent;border-radius:50%;flex:none;
+}
+.payroll-login-submit.is-loading .payroll-login-spinner{display:block;animation:payroll-login-spin .75s linear infinite}
+.payroll-login-submit.is-loading{cursor:wait}
+.payroll-login-card small{font-size:12px;color:var(--muted,#59697d)}
+@keyframes payroll-login-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.payroll-login-submit.is-loading .payroll-login-spinner{animation:none}}
+@media(max-width:600px){.payroll-login-wrap{min-height:55vh;padding:16px 8px}.payroll-login-card{padding:20px}}
