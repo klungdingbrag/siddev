@@ -183,3 +183,31 @@
 @media(prefers-reduced-motion:reduce){
   #payroll-feedback.payroll-save-notice,#payroll-feedback.payroll-save-notice::before{animation:none}
 }
+
+
+/* Payroll sync bar, placed above the page heading. */
+.payroll-cache-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:0 0 14px;padding:6px 10px;min-height:42px;
+  border:1px solid var(--border,#dce4ed);border-radius:10px;
+  background:var(--surface-2,#f5f8fb);color:var(--muted,#526477);
+}
+.payroll-cache-toolbar #payroll-cache-status{
+  display:inline-flex;align-items:center;gap:8px;min-width:0;
+  font-size:12px;font-weight:600;line-height:1.4;
+}
+.payroll-cache-toolbar #payroll-cache-status::before{
+  content:"";width:8px;height:8px;border-radius:50%;flex:0 0 8px;background:#28845b;
+}
+.payroll-cache-toolbar #payroll-cache-status[data-state="loading"]::before{background:#3979b7}
+.payroll-cache-toolbar #payroll-cache-status[data-state="warn"]::before{background:#b7791f}
+.payroll-cache-toolbar #payroll-cache-status[data-state="error"]::before{background:#b54747}
+.payroll-cache-toolbar .payroll-refresh-btn{
+  min-height:30px;padding:5px 10px;gap:6px;flex:none;
+  font-size:12px;font-weight:650;white-space:nowrap;border-radius:7px;
+}
+.payroll-cache-toolbar .payroll-refresh-icon{width:15px;height:15px}
+@media(max-width:600px){
+  .payroll-cache-toolbar{padding:6px 8px;gap:6px}
+}
+@media print{.payroll-cache-toolbar{display:none!important}}
