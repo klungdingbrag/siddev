@@ -90,12 +90,12 @@ export const payrollApi = Object.freeze({
 });
 
 export function renderPayrollLogin() {
-  return '<section class="payroll-login-wrap"><form id="payroll-login-form" class="payroll-login-card">' +
-    '<p class="eyebrow">Akses terbatas</p><h2>Login Payroll</h2>' +
-    '<p class="page-description">Masuk untuk mengelola data karyawan dan penggajian.</p>' +
+  return '<section class="payroll-login-wrap"><form id="payroll-login-form" class="payroll-login-card" aria-labelledby="payroll-login-title" aria-busy="false">' +
+    '<div class="payroll-login-header"><span class="payroll-login-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg></span>' +
+    '<div><h2 id="payroll-login-title">Login Payroll</h2><p class="page-description">Masuk untuk mengelola absensi dan penggajian.</p></div></div>' +
     '<label>Nama pengguna<input id="payroll-username" autocomplete="username" value="admin" required></label>' +
     '<label>Kata sandi<input id="payroll-password" type="password" autocomplete="current-password" required></label>' +
     '<p id="payroll-login-error" class="payroll-login-error" role="alert"></p>' +
-    '<button class="btn btn-primary" type="submit">Masuk</button>' +
+    '<button class="btn btn-primary payroll-login-submit" type="submit" aria-busy="false"><span class="payroll-login-spinner" aria-hidden="true"></span><span data-login-label>Masuk</span></button>' +
     '<small>Sesi berakhir otomatis setelah 10 menit.</small></form></section>';
 }
