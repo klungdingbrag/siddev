@@ -7,7 +7,7 @@
 - **Branch:** `ui/ux-polish-v3`.
 - **Diagnostik:** `code-payroll/Attendance_Diagnostic.gs`, commit `8d367bbc`, membaca jumlah baris dan perbedaan tanggal zona waktu tanpa menulis data.
 - **Temuan:** Perubahan bar Refresh tidak menghapus baris. Konversi Date Sheets ke GMT berpotensi menggeser tanggal; penyebab pada Spreadsheet aktif belum terkonfirmasi.
-- **Tindak lanjut:** Jalankan `diagnosePayrollAttendanceDates` di GAS Payroll dan periksa tab `PayrollAttendance` sebelum menyimpan absensi baru. Menunggu hasil diagnosis.
+- **Review pengguna:** Setelah pemeriksaan ulang, tampilan absensi sudah normal. Kemungkinan tampilan belum selesai dirender saat diperiksa pertama kali; penyebab belum terkonfirmasi. Diagnostik disimpan untuk digunakan bila kejadian berulang.
 
 ### 2026-12-17 — Status dan Refresh data di atas Payroll
 
