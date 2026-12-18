@@ -75,10 +75,11 @@ function renderShell(root) {
     payrollApi.clearSession();
     renderPayrollPage();
   }, expiryDelay);
-  root.innerHTML = '<section class="page-heading payroll-heading"><div><p class="eyebrow">Administrasi internal</p><h2>Absensi & Penggajian</h2><p class="page-description">Catat kehadiran, tinjau upah mingguan, dan simpan status pembayaran.</p></div><div class="payroll-heading-actions"><span>Sesi admin · 10 menit</span><button class="btn btn-light payroll-logout-btn" data-logout type="button" aria-live="polite" aria-busy="false"><svg class="payroll-logout-icon payroll-logout-icon--default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><svg class="payroll-logout-icon payroll-logout-icon--loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9"/></svg><span data-logout-label>Keluar</span></button></div></section>' +
+  root.innerHTML = '<div class="payroll-cache-toolbar"><span id="payroll-cache-status" data-state="ready" aria-live="polite">Data belum dimuat</span><button class="btn btn-light payroll-refresh-btn" data-refresh-current type="button" aria-live="polite" aria-busy="false"><svg class="payroll-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span data-refresh-label>Refresh data</span></button></div>' +
+    '<section class="page-heading payroll-heading"><div><p class="eyebrow">Administrasi internal</p><h2>Absensi & Penggajian</h2><p class="page-description">Catat kehadiran, tinjau upah mingguan, dan simpan status pembayaran.</p></div><div class="payroll-heading-actions"><span>Sesi admin · 10 menit</span><button class="btn btn-light payroll-logout-btn" data-logout type="button" aria-live="polite" aria-busy="false"><svg class="payroll-logout-icon payroll-logout-icon--default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><svg class="payroll-logout-icon payroll-logout-icon--loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9"/></svg><span data-logout-label>Keluar</span></button></div></section>' +
     '<div class="payroll-notice"><strong>Periode Minggu–Sabtu.</strong> Pembayaran dicatat setelah benar-benar dilakukan.</div>' +
     '<div class="payroll-tabs" role="group" aria-label="Bagian Payroll"><button type="button" data-view="attendance">Absensi & Penggajian</button><button type="button" data-view="employees">Data Karyawan</button></div>' +
-    '<div id="payroll-feedback" role="status" aria-live="polite"></div><div class="payroll-cache-toolbar"><span id="payroll-cache-status" aria-live="polite">Data belum dimuat</span><button class="btn btn-light payroll-refresh-btn" data-refresh-current type="button" aria-live="polite" aria-busy="false"><svg class="payroll-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span data-refresh-label>Refresh</span></button></div><section id="payroll-workspace"></section>';
+    '<div id="payroll-feedback" role="status" aria-live="polite"></div><section id="payroll-workspace"></section>';
   root.querySelectorAll("[data-view]").forEach(button => {
     button.classList.toggle("active", button.dataset.view === view);
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
@@ -87,18 +88,25 @@ function renderShell(root) {
   const refreshButton = root.querySelector("[data-refresh-current]");
   bindPayrollEvent(refreshButton, "click", async () => {
     if (refreshButton.disabled) return;
+    const workspace = root.querySelector("#payroll-workspace");
+    if (view === "attendance" && workspace?.dataset.attendanceBaseline !== undefined &&
+        attendanceFormSnapshot(workspace) !== workspace.dataset.attendanceBaseline) {
+      setPayrollCacheStatus("Simpan perubahan absensi sebelum refresh");
+      return;
+    }
+    const snapshot = view === "attendance" ? attendanceFormSnapshot(workspace) : null;
     const label = refreshButton.querySelector("[data-refresh-label]");
     refreshButton.disabled = true;
     refreshButton.classList.add("loading");
     refreshButton.setAttribute("aria-busy", "true");
     label.textContent = "Memuat…";
     try {
-      await loadView(root, { force: true });
+      await loadView(root, { force: true, preserveAttendance: snapshot });
     } finally {
       refreshButton.disabled = false;
       refreshButton.classList.remove("loading");
       refreshButton.setAttribute("aria-busy", "false");
-      label.textContent = "Refresh";
+      label.textContent = "Refresh data";
     }
   });
   const logoutButton = root.querySelector("[data-logout]");
@@ -140,7 +148,10 @@ function clearPayrollCache() {
 
 function renderCurrentView(workspace) {
   if (view === "employees") showEmployees(workspace);
-  else showAttendance(workspace);
+  else {
+    showAttendance(workspace);
+    workspace.dataset.attendanceBaseline = attendanceFormSnapshot(workspace);
+  }
 }
 
 function setPayrollCacheStatus(message, updatedAt) {
@@ -148,6 +159,7 @@ function setPayrollCacheStatus(message, updatedAt) {
   if (!status) return;
   const time = updatedAt ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(updatedAt)) : "";
   status.textContent = message + (time ? " · " + time : "");
+  status.dataset.state = /gagal/i.test(message) ? "error" : /sebelum refresh|belum disimpan/i.test(message) ? "warn" : /memuat|memperbarui/i.test(message) ? "loading" : "ready";
 }
 
 async function fetchCurrentView() {
@@ -169,9 +181,12 @@ async function loadView(root, options = {}) {
   const key = payrollCacheKey();
   const revision = payrollCacheRevision;
   const cached = payrollViewCache.get(key);
+  const preserve = options.preserveAttendance !== undefined && options.preserveAttendance !== null;
   if (cached) {
-    currentData = cached.data;
-    renderCurrentView(workspace);
+    if (!preserve) {
+      currentData = cached.data;
+      renderCurrentView(workspace);
+    }
     const age = Date.now() - cached.updatedAt;
     if (!options.force && age < PAYROLL_CACHE_TTL_MS) {
       setPayrollCacheStatus("Cache data", cached.updatedAt);
@@ -189,6 +204,10 @@ async function loadView(root, options = {}) {
     if (revision !== payrollCacheRevision) return;
     payrollViewCache.set(key, { data, updatedAt });
     if (payrollCacheKey() !== key) return;
+    if (preserve && attendanceFormSnapshot(workspace) !== options.preserveAttendance) {
+      setPayrollCacheStatus("Data terbaru · perubahan belum disimpan", updatedAt);
+      return;
+    }
     currentData = data;
     renderCurrentView(workspace);
     setPayrollCacheStatus("Data terbaru", updatedAt);
@@ -201,8 +220,10 @@ async function loadView(root, options = {}) {
     }
     if (payrollCacheKey() !== key) return;
     if (cached) {
-      currentData = cached.data;
-      renderCurrentView(workspace);
+      if (!preserve) {
+        currentData = cached.data;
+        renderCurrentView(workspace);
+      }
       setPayrollCacheStatus("Refresh gagal · memakai cache terakhir", cached.updatedAt);
       say(error.message, "error");
       return;
