@@ -96,6 +96,6 @@ export function renderPayrollLogin() {
     '<label>Nama pengguna<input id="payroll-username" autocomplete="username" value="admin" required></label>' +
     '<label>Kata sandi<input id="payroll-password" type="password" autocomplete="current-password" required></label>' +
     '<p id="payroll-login-error" class="payroll-login-error" role="alert"></p>' +
-    '<button class="btn btn-primary payroll-login-submit" type="submit" aria-busy="false"><span class="payroll-login-spinner" aria-hidden="true"></span><span data-login-label>Masuk</span></button>' +
+    '<button class="btn btn-primary payroll-login-submit" type="submit" aria-busy="false"><span class="payroll-save-spinner" aria-hidden="true"></span><span data-login-label>Masuk</span></button>' +
     '<small>Sesi berakhir otomatis setelah 10 menit.</small></form></section>';
 }
