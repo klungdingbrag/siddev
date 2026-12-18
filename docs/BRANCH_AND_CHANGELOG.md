@@ -2,6 +2,14 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### Login Payroll — perapihan dan animasi masuk
+
+- **Branch:** `ui/ux-polish-v3`.
+- **Commit:** `f80452d8` (markup), `f6c76991` (status login), `60c0448e` (CSS), `cd8e9ad4` dan `ca93e259` (versi aset).
+- **Tampilan:** Label Akses terbatas dihapus. Judul, ikon, jarak, input, dan tombol login dirapikan.
+- **Interaksi:** Tombol menampilkan spinner dan Memeriksa login… selama permintaan berlangsung. Tombol dipulihkan jika gagal; animasi menghormati reduced motion.
+- **Batas:** Autentikasi GAS, sesi, dan data tidak diubah. Sintaks JS diperiksa; review visual menunggu pengguna.
+
 ### Insiden tampilan absensi kosong — pemeriksaan awal
 
 - **Branch:** `ui/ux-polish-v3`.
