@@ -2,6 +2,14 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### 2026-12-17 — Status dan Refresh data di atas Payroll
+
+- **Branch:** `ui/ux-polish-v3`.
+- **Commit:** `b1604bae` (posisi dan perlindungan input), `e1030e4c` (gaya), `d5568fa7` dan `e5bbdb03` (versi aset).
+- **Tampilan:** Status sinkronisasi dan tombol **Refresh data** berada dalam baris ringkas di atas heading Payroll, mengikuti pola referensi WiFi dengan tema SID Retail.
+- **Perilaku:** Refresh manual ditahan jika absensi memiliki perubahan yang belum disimpan. Input yang berubah selama refresh dipertahankan. Status sukses, memuat, dan gagal dibedakan.
+- **Batas:** API GAS dan perhitungan gaji tidak diubah. Sintaks JS diperiksa. Review visual desktop/mobile dan pengujian nyata menunggu pengguna.
+
 ### 2026-12-17 — Koreksi pecahan jam Payroll
 
 - **Branch:** `ui/ux-polish-v3`.
