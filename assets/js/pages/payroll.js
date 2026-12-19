@@ -777,7 +777,10 @@ function renderPayrollReceipt(row, period) {
   return '<h4>TB NUSANTARA</h4><strong>SLIP GAJI MINGGUAN</strong><small>' +
     dateText(period.weekStart) + ' – ' + dateText(period.weekEnd) + '</small><hr>' +
     '<p>Karyawan: ' + htmlEscape(row.employeeName) + '</p><p>ID: ' + htmlEscape(row.employeeId) + '</p>' +
-    '<p>Hadir penuh: ' + Number(row.fullDays || 0) + ' · ½ hari: ' + Number(row.halfDays || 0) + ' · Tidak hadir: ' + Number(row.absentDays || 0) + '</p>' +
+    '<p style="display:grid;grid-template-columns:max-content auto;column-gap:1ch">' +
+    '<span>Hadir penuh</span><span>: ' + Number(row.fullDays || 0) + '</span>' +
+    '<span>½ hari</span><span>: ' + Number(row.halfDays || 0) + '</span>' +
+    '<span>Tidak hadir</span><span>: ' + Number(row.absentDays || 0) + '</span></p>' +
     '<div><span>Upah pokok</span><b>' + cash(row.basePay) + '</b></div>' +
     '<div><span>Lembur (' + Number(row.overtimeHours || 0) + ' jam)</span><b>' + cash(row.overtimePay) + '</b></div>' +
     '<div><span>Bonus</span><b>' + cash(row.bonusAmount) + '</b></div>' +
