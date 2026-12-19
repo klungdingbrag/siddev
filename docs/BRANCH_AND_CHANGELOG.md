@@ -2,6 +2,14 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### Payroll — rincian kehadiran pada slip TM-U220B
+
+- [x] Pengguna mengonfirmasi ukuran cetak sebelumnya sudah sesuai.
+- [x] Pratinjau dan cetak memakai tiga baris dengan titik dua sejajar untuk Hadir penuh, ½ hari, dan Tidak hadir.
+- [x] Uji markup dengan kombinasi 7/0/0, 3/2/2 dan 0/0/7. Ukuran kertas, perhitungan dan WhatsApp tetap.
+- [ ] Review visual cetak tiga baris.
+- Commit db87cc53, 3d78a193, be6bcc92.
+
 ### Payroll — ukuran halaman slip TM-U220B
 
 - [x] Ukuran halaman slip mengikuti lebar kertas dan tinggi konten. Aturan khusus slip menimpa ukuran A4 global selama pencetakan.
