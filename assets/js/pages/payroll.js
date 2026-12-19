@@ -798,7 +798,19 @@ function printPayrollSlip(row, period, paperWidth = 76) {
   const width = [76, 69.5, 57.5].includes(Number(paperWidth)) ? Number(paperWidth) : 76;
   section.style.setProperty("--payroll-slip-width", width + "mm");
   section.innerHTML = renderPayrollReceipt(row, period);
+  // Measure with the same content width as the preview before opening print.
+  const measure = section.cloneNode(true);
+  measure.removeAttribute("id");
+  measure.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;width:" + (width - 4) + "mm";
+  document.body.appendChild(measure);
+  const height = Math.ceil(measure.getBoundingClientRect().height * 25.4 / 96) + 6;
+  measure.remove();
+
+  // Override the global Invoice A4 page only for this named receipt.
+  const paper = document.createElement("style");
+  paper.textContent = "@media print { @page payroll-slip { size: " + width + "mm " + height + "mm; margin: 2mm; } }";
+  section.appendChild(paper);
   document.body.appendChild(section);
-  window.setTimeout(() => window.print(), 300);
   window.addEventListener("afterprint", () => section.remove(), { once: true });
+  window.setTimeout(() => window.print(), 300);
 }
