@@ -1,4 +1,4 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261217-payroll-login-spinner-v2";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261218-payroll-receipt-print-v1";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -646,8 +646,8 @@ function showAttendance(workspace) {
       receipt.innerHTML = '<p class="payroll-empty">Belum ada slip untuk ditampilkan.</p>';
       return;
     }
-    receipt.style.width = 'min(100%, ' + Math.round(Number(paperWidth.value) * 96 / 25.4) + 'px)';
-    receipt.innerHTML = '<h4>TB NUSANTARA</h4><strong>SLIP GAJI MINGGUAN</strong><small>' + dateText(start) + ' – ' + dateText(end) + '</small><hr><p>Karyawan: ' + htmlEscape(row.employeeName) + '</p><p>Hadir penuh: ' + Number(row.fullDays || 0) + ' · ½ hari: ' + Number(row.halfDays || 0) + ' · Tidak hadir: ' + Number(row.absentDays || 0) + '</p><div><span>Upah pokok</span><b>' + cash(row.basePay) + '</b></div><div><span>Lembur</span><b>' + cash(row.overtimePay) + '</b></div><div><span>Bonus</span><b>' + cash(row.bonusAmount) + '</b></div><div><span>Potongan terlambat</span><b>−' + cash(row.lateDeduction) + '</b></div><div><span>Potongan kasbon</span><b>−' + cash(row.advanceDeducted) + '</b></div><hr><div><strong>GAJI BERSIH</strong><strong>' + cash(row.netPay) + '</strong></div><hr><p>Status: ' + (row.paymentStatus === "PAID" ? "SUDAH DIBAYAR" : finalized ? "BELUM DIBAYAR" : "BELUM DIFINALISASI") + '</p>' + (row.payment ? '<small>' + dateText(row.payment.paidAt) + ' · ' + (row.payment.method === "CASH" ? "Tunai" : "Transfer") + '</small>' : "");
+    receipt.style.setProperty("--payroll-slip-width", Number(paperWidth.value) + "mm");
+    receipt.innerHTML = renderPayrollReceipt(row, { ...period, weekStart: start, weekEnd: end });
   }
   bindPayrollEvent(slipSelect, "change", renderReceiptPreview);
   bindPayrollEvent(paperWidth, "change", renderReceiptPreview);
@@ -772,14 +772,32 @@ function printPayrollSummary(rows, summary, period) {
   window.setTimeout(() => window.print(), 300);
 }
 
+function renderPayrollReceipt(row, period) {
+  const finalized = period.status === "FINALIZED" || period.status === "PAID";
+  return '<h4>TB NUSANTARA</h4><strong>SLIP GAJI MINGGUAN</strong><small>' +
+    dateText(period.weekStart) + ' – ' + dateText(period.weekEnd) + '</small><hr>' +
+    '<p>Karyawan: ' + htmlEscape(row.employeeName) + '</p><p>ID: ' + htmlEscape(row.employeeId) + '</p>' +
+    '<p>Hadir penuh: ' + Number(row.fullDays || 0) + ' · ½ hari: ' + Number(row.halfDays || 0) + ' · Tidak hadir: ' + Number(row.absentDays || 0) + '</p>' +
+    '<div><span>Upah pokok</span><b>' + cash(row.basePay) + '</b></div>' +
+    '<div><span>Lembur (' + Number(row.overtimeHours || 0) + ' jam)</span><b>' + cash(row.overtimePay) + '</b></div>' +
+    '<div><span>Bonus</span><b>' + cash(row.bonusAmount) + '</b></div>' +
+    '<div><span>Potongan terlambat (' + Number(row.lateHours || 0) + ' jam)</span><b>−' + cash(row.lateDeduction) + '</b></div>' +
+    '<div><span>Potongan kasbon</span><b>−' + cash(row.advanceDeducted) + '</b></div>' +
+    '<div><span>Sisa kasbon</span><b>' + cash(row.closingAdvanceBalance) + '</b></div>' +
+    '<hr><div><strong>GAJI BERSIH</strong><strong>' + cash(row.netPay) + '</strong></div><hr>' +
+    '<p>Status: ' + (row.paymentStatus === "PAID" ? "SUDAH DIBAYAR" : finalized ? "BELUM DIBAYAR" : "BELUM DIFINALISASI") + '</p>' +
+    (row.payment ? '<small>' + dateText(row.payment.paidAt) + ' · ' + (row.payment.method === "CASH" ? "Tunai" : "Transfer") + '</small>' : "");
+}
+
 function printPayrollSlip(row, period, paperWidth = 76) {
-  const lines = slipLines(row, period);
   const existing = document.querySelector("#payroll-slip-print");
   if (existing) existing.remove();
   const section = document.createElement("section");
   section.id = "payroll-slip-print";
-  section.style.width = Math.max(50, Number(paperWidth) - 4) + "mm";
-  section.innerHTML = "<h2>TB NUSANTARA</h2><h3>SLIP GAJI MINGGUAN</h3><p>" + htmlEscape(row.employeeName) + " · " + htmlEscape(row.employeeId) + "</p><p>" + dateText(period.weekStart) + " s.d. " + dateText(period.weekEnd) + "</p><pre>" + htmlEscape(lines.slice(3).join("\n")) + "</pre>";
+  section.className = "payroll-receipt-paper";
+  const width = [76, 69.5, 57.5].includes(Number(paperWidth)) ? Number(paperWidth) : 76;
+  section.style.setProperty("--payroll-slip-width", width + "mm");
+  section.innerHTML = renderPayrollReceipt(row, period);
   document.body.appendChild(section);
   window.setTimeout(() => window.print(), 300);
   window.addEventListener("afterprint", () => section.remove(), { once: true });
