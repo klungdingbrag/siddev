@@ -805,6 +805,7 @@ function printPayrollSlip(row, period, paperWidth = 76) {
   const measure = section.cloneNode(true);
   measure.removeAttribute("id");
   measure.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;width:" + (width - 4) + "mm";
+  measure.style.setProperty("--payroll-slip-width", width + "mm");
   document.body.appendChild(measure);
   const height = Math.ceil(measure.getBoundingClientRect().height * 25.4 / 96) + 6;
   measure.remove();
