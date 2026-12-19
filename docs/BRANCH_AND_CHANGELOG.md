@@ -2,6 +2,14 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### Slip Payroll — kesesuaian pratinjau dan cetak
+
+- **Branch:** `ui/ux-polish-v3`.
+- **Commit:** `0f22c79d` (renderer bersama), `ab2c2592` (CSS cetak), `fc5be65a` (versi aset).
+- **Perbaikan:** Pratinjau dan cetak memakai markup yang sama, termasuk rincian jam dan sisa kasbon. Lebar cetak mengikuti pilihan kertas dengan margin 2 mm per sisi.
+- **Batas:** Pengaturan ukuran kertas dan skala driver tetap memengaruhi hasil fisik. API dan perhitungan gaji tidak berubah.
+- **Status:** Sintaks JavaScript diperiksa. Menunggu review cetak TM-U220B.
+
 ### Login Payroll — spinner mengikuti Simpan absensi
 
 - **Branch:** `ui/ux-polish-v3`.
