@@ -2,6 +2,14 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### Payroll — keterbacaan slip Epson TM-U220B
+
+Pengguna melaporkan nota SID Retail tajam pada printer yang sama. Slip browser masih buram.
+
+- [x] Pratinjau dan cetak menggunakan Courier New tebal 13 px, judul toko 16 px dan garis hitam. Nominal dapat pindah ke baris berikutnya pada kertas sempit.
+- [x] Lebar dan margin dipertahankan. Commit bdd21730, fd346680.
+- [ ] Periksa ketajaman fisik dan pemenggalan baris di TM-U220B.
+
 ### Payroll — rincian kehadiran pada slip TM-U220B
 
 - [x] Pengguna mengonfirmasi ukuran cetak sebelumnya sudah sesuai.
