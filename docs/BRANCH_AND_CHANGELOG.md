@@ -2,6 +2,13 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### Payroll — area cetak TM-U220B
+
+- Pengguna melaporkan huruf buram dan sisi kiri terpotong. [Panduan Epson bagian 1.5.2.2](https://files.support.epson.com/pdf/pos/bulk/tm-u220_trg_en_std_revh.pdf#page=24).
+- [x] Area isi 60 / 53,5 / 43,5 mm pada rol 76 / 69,5 / 57,5 mm. Pratinjau, pengukuran tinggi dan cetak memakai lebar yang sama. Font isi Arial tebal 14 px.
+- [ ] Uji fisik ketajaman dan kedua tepi pada driver toko.
+- Commit 2625d4a4, 724b6c1e, b4b90776, f97b28d1.
+
 ### Payroll — keterbacaan slip Epson TM-U220B
 
 Pengguna melaporkan nota SID Retail tajam pada printer yang sama. Slip browser masih buram.
