@@ -2,6 +2,13 @@
 
 **Terakhir diperbarui:** 17 Desember 2026
 
+### Payroll — ukuran halaman slip TM-U220B
+
+- [x] Ukuran halaman slip mengikuti lebar kertas dan tinggi konten. Aturan khusus slip menimpa ukuran A4 global selama pencetakan.
+- [x] Simulasi JavaScript untuk 76, 69,5 dan 57,5 mm memeriksa markup, ukuran halaman dan pembersihan setelah cetak.
+- [ ] Verifikasi PDF dan cetak fisik. Chrome lokal belum menghasilkan PDF uji.
+- Commit di `ui/ux-polish-v3` — 0d202f84, 2d7f7413, b833a482.
+
 ### Slip Payroll — kesesuaian pratinjau dan cetak
 
 - **Branch:** `ui/ux-polish-v3`.
