@@ -931,9 +931,9 @@ Payroll memiliki proyek GAS dan Spreadsheet tersendiri. UI berbagi navigasi deng
 | Refresh data · `[data-refresh-current]` | Di atas heading. Bandingkan input dengan `attendanceBaseline`, lalu `loadView(root, {force:true, ...})`. | Menolak refresh manual bila absensi berubah. Tombol terkunci selama permintaan, pulih melalui `finally`. Coba lagi memakai `[data-retry]` saat gagal tanpa cache. |
 | Tab · `[data-view]` | Ubah `view` dan panggil kembali `renderPayrollPage()`. | Membuat ulang shell. Perhatikan input yang belum disimpan. |
 | Tanggal · `#payroll-period-picker`, `[data-day]` | Ubah `selectedDate`, lalu `loadView`. | Minggu lalu/depan menggeser tujuh hari, Minggu ini memilih hari ini. |
-| Cari karyawan · `#attendance-search`, `#employee-search` | Filter lokal dengan menyembunyikan baris. | Baris tersembunyi tetap termasuk dalam Tandai semua hadir dan Simpan absensi. |
+| Cari karyawan · `#attendance-search`, `#employee-search` | Filter lokal dengan menyembunyikan baris. | Tandai hanya hasil terlihat. Simpan tetap mencakup seluruh daftar dengan konfirmasi jika ada baris tersembunyi. |
 | Penuh / ½ hari · `.att-full`, `.att-half` | Saling menonaktifkan centang. `updateAttendanceRow()` memperbarui status, jam dan estimasi lokal. | Belum dicatat berbeda dari tidak hadir. Jam hanya aktif untuk kehadiran yang dapat diedit. |
-| Tandai semua hadir · `#mark-all-present` | Mengubah semua baris menjadi penuh di browser. | Belum ada penulisan sampai Simpan absensi. |
+| Tandai semua hadir · `#mark-all-present` | Mengubah baris yang terlihat menjadi hadir penuh di browser. | Belum ada penulisan sampai Simpan absensi. |
 | Simpan absensi · `#save-attendance` | Konfirmasi baris baru tanpa centang. Kirim tanggal dan seluruh entri melalui `saveAttendance`. | Status `FULL_DAY`, `HALF_DAY` atau `ABSENT`. Maksimal 200 entri per request. Detail sinkronisasi di bawah. |
 | Karyawan Baru / Edit / Simpan | `#emp-clear` mereset form, `[data-edit]` mengisi form, submit `#employee-form` memanggil `saveEmployee`. | Tanpa ID membuat profil, dengan ID memperbarui. Form mengirim status ACTIVE. |
 | Nonaktifkan · `[data-deactivate]` | Konfirmasi lalu `deactivateEmployee`. | Riwayat dipertahankan. Periksa rentang tanggal aktif. |
@@ -987,13 +987,19 @@ Payroll memiliki proyek GAS dan Spreadsheet tersendiri. UI berbagi navigasi deng
 Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review pengguna, lalu lanjutkan sesuai urutan.
 
 - [x] 1. Penyimpanan sebagian — pengguna telah menyalin Code.gs, menambahkan layanan Sheets dan melaporkan hasil normal.
-- [ ] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif.
+- [ ] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif — implementasi selesai, menunggu review pengguna.
 - [ ] 3. Perlindungan input saat navigasi.
 - [ ] 4. Validasi respons kosong atau tidak lengkap.
 - [ ] 5. Pertahankan catatan bonus dan kasbon.
 - [ ] 6. Permintaan bersamaan dan siklus sesi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Tahap 2 — cakupan absensi saat mencari
+
+Commit fba2952b, 7010d96c, 5a8d2ddb. Frontend saja. Tanpa pencarian, Tandai semua hadir tetap berlaku pada semua karyawan. Saat mencari, tombol Tandai hanya mengubah hasil yang terlihat. Simpan tetap mengirim semua baris agar edit di luar filter ikut tersimpan. Konfirmasi menampilkan jumlah tersembunyi dan peringatan absen dalam satu dialog. Hasil kosong atau periode terkunci menonaktifkan kedua tombol.
+
+Simulasi lokal lulus. Untuk review, cari satu nama pada data uji, tandai hadir dan batalkan konfirmasi simpan. Kosongkan pencarian dan pastikan karyawan lain tetap seperti semula. Uji juga pencarian tanpa hasil dan periode final. Tahap 3 menunggu persetujuan.
 
 #### Tahap 1 — absensi dan finalisasi
 
