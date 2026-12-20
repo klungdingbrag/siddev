@@ -1,4 +1,4 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=20261218-payroll-receipt-print-v1";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-login-shared-v5";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
