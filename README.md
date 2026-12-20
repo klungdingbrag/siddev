@@ -984,7 +984,28 @@ Payroll memiliki proyek GAS dan Spreadsheet tersendiri. UI berbagi navigasi deng
 
 ### Temuan audit Payroll
 
-Prioritas berikut merupakan rekomendasi pengembangan. Audit ini hanya mengubah dokumentasi.
+Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review pengguna, lalu lanjutkan sesuai urutan.
+
+- [ ] 1. Penyimpanan sebagian — implementasi GitHub selesai, menunggu uji GAS dan review.
+- [ ] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif.
+- [ ] 3. Perlindungan input saat navigasi.
+- [ ] 4. Validasi respons kosong atau tidak lengkap.
+- [ ] 5. Pertahankan catatan bonus dan kasbon.
+- [ ] 6. Permintaan bersamaan dan siklus sesi.
+- [ ] 7. Tanggal dan performa Spreadsheet.
+- [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Tahap 1 — absensi dan finalisasi
+
+Commit `3f4ccfc4` di [Code.gs](code-payroll/Code.gs). Semua entri absensi diperiksa sebelum menulis. Dalam pengunci script, `payrollCommitBatch_` mengirim satu [Sheets batchUpdate](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate) per aksi. Absensi dan log disimpan bersama. Finalisasi menyimpan rincian, periode dan log bersama. Jika layanan tidak tersedia, aksi berhenti tanpa kembali ke penulisan per baris. Perubahan ini tidak mencakup pencatatan pembayaran, profil atau penyesuaian.
+
+1. Gunakan salinan proyek dan Spreadsheet berisi data contoh. Periksa PAYROLL_SPREADSHEET_ID agar menunjuk salinan. Catat versi deployment sebelumnya.
+2. Sebelum deployment tambahkan [Google Sheets API](https://developers.google.com/apps-script/guides/services/advanced) v4 dengan identifier Sheets melalui Services (+) di GAS Payroll. Untuk proyek Cloud standar, aktifkan API juga di Cloud Console. Perbarui Code.gs dan selesaikan otorisasi yang diperlukan. Skema dan Setup.gs tidak berubah.
+3. Simulasi lokal dengan layanan tiruan sudah memeriksa ID ganda, jam tidak valid, absen dengan lembur, gabungan baris baru dan lama, pecahan jam dan penolakan batch finalisasi. Belum diuji pada Sheets aktif.
+4. Di salinan, uji entri terakhir tidak valid dan pastikan semua baris lama tetap. Simpan 0,5 jam terlambat serta 0,75 jam lembur, muat ulang dan cocokkan log. Finalisasi periode contoh lengkap, periksa detail dan periode terkunci. Jangan finalisasi periode nyata untuk tes. Jika timeout, cek data dan audit sebelum mengulang. Jika perlu, kembalikan deployment sebelumnya dan tinjau data terpisah.
+5. Setelah lolos uji, aktifkan layanan yang sama di proyek tujuan sebelum memperbarui deployment yang dipakai aplikasi.
+
+**Tambahan UI terpisah** — menunggu review. Masuk menggunakan kelas btn-sm dan aturan bersama Simpan absensi untuk jarak, status sibuk dan spinner. Tombol dipusatkan. Uji Enter, klik ganda, login gagal dan berhasil. Commit 80aecf08, 7b3cbf8a, f5c67298, 97f3ba97, 5a8b3798.
 
 | Prioritas | Bukti dari kode dan risiko | Langkah yang disarankan |
 |---|---|---|
