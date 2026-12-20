@@ -158,10 +158,10 @@
 .payroll-save-status.is-saving{color:var(--ui-primary-dark)}
 .payroll-save-status.is-success{color:var(--success);font-weight:650}
 .payroll-save-status.is-error{color:var(--ui-danger);font-weight:650}
-.payroll-save-attendance-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
-.payroll-save-attendance-btn.is-saving{cursor:wait;opacity:.82}
+.payroll-login-submit,.payroll-save-attendance-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.payroll-login-submit.is-loading,.payroll-save-attendance-btn.is-saving{cursor:wait;opacity:.82}
 .payroll-save-spinner{display:none;width:13px;height:13px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
-.payroll-save-attendance-btn.is-saving .payroll-save-spinner,.payroll-save-status.is-saving::before{
+.payroll-login-submit.is-loading .payroll-save-spinner,.payroll-save-attendance-btn.is-saving .payroll-save-spinner,.payroll-save-status.is-saving::before{
   content:"";display:inline-block;width:13px;height:13px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:payroll-save-spin .8s linear infinite;
 }
 @keyframes payroll-save-spin{to{transform:rotate(360deg)}}
@@ -240,9 +240,7 @@
 .payroll-login-card input:focus-visible{outline:2px solid #5284bd;outline-offset:2px}
 .payroll-login-error:empty{display:none}
 .payroll-login-error:not(:empty){padding:10px 12px;border-radius:8px;background:#fff1f0;color:#a12620;line-height:1.45}
-.payroll-login-submit{min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%}
-.payroll-login-submit.is-loading .payroll-save-spinner{display:inline-block;animation:payroll-save-spin .8s linear infinite}
-.payroll-login-submit.is-loading{cursor:wait}
+.payroll-login-submit{justify-self:center}
 .payroll-login-card small{font-size:12px;color:var(--muted,#59697d)}
 @media(prefers-reduced-motion:reduce){.payroll-login-submit.is-loading .payroll-save-spinner{animation:none}}
 @media(max-width:600px){.payroll-login-wrap{min-height:55vh;padding:16px 8px}.payroll-login-card{padding:20px}}
