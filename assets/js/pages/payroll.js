@@ -400,7 +400,7 @@ function showAttendance(workspace) {
     '<div class="payroll-toolbar payroll-day-toolbar"><div class="payroll-day-tabs" role="group" aria-label="Pilih tanggal absensi">' +
       weekDates.map(date => '<button type="button" data-day="' + date + '" aria-pressed="' + (date === selectedDate ? "true" : "false") + '" aria-label="' + htmlEscape(new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(date + "T12:00:00"))) + '" class="' + (date === selectedDate ? "active" : "") + '"><span>' + htmlEscape(new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(new Date(date + "T12:00:00"))) + '</span><strong>' + Number(date.slice(8, 10)) + '</strong></button>').join("") +
     '</div><button id="mark-all-present" class="btn btn-light" type="button" ' + (attendance.editable ? "" : "disabled") + '>Tandai semua hadir</button></div>' +
-    '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Absensi harian</h3><p id="selected-attendance-date">' + dateText(selectedDate) + ' · Jam kerja 08.00–16.00</p></div><input id="attendance-search" class="payroll-search" type="search" placeholder="Cari nama karyawan…" aria-label="Cari karyawan"></div>' +
+    '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Absensi harian</h3><p id="selected-attendance-date">' + dateText(selectedDate) + ' · Jam kerja 08.00–16.00</p></div><input id="attendance-search" class="payroll-search" type="search" placeholder="Cari nama karyawan…" aria-label="Cari karyawan" aria-describedby="attendance-scope"></div><p id="attendance-scope" class="payroll-inline-note" role="status" hidden></p>' +
       '<div class="payroll-table-wrap"><table class="payroll-table payroll-attendance-table"><thead><tr><th>Karyawan</th><th>Kehadiran</th><th>Keterangan</th><th>Terlambat (jam)</th><th>Lembur (jam)</th><th>Upah hari ini</th></tr></thead><tbody>' +
         (attRows.length ? attRows.map(row => {
           const full = row.status === "FULL_DAY";
@@ -508,12 +508,32 @@ function showAttendance(workspace) {
     selectedDate = button.dataset.day;
     await loadView(pageRoot());
   }));
-  bindPayrollEvent(workspace.querySelector("#attendance-search"), "input", event => {
-    const query = event.target.value.trim().toLocaleLowerCase("id");
-    workspace.querySelectorAll("[data-att-row]").forEach(row => {
+  const search = workspace.querySelector("#attendance-search");
+  const mark = workspace.querySelector("#mark-all-present");
+  const save = workspace.querySelector("#save-attendance");
+  const scope = workspace.querySelector("#attendance-scope");
+  const allRows = [...workspace.querySelectorAll("[data-att-row]")];
+  function updateScope() {
+    const query = search.value.trim().toLocaleLowerCase("id");
+    const visible = allRows.filter(row => {
       row.hidden = !row.querySelector("td strong").textContent.toLocaleLowerCase("id").includes(query);
+      return !row.hidden;
     });
-  });
+    mark.disabled = !attendance.editable || !visible.length;
+    mark.textContent = query ? "Tandai hasil hadir (" + visible.length + ")" : "Tandai semua hadir";
+    if (!save.classList.contains("is-saving")) {
+      save.disabled = mark.disabled;
+      save.querySelector("[data-save-attendance-label]").textContent =
+        query && visible.length ? "Simpan semua (" + allRows.length + ")" : "Simpan absensi";
+    }
+    scope.hidden = !query;
+    scope.textContent = !query ? "" : !visible.length ? "Tidak ada hasil. Ubah atau kosongkan pencarian." :
+      visible.length + " dari " + allRows.length + " karyawan tampil." +
+      (attendance.editable ? " Tandai hanya berlaku untuk hasil pencarian. Simpan mencakup seluruh daftar." : "");
+    return visible;
+  }
+  bindPayrollEvent(search, "input", updateScope);
+  updateScope();
   workspace.querySelectorAll("[data-att-row]").forEach(row => {
     const full = row.querySelector(".att-full");
     const half = row.querySelector(".att-half");
@@ -526,7 +546,7 @@ function showAttendance(workspace) {
     updateAttendanceRow(row);
   });
   bindPayrollEvent(workspace.querySelector("#mark-all-present"), "click", () => {
-    workspace.querySelectorAll("[data-att-row]").forEach(row => {
+    updateScope().forEach(row => {
       row.dataset.touched = "true";
       row.querySelector(".att-full").checked = true;
       row.querySelector(".att-half").checked = false;
@@ -534,9 +554,16 @@ function showAttendance(workspace) {
     });
   });
   bindPayrollEvent(workspace.querySelector("#save-attendance"), "click", async () => {
-    const attendanceRows = [...workspace.querySelectorAll("[data-att-row]")];
+    if (save.disabled || !attendance.editable) return;
+    const visible = updateScope();
+    if (!visible.length) return;
+    const attendanceRows = allRows;
+    const hiddenCount = allRows.length - visible.length;
     const firstTimeAbsentCount = attendanceRows.filter(row => row.dataset.originalStatus === "UNRECORDED" && !row.querySelector(".att-full").checked && !row.querySelector(".att-half").checked).length;
-    if (firstTimeAbsentCount && !confirm(firstTimeAbsentCount + " karyawan belum ditandai hadir. Baris tanpa centang akan dicatat sebagai tidak hadir. Lanjutkan?")) return;
+    const warnings = [];
+    if (hiddenCount) warnings.push("Simpan seluruh " + allRows.length + " karyawan, termasuk " + hiddenCount + " yang tersembunyi oleh pencarian?");
+    if (firstTimeAbsentCount) warnings.push(firstTimeAbsentCount + " karyawan belum ditandai hadir. Baris tanpa centang akan dicatat sebagai tidak hadir.");
+    if (warnings.length && !confirm(warnings.join("\n") + "\nLanjutkan?")) return;
     const entries = attendanceRows.map(row => {
       const full = row.querySelector(".att-full").checked;
       const half = row.querySelector(".att-half").checked;
@@ -579,7 +606,7 @@ function showAttendance(workspace) {
         button.disabled = false;
         button.classList.remove("is-saving");
         button.setAttribute("aria-busy", "false");
-        label.textContent = "Simpan absensi";
+        updateScope();
       }
     }
   });
