@@ -986,7 +986,7 @@ Payroll memiliki proyek GAS dan Spreadsheet tersendiri. UI berbagi navigasi deng
 
 Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review pengguna, lalu lanjutkan sesuai urutan.
 
-- [ ] 1. Penyimpanan sebagian — implementasi GitHub selesai, menunggu uji GAS dan review.
+- [x] 1. Penyimpanan sebagian — pengguna telah menyalin Code.gs, menambahkan layanan Sheets dan melaporkan hasil normal.
 - [ ] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif.
 - [ ] 3. Perlindungan input saat navigasi.
 - [ ] 4. Validasi respons kosong atau tidak lengkap.
@@ -1001,7 +1001,7 @@ Commit `3f4ccfc4` di [Code.gs](code-payroll/Code.gs). Semua entri absensi diperi
 
 1. Gunakan salinan proyek dan Spreadsheet berisi data contoh. Periksa PAYROLL_SPREADSHEET_ID agar menunjuk salinan. Catat versi deployment sebelumnya.
 2. Sebelum deployment tambahkan [Google Sheets API](https://developers.google.com/apps-script/guides/services/advanced) v4 dengan identifier Sheets melalui Services (+) di GAS Payroll. Untuk proyek Cloud standar, aktifkan API juga di Cloud Console. Perbarui Code.gs dan selesaikan otorisasi yang diperlukan. Skema dan Setup.gs tidak berubah.
-3. Simulasi lokal dengan layanan tiruan sudah memeriksa ID ganda, jam tidak valid, absen dengan lembur, gabungan baris baru dan lama, pecahan jam dan penolakan batch finalisasi. Belum diuji pada Sheets aktif.
+3. Simulasi lokal dengan layanan tiruan sudah memeriksa ID ganda, jam tidak valid, absen dengan lembur, gabungan baris baru dan lama, pecahan jam dan penolakan batch finalisasi. Pengguna melaporkan hasil normal di GAS. Pengujian kegagalan yang disengaja pada Sheets aktif tidak dikonfirmasi.
 4. Di salinan, uji entri terakhir tidak valid dan pastikan semua baris lama tetap. Simpan 0,5 jam terlambat serta 0,75 jam lembur, muat ulang dan cocokkan log. Finalisasi periode contoh lengkap, periksa detail dan periode terkunci. Jangan finalisasi periode nyata untuk tes. Jika timeout, cek data dan audit sebelum mengulang. Jika perlu, kembalikan deployment sebelumnya dan tinjau data terpisah.
 5. Setelah lolos uji, aktifkan layanan yang sama di proyek tujuan sebelum memperbarui deployment yang dipakai aplikasi.
 
