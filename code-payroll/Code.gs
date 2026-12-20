@@ -520,6 +520,56 @@ function payrollGetAttendanceWeek_(payload) {
   return { weekStart: weekStart, weekEnd: weekEnd, periodStatus: periodStatus, editable: editable, days: days };
 }
 
+// Requires the advanced Google Sheets service (Sheets v4).
+// Caller holds the script lock. Stage only the intended cells, then commit once.
+function payrollCommitBatch_(groups, actor, action, entityType, entityId, summary) {
+  if (typeof Sheets === "undefined" || !Sheets.Spreadsheets) {
+    payrollThrow_("SHEETS_SERVICE_REQUIRED", "Aktifkan layanan Google Sheets API di GAS Payroll.");
+  }
+  var book = payrollReadySpreadsheet_();
+  var requests = [];
+  var audit = { event_id: "AUD-" + Utilities.getUuid(), occurred_at: new Date().toISOString(),
+    actor: actor || "system", action: action, entity_type: entityType,
+    entity_id: entityId || "", summary: String(summary || "").slice(0, 500) };
+  groups.concat([{ name: "PayrollAuditLog", records: [audit], append: true }]).forEach(function(group) {
+    var sheet = book.getSheetByName(group.name);
+    var sheetId = sheet.getSheetId();
+    var headers = PAYROLL_SHEET_SCHEMAS.find(function(s) { return s.name === group.name; }).headers;
+    var last = sheet.getLastRow();
+    var positions = new Map();
+    if (last > 1 && !group.append) {
+      sheet.getRange(2, 1, last - 1, 1).getValues().forEach(function(row, index) {
+        var key = String(row[0]);
+        if (key && !positions.has(key)) positions.set(key, index + 1);
+      });
+    }
+    var added = [];
+    var seen = new Set();
+    group.records.forEach(function(record) {
+      var id = String(record[headers[0]] || "");
+      if (!id || seen.has(id)) payrollThrow_("INVALID_BATCH_KEY", "ID baris kosong atau ganda.");
+      seen.add(id);
+      var row = { values: headers.map(function(header) {
+        var value = record[header];
+        if (value == null || value === "") return {};
+        // Typed strings are literal, including leading formula characters.
+        if (value instanceof Date) value = value.toISOString();
+        return { userEnteredValue: typeof value === "number" ? { numberValue: value } : { stringValue: String(value) } };
+      }) };
+      if (!positions.has(id)) added.push(row);
+      else requests.push({ updateCells: { start: { sheetId: sheetId, rowIndex: positions.get(id), columnIndex: 0 },
+        rows: [row], fields: "userEnteredValue" } });
+    });
+    if (added.length) {
+      var extra = last + added.length - sheet.getMaxRows();
+      if (extra > 0) requests.push({ appendDimension: { sheetId: sheetId, dimension: "ROWS", length: extra } });
+      requests.push({ updateCells: { start: { sheetId: sheetId, rowIndex: last, columnIndex: 0 },
+        rows: added, fields: "userEnteredValue" } });
+    }
+  });
+  Sheets.Spreadsheets.batchUpdate({ requests: requests }, book.getId());
+}
+
 function payrollSaveAttendance_(payload, session) {
   return payrollWithLock_(function() {
     var date = payrollDateKey_(payload.date);
@@ -540,7 +590,7 @@ function payrollSaveAttendance_(payload, session) {
     var seen = {};
     var now = new Date().toISOString();
 
-    entries.forEach(function(entry) {
+    var pendingAttendance = entries.map(function(entry) {
       var employeeId = String(entry.employeeId || "").trim();
       if (!employeeId || seen[employeeId]) payrollThrow_("DUPLICATE_EMPLOYEE", "ID karyawan kosong atau muncul lebih dari sekali.");
       seen[employeeId] = true;
@@ -579,12 +629,10 @@ function payrollSaveAttendance_(payload, session) {
         updated_at: now,
         updated_by: session.username
       };
-      payrollWriteRecord_("PayrollAttendance", "attendance_id", record.attendance_id, record);
-      if (existingIndex >= 0) attendanceRecords[existingIndex] = record;
-      else attendanceRecords.push(record);
+      return record;
     });
 
-    payrollAudit_(session.username, "SAVE_ATTENDANCE", "attendance_date", date, entries.length + " baris absensi disimpan.");
+    payrollCommitBatch_([{ name: "PayrollAttendance", records: pendingAttendance }], session.username, "SAVE_ATTENDANCE", "attendance_date", date, entries.length + " baris absensi disimpan.");
     return { date: date, weekStart: weekStart, savedRows: entries.length, savedAt: now };
   });
 }
@@ -784,9 +832,9 @@ function payrollBuildSummary_(inputWeekStart) {
   };
 }
 
-function payrollBuildFinalizedSummary_(period) {
+function payrollBuildFinalizedSummary_(period, committedDetails) {
   var periodId = String(period.period_id);
-  var details = payrollReadRecords_("PayrollDetails").filter(function(record) {
+  var details = committedDetails || payrollReadRecords_("PayrollDetails").filter(function(record) {
     return String(record.period_id) === periodId;
   });
   var payments = payrollReadRecords_("PayrollPayments").filter(function(record) {
@@ -842,7 +890,7 @@ function payrollFinalize_(payload, session) {
     var periodId = payrollPeriodId_(weekStart);
     var weekEnd = payrollAddDays_(weekStart, 6);
 
-    summary.rows.forEach(function(row) {
+    var pendingDetails = summary.rows.map(function(row) {
       var record = {
         detail_id: periodId + "|" + row.employeeId,
         period_id: periodId,
@@ -872,7 +920,7 @@ function payrollFinalize_(payload, session) {
         review_reason: "",
         finalized_at: now
       };
-      payrollWriteRecord_("PayrollDetails", "detail_id", record.detail_id, record);
+      return record;
     });
 
     var periodRecord = {
@@ -887,9 +935,11 @@ function payrollFinalize_(payload, session) {
       created_at: existingPeriod ? existingPeriod.created_at : now,
       updated_at: now
     };
-    payrollWriteRecord_("PayrollPeriods", "period_id", periodId, periodRecord);
-    payrollAudit_(session.username, "FINALIZE_PAYROLL", "payroll_period", periodId, summary.rows.length + " karyawan difinalkan.");
-    return payrollBuildFinalizedSummary_(periodRecord);
+    payrollCommitBatch_([
+      { name: "PayrollDetails", records: pendingDetails },
+      { name: "PayrollPeriods", records: [periodRecord] }
+    ], session.username, "FINALIZE_PAYROLL", "payroll_period", periodId, summary.rows.length + " karyawan difinalkan.");
+    return payrollBuildFinalizedSummary_(periodRecord, pendingDetails);
   });
 }
 
