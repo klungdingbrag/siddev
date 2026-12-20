@@ -7,6 +7,7 @@
 > **Active development branch:** `ui/ux-polish-v3`  
 > **Status:** `main` holds the accepted stable version; ongoing reviewed work is developed and documented on `ui/ux-polish-v3`.  
 > **Branch and change log:** [docs/BRANCH_AND_CHANGELOG.md](docs/BRANCH_AND_CHANGELOG.md)
+> **Payroll:** [Audit arsitektur, tombol dan pengujian](#audit-arsitektur-payroll)  
 > **Android APK scaffold:** [android/README.md](android/README.md)
 
 ---
@@ -886,6 +887,132 @@ Custom domain
 
 
 ---
+
+## Audit arsitektur Payroll
+
+**Acuan** — branch `ui/ux-polish-v3`, setelah [perubahan slip TM-U220B](https://github.com/klungdingbrag/siddev/commit/c1240d778a1eb14efa9e34a7533d357da6df0d3b). Audit statis terhadap source GitHub. Versi GAS yang terpasang, data riil dan hasil cetak fisik belum diverifikasi dalam audit ini.
+
+**Navigasi** — [Peta kode](#peta-kode-payroll) · [Tombol](#tombol-dan-interaksi-payroll) · [Cache](#cache-dan-sinkronisasi-payroll) · [Data dan perhitungan](#data-dan-perhitungan-payroll) · [Temuan](#temuan-audit-payroll) · [Checklist](#checklist-pengembangan-payroll)
+
+### Peta kode Payroll
+
+Payroll memiliki proyek GAS dan Spreadsheet tersendiri. UI berbagi navigasi dengan SID Retail. Permintaan Payroll tidak melewati API POS atau GAS Invoice.
+
+| Lokasi | Tanggung jawab dan titik masuk |
+|---|---|
+| [index.html](index.html) → [app.js](assets/js/app.js) | Memuat CSS dan modul utama. Menu Absensi & Penggajian mengarah ke `#payroll`, lalu router memanggil `renderPayrollPage()`. |
+| [payroll.js](assets/js/pages/payroll.js) | State modul, login, shell, tab, pemuatan data, form, peristiwa tombol, rekap, WhatsApp dan cetak. |
+| [payroll-client.js](assets/js/api/payroll-client.js) | HTML login, URL deployment, sesi dan pemetaan metode `payrollApi` ke action GAS. |
+| [payroll.css](assets/css/payroll.css) | Tata letak, tabel, fokus, animasi, breakpoint dan aturan cetak. Periksa juga aturan global dari app, ui-polish dan invoice. |
+| [Code.gs](code-payroll/Code.gs) | `doGet`, `doPost`, autentikasi, `payrollDispatch_`, validasi, perhitungan, penyimpanan dan audit. |
+| [Setup.gs](code-payroll/Setup.gs) | Skema tab, pemilihan Spreadsheet, setup dan reset admin. |
+| [Rancangan](docs/EMPLOYEE_ATTENDANCE_PAYROLL_PLAN.md) · [Riwayat](docs/BRANCH_AND_CHANGELOG.md) | Keputusan awal dan perubahan per commit. Gunakan jalur aktif di bawah saat mengubah tampilan. |
+
+```text
+#payroll → renderPayrollPage()
+  tanpa sesi → renderPayrollLogin() → submit → payrollApi.login()
+  dengan sesi → renderShell() → loadView() → renderCurrentView()
+    attendance → showAttendance() → absensi + penyesuaian + rekap + slip
+    employees  → showEmployees()  → profil + daftar karyawan
+  akses data → payrollApi → post() → doPost → pemeriksaan sesi
+             → payrollDispatch_ → Sheets → JSON → cache → tampilan
+```
+
+`showSummary()` masih didefinisikan tetapi tidak dipanggil oleh jalur aktif. Edit rekap yang terlihat di `showAttendance()`. `getPayrollDetail` tersedia di GAS tanpa metode khusus pada klien saat audit.
+
+### Tombol dan interaksi Payroll
+
+`renderShell()` membuat kontrol atas. `showAttendance()` dan `showEmployees()` mengganti isi `#payroll-workspace` dengan `innerHTML`, kemudian memasang listener pada elemen baru. `bindPayrollEvent()` mencatat elemen yang hilang di console dan melewati pemasangan listener. Tombol berulang memakai `querySelectorAll` dan atribut `data-*`. Saat menambah kontrol, pasang listener setelah markup terbentuk dan pastikan ID unik. Jangan menyimpan referensi elemen lama setelah render ulang.
+
+| Kontrol atau selector | Mekanisme | Dampak dan batas |
+|---|---|---|
+| Masuk · `#payroll-login-form` | Submit termasuk Enter, cegah submit ganda, panggil `login`. | Spinner selama permintaan. Gagal memulihkan tombol dan menampilkan pesan. Berhasil membuka shell. |
+| Keluar · `[data-logout]` | Animasi, bersihkan cache, panggil `logout`, hapus sesi lokal. | Kembali ke login. Jika jaringan gagal saat logout, sesi server mungkin masih berlaku sampai kedaluwarsa. |
+| Refresh data · `[data-refresh-current]` | Di atas heading. Bandingkan input dengan `attendanceBaseline`, lalu `loadView(root, {force:true, ...})`. | Menolak refresh manual bila absensi berubah. Tombol terkunci selama permintaan, pulih melalui `finally`. Coba lagi memakai `[data-retry]` saat gagal tanpa cache. |
+| Tab · `[data-view]` | Ubah `view` dan panggil kembali `renderPayrollPage()`. | Membuat ulang shell. Perhatikan input yang belum disimpan. |
+| Tanggal · `#payroll-period-picker`, `[data-day]` | Ubah `selectedDate`, lalu `loadView`. | Minggu lalu/depan menggeser tujuh hari, Minggu ini memilih hari ini. |
+| Cari karyawan · `#attendance-search`, `#employee-search` | Filter lokal dengan menyembunyikan baris. | Baris tersembunyi tetap termasuk dalam Tandai semua hadir dan Simpan absensi. |
+| Penuh / ½ hari · `.att-full`, `.att-half` | Saling menonaktifkan centang. `updateAttendanceRow()` memperbarui status, jam dan estimasi lokal. | Belum dicatat berbeda dari tidak hadir. Jam hanya aktif untuk kehadiran yang dapat diedit. |
+| Tandai semua hadir · `#mark-all-present` | Mengubah semua baris menjadi penuh di browser. | Belum ada penulisan sampai Simpan absensi. |
+| Simpan absensi · `#save-attendance` | Konfirmasi baris baru tanpa centang. Kirim tanggal dan seluruh entri melalui `saveAttendance`. | Status `FULL_DAY`, `HALF_DAY` atau `ABSENT`. Maksimal 200 entri per request. Detail sinkronisasi di bawah. |
+| Karyawan Baru / Edit / Simpan | `#emp-clear` mereset form, `[data-edit]` mengisi form, submit `#employee-form` memanggil `saveEmployee`. | Tanpa ID membuat profil, dengan ID memperbarui. Form mengirim status ACTIVE. |
+| Nonaktifkan · `[data-deactivate]` | Konfirmasi lalu `deactivateEmployee`. | Riwayat dipertahankan. Periksa rentang tanggal aktif. |
+| Bonus dan kasbon · `#payroll-adjustment-form` | Pilih karyawan, `updateAdjustmentFields()`, lalu `saveAdjustment` → `savePayrollAdjustment`. | Nilai mingguan sebelumnya diganti untuk karyawan yang sama. |
+| Finalisasi gaji · `#payroll-finalize` | Konfirmasi lalu `finalize` → `finalizePayroll`. | GAS memeriksa kebijakan, kelengkapan absensi, status review, karyawan dan periode. Setelah final, absensi serta penyesuaian terkunci. |
+| Catat pembayaran · `[data-pay]` | Konfirmasi nominal penuh, pilih CASH atau BANK_TRANSFER. `recordPayment` → `recordPayrollPayment`. | Mencatat pembayaran yang sudah dilakukan. GAS menolak duplikat, nominal berbeda dan periode belum final. Tidak memindahkan uang. |
+| WhatsApp · `[data-share-slip]` | `slipLines()` → `shareSlipWhatsApp()` → wa.me dengan teks terenkode. | Membuka pilihan penerima. Periksa penerima dan isi gaji sebelum mengirim. |
+| Cetak per baris / pilihan | `[data-print-slip]` atau `#payroll-print-selected` → `printPayrollSlip`. | Slip final. Pilihan karyawan dan lebar kertas memperbarui pratinjau lokal. |
+| Ringkasan PDF · `#payroll-export-summary-pdf` | `printPayrollSummary()` membuat tabel A4 landscape dengan status periode. | Dialog cetak browser, termasuk untuk draf. |
+
+**Pola animasi.** Masuk dan Simpan absensi memakai `.payroll-save-spinner` dengan status `.is-loading` atau `.is-saving`. Refresh dan Keluar memakai ikon SVG serta `.loading`. Saat mengembangkan tombol, ikuti durasi Promise, gunakan `disabled`, `aria-busy`, label yang jelas dan `prefers-reduced-motion`. Pulihkan kontrol saat gagal. Konfirmasi pengguna dan pengunci di server tetap diperlukan untuk aksi sensitif.
+
+### Cache dan sinkronisasi Payroll
+
+- Cache memori `payrollViewCache` berupa Map dengan kunci `employees:all` dan `attendance-week:YYYY-MM-DD` untuk hari Minggu. Masa segar 120 detik. Data hilang saat reload penuh. Token sesi berada terpisah di sessionStorage.
+- `fetchCurrentView()` mengambil `listEmployees(true)` untuk tab karyawan. Untuk periode, `getAttendanceWeek` dan `getPayrollSummary` berjalan paralel. Hanya error `ACTION_NOT_ALLOWED` memicu tujuh panggilan harian `getAttendance`. Hasil dipetakan menurut tanggal.
+- Cache segar langsung digunakan. Cache lama dapat tampil sambil diperbarui. Tanpa cache, tampil indikator pemuatan. Gagal dengan cache mempertahankan data lama dan waktu terakhir. Jika sesi berakhir, hapus sesi dan cache.
+- `payrollCacheRevision` dan pengecekan kunci menyaring respons lama. Setelah simpan absensi berhasil, cache dikosongkan, revisi dinaikkan, satu notifikasi sukses tampil sekitar empat detik. `refreshAfterAttendanceSave()` membaca ulang di latar belakang. Tanggal, snapshot input dan kondisi tombol diperiksa sebelum render. Jika pembacaan gagal, bedakan dari kegagalan penyimpanan.
+- Perubahan profil, penyesuaian, finalisasi dan pembayaran umumnya memakai `clearPayrollCache()` lalu `loadView()`. Jangan melakukan retry otomatis atas operasi tulis setelah timeout. Periksa hasil di server lebih dahulu.
+
+### Data dan perhitungan Payroll
+
+**Koneksi.** `GET health` hanya memastikan Web App menjawab. Untuk memeriksa akses Spreadsheet, gunakan login dan pembacaan daftar karyawan. Klien mengirim JSON melalui POST `text/plain;charset=utf-8`, tanpa cache HTTP, dengan AbortController 30 detik. Respons sukses berisi `success: true, data`. Gagal berisi `success: false, code, message`. Token sesi dikirim dalam body untuk action data. Jangan menyertakan token, sandi atau informasi gaji dalam log dan commit.
+
+**Sesi.** Login dibatasi lima kegagalan dengan jendela 900 detik. Sesi maksimal 600 detik. GAS memvalidasi sesi untuk action data. Klien menangani `SESSION_EXPIRED` dan `SESSION_REQUIRED`. `setupPayrollAuth()` menggunakan properti sementara `PAYROLL_INITIAL_PASSWORD`. `resetPayrollAdminPassword()` adalah operasi manual pemilik yang membatalkan sesi aktif. Jangan menjalankannya untuk pengujian rutin.
+
+**Penyimpanan.** `payrollGetSpreadsheet_()` memakai `PAYROLL_SPREADSHEET_ID` atau Spreadsheet aktif jika properti kosong. Cocokkan tujuan sebelum setup. `setupPayrollSheets()` untuk inisialisasi. `payrollReadySpreadsheet_()` memeriksa urutan dan jumlah header seluruh tab. Perubahan satu header dapat memengaruhi pembacaan modul lain.
+
+| Tab | Isi dan relasi |
+|---|---|
+| PayrollEmployees | Profil dan upah harian menurut employee_id, tanggal mulai dan berakhir. |
+| PayrollAttendance | Satu catatan logis per tanggal dan karyawan. Penulisan memakai attendance_id. |
+| PayrollAdjustments | Bonus, kasbon baru dan catatan per week_start dan employee_id. |
+| PayrollPeriods | Periode Minggu–Sabtu. Status DRAFT → FINALIZED → PAID. |
+| PayrollDetails | Rincian final per karyawan dan periode. Menjadi acuan gaji final dan saldo kasbon berikutnya. |
+| PayrollPayments | Nominal, tanggal dan metode pembayaran. Periode menjadi PAID setelah seluruh rincian tercatat dibayar. |
+| PayrollAuditLog | Jejak aksi admin. Gunakan untuk menelusuri perubahan bersama catatan sumber. |
+
+**Perhitungan di GAS.** `payrollBuildSummary_()` menghitung draf. `payrollBuildFinalizedSummary_()` membaca rincian final. Estimasi per baris di browser perlu diuji berpasangan dengan hasil GAS.
+
+- Upah pokok = upah harian × (hari penuh + 0,5 × hari setengah). Hari tanpa catatan menghambat finalisasi. ABSENT bernilai nol dan tidak boleh menyertakan jam lembur atau terlambat.
+- Jam dalam kelipatan 0,25. Batas input harian terlambat 8 jam dan lembur 24 jam. Pertahankan pecahan jam. `payrollMoney_` hanya untuk nominal rupiah.
+- Pendapatan kotor = upah pokok + jam lembur × Rp20.000 + bonus. Potongan terlambat = jam terlambat × Rp10.000.
+- Kasbon jatuh tempo = saldo penutup rincian final sebelumnya + kasbon baru. `PAYROLL_MAX_DEDUCTION_PERCENT` berupa pecahan 0 sampai 1. Periksa kebijakan dan hasil review sebelum finalisasi. Potongan kasbon dibatasi sisa pendapatan dan ruang potongan setelah keterlambatan. Sisanya dibawa ke periode berikutnya.
+- Gaji bersih = maksimum antara nol dan pendapatan kotor dikurangi keterlambatan serta kasbon yang dipotong.
+
+**Cetak.** `renderPayrollReceipt()` dipakai pratinjau dan cetak. `printPayrollSlip()` mengukur salinan tersembunyi untuk tinggi halaman, membuat aturan sementara `@page payroll-slip`, lalu membersihkan elemen pada `afterprint`. Pilihan rol 76 / 69,5 / 57,5 mm memiliki lebar isi rancangan 60 / 53,5 / 43,5 mm. Periksa ukuran driver dan skala 100%. Jalur ini menggunakan `window.print()`. ESC/POS langsung belum diterapkan. Uji juga A4 Invoice dan ringkasan setelah mengubah aturan halaman.
+
+### Temuan audit Payroll
+
+Prioritas berikut merupakan rekomendasi pengembangan. Audit ini hanya mengubah dokumentasi.
+
+| Prioritas | Bukti dari kode dan risiko | Langkah yang disarankan |
+|---|---|---|
+| Tinggi | `payrollSaveAttendance_` memvalidasi dan menulis di dalam loop. `payrollFinalize_` menulis rincian sebelum periode. Lock mencegah penulis bersamaan tetapi tidak membatalkan baris yang sudah tersimpan jika proses gagal. | Validasi semua entri dahulu. Uji kegagalan sebagian dan prosedur rekonsiliasi pada salinan Spreadsheet. |
+| Tinggi | Pencarian menyembunyikan baris, sedangkan pemilihan dan penyimpanan memakai semua `[data-att-row]`. | Tampilkan jumlah baris terdampak dan bedakan aksi seluruh daftar dari hasil filter sebelum mengubah perilaku. |
+| Tinggi | Refresh utama memeriksa snapshot absensi. Pergantian hari, tab, minggu dan aksi render ulang lain belum memiliki perlindungan seragam. Form bonus dan profil juga tidak termasuk snapshot. | Uji input belum disimpan dan beri pilihan sebelum meninggalkan form. Lindungi juga perubahan yang terjadi selama request. |
+| Tinggi | `result.days || []` serta fallback `rows: []` dapat membuat respons tidak lengkap tampak seperti daftar kosong. | Validasi tujuh tanggal, identitas periode dan struktur baris sebelum mengganti cache. Bedakan kosong valid dari data gagal dimuat. |
+| Sedang | `updateAdjustmentFields()` mengosongkan catatan dan submit mengirim isi kolom itu. Catatan lama berisiko tertimpa. | Uji buka kembali penyesuaian lalu ubah nominal saja. Pertahankan catatan saat tidak diedit. |
+| Sedang | Tombol Refresh mengunci dirinya sendiri. Belum ada penggabungan request aktif per kunci dan revisi. Timer sesi juga dapat memanggil render setelah perpindahan route. | Uji jaringan lambat, navigasi cepat, kedaluwarsa sesi di halaman lain dan respons yang kembali terlambat. |
+| Sedang | `payrollDateKey_` memakai GMT untuk objek Date dari Sheets. Pembacaan `PayrollDetails` berulang untuk saldo kasbon dan pencarian seluruh sheet per penulisan berpotensi lambat. | Bandingkan tanggal lokal dengan hasil GAS di batas minggu. Ukur durasi sebelum optimasi. Pergeseran tanggal pada data aktif belum terbukti. |
+| Pemeliharaan | `showSummary()` dan handler lama masih ada. Tarif juga muncul pada estimasi frontend dan konstanta GAS. | Hindari perubahan ganda pada renderer yang tidak aktif. Tambahkan uji kesetaraan tarif sebelum memisahkan modul. |
+
+### Checklist pengembangan Payroll
+
+1. Tentukan apakah perubahan menyentuh UI, kontrak API, logika GAS atau skema. Catat commit acuan dan versi deployment yang sedang digunakan. Gunakan data sintetis untuk pengujian tulis.
+2. Untuk tombol baru, tentukan lokasi render, selector, kondisi aktif, validasi, konfirmasi, status proses, penanganan gagal dan cache yang harus diperbarui. Untuk action data baru, hubungkan metode klien ke dispatcher GAS yang memeriksa sesi. Validasi kembali di server.
+3. Jika modul berubah, perbarui versi impor klien di payroll.js bila perlu, versi impor halaman di app.js, lalu versi app.js dan CSS yang berubah di index.html. Perubahan README tidak memerlukan deployment GAS.
+4. Untuk perubahan backend, uji di salinan terpisah sebelum deployment Payroll. Jangan menjalankan setup ulang untuk perubahan tampilan. Catat perubahan di [changelog](docs/BRANCH_AND_CHANGELOG.md) dan hasil review sebelum promosi ke main.
+
+**Daftar uji untuk setiap rilis** — centang setelah pengujian aktual pada versi yang akan dirilis.
+
+- [ ] Login sukses, gagal, Enter, klik ganda, logout, sesi habis dan pindah route.
+- [ ] Cache segar, cache kedaluwarsa, timeout, respons tidak lengkap, refresh bersamaan dan input belum disimpan.
+- [ ] Karyawan baru, edit, nonaktif, upah harian, perubahan di tengah minggu dan periode lampau.
+- [ ] Penuh, setengah hari, absen, filter aktif, simpan dan buka kembali. Uji 0,5 jam lembur = Rp10.000 dan 0,75 jam terlambat = Rp7.500.
+- [ ] Bonus, catatan, kasbon melebihi ruang potongan, saldo minggu berikutnya dan batas potongan.
+- [ ] Pada data uji, periksa finalisasi ditolak saat belum lengkap, penguncian setelah final, nominal salah, pembayaran ganda dan status lunas.
+- [ ] Desktop dan mobile, pratinjau WhatsApp tanpa mengirim, PDF ringkasan, tiga ukuran slip, teks panjang, ketajaman dan tepi kiri TM-U220B.
 
 ## 10. Prinsip Data
 
