@@ -987,7 +987,7 @@ Payroll memiliki proyek GAS dan Spreadsheet tersendiri. UI berbagi navigasi deng
 Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review pengguna, lalu lanjutkan sesuai urutan.
 
 - [x] 1. Penyimpanan sebagian — pengguna telah menyalin Code.gs, menambahkan layanan Sheets dan melaporkan hasil normal.
-- [ ] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif — implementasi selesai, menunggu review pengguna.
+- [x] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif — pengguna meninjau dan melaporkan hasil normal.
 - [ ] 3. Perlindungan input saat navigasi.
 - [ ] 4. Validasi respons kosong atau tidak lengkap.
 - [ ] 5. Pertahankan catatan bonus dan kasbon.
@@ -999,7 +999,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 
 Commit fba2952b, 7010d96c, 5a8d2ddb. Frontend saja. Tanpa pencarian, Tandai semua hadir tetap berlaku pada semua karyawan. Saat mencari, tombol Tandai hanya mengubah hasil yang terlihat. Simpan tetap mengirim semua baris agar edit di luar filter ikut tersimpan. Konfirmasi menampilkan jumlah tersembunyi dan peringatan absen dalam satu dialog. Hasil kosong atau periode terkunci menonaktifkan kedua tombol.
 
-Simulasi lokal lulus. Untuk review, cari satu nama pada data uji, tandai hadir dan batalkan konfirmasi simpan. Kosongkan pencarian dan pastikan karyawan lain tetap seperti semula. Uji juga pencarian tanpa hasil dan periode final. Tahap 3 menunggu persetujuan.
+Simulasi lokal lulus. Untuk review, cari satu nama pada data uji, tandai hadir dan batalkan konfirmasi simpan. Kosongkan pencarian dan pastikan karyawan lain tetap seperti semula. Uji juga pencarian tanpa hasil dan periode final. Tahap 2 disetujui pengguna.
 
 #### Tahap 1 — absensi dan finalisasi
 
