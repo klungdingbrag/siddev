@@ -39,6 +39,57 @@ window.addEventListener("payroll-session-expired", () => {
   renderPayrollPage();
 });
 
+// Baselines live only as long as the current form. Never persist payroll drafts.
+const payrollForms = new WeakMap();
+function formValues(form) {
+  return JSON.stringify([...form.querySelectorAll("input,textarea")].map(input => [input.id, input.value, input.validity.badInput]));
+}
+function rememberForm(form) {
+  if (form) payrollForms.set(form, formValues(form));
+}
+function formChanged(form) {
+  return !!form && payrollForms.has(form) && payrollForms.get(form) !== formValues(form);
+}
+function hasPayrollEdits(workspace) {
+  if (!workspace) return false;
+  return (workspace.dataset.attendanceBaseline !== undefined &&
+    workspace.querySelector("#save-attendance") &&
+    attendanceFormSnapshot(workspace) !== workspace.dataset.attendanceBaseline) ||
+    formChanged(workspace.querySelector("#employee-form")) ||
+    formChanged(workspace.querySelector("#payroll-adjustment-form"));
+}
+async function withPayrollWrite(workspace, write) {
+  if (workspace.dataset.writing) throw new Error("Penyimpanan sedang berlangsung.");
+  workspace.dataset.writing = "1";
+  workspace.inert = true;
+  try { return await write(); }
+  finally {
+    delete workspace.dataset.writing;
+    workspace.inert = false;
+  }
+}
+function allowDiscard(workspace) {
+  if (workspace?.dataset.writing) {
+    say("Tunggu sampai penyimpanan selesai.", "info");
+    return false;
+  }
+  return !hasPayrollEdits(workspace) || confirm("Perubahan Payroll belum disimpan. Buang perubahan dan lanjutkan? Pilih Batal untuk tetap mengedit.");
+}
+export function canLeavePayroll() {
+  const workspace = document.querySelector("#payroll-workspace");
+  if (!workspace) return true;
+  if (!allowDiscard(workspace)) return false;
+  window.clearTimeout(sessionExpiryTimer);
+  return true;
+}
+window.addEventListener("beforeunload", event => {
+  const workspace = document.querySelector("#payroll-workspace");
+  if (workspace && (workspace.dataset.writing || hasPayrollEdits(workspace))) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+
 export function renderPayrollPage() {
   const root = pageRoot();
   if (!root) return;
@@ -93,15 +144,16 @@ function renderShell(root) {
   root.querySelectorAll("[data-view]").forEach(button => {
     button.classList.toggle("active", button.dataset.view === view);
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
-    button.addEventListener("click", () => { view = button.dataset.view; renderPayrollPage(); });
+    button.addEventListener("click", () => {
+      if (view === button.dataset.view || !allowDiscard(root.querySelector("#payroll-workspace"))) return;
+      view = button.dataset.view; renderPayrollPage(); });
   });
   const refreshButton = root.querySelector("[data-refresh-current]");
   bindPayrollEvent(refreshButton, "click", async () => {
     if (refreshButton.disabled) return;
     const workspace = root.querySelector("#payroll-workspace");
-    if (view === "attendance" && workspace?.dataset.attendanceBaseline !== undefined &&
-        attendanceFormSnapshot(workspace) !== workspace.dataset.attendanceBaseline) {
-      setPayrollCacheStatus("Simpan perubahan absensi sebelum refresh");
+    if (workspace.dataset.writing || hasPayrollEdits(workspace)) {
+      setPayrollCacheStatus("Simpan perubahan sebelum refresh");
       return;
     }
     const snapshot = view === "attendance" ? attendanceFormSnapshot(workspace) : null;
@@ -121,7 +173,7 @@ function renderShell(root) {
   });
   const logoutButton = root.querySelector("[data-logout]");
   bindPayrollEvent(logoutButton, "click", async () => {
-    if (logoutButton.disabled) return;
+    if (logoutButton.disabled || !allowDiscard(root.querySelector("#payroll-workspace"))) return;
     const label = logoutButton.querySelector("[data-logout-label]");
     logoutButton.disabled = true;
     logoutButton.classList.add("loading");
@@ -187,7 +239,8 @@ async function fetchCurrentView() {
 }
 
 async function loadView(root, options = {}) {
-  const workspace = root.querySelector("#payroll-workspace");
+  const workspace = root?.querySelector("#payroll-workspace");
+  if (!workspace) return;
   const key = payrollCacheKey();
   const revision = payrollCacheRevision;
   const cached = payrollViewCache.get(key);
@@ -211,9 +264,13 @@ async function loadView(root, options = {}) {
   try {
     const data = await fetchCurrentView();
     const updatedAt = Date.now();
-    if (revision !== payrollCacheRevision) return;
+    if (revision !== payrollCacheRevision || !workspace.isConnected) return;
     payrollViewCache.set(key, { data, updatedAt });
     if (payrollCacheKey() !== key) return;
+    if (workspace.dataset.writing || hasPayrollEdits(workspace)) {
+      setPayrollCacheStatus("Tampilan dipertahankan · perubahan belum disimpan");
+      return;
+    }
     if (preserve && attendanceFormSnapshot(workspace) !== options.preserveAttendance) {
       setPayrollCacheStatus("Data terbaru · perubahan belum disimpan", updatedAt);
       return;
@@ -229,6 +286,7 @@ async function loadView(root, options = {}) {
       return;
     }
     if (payrollCacheKey() !== key) return;
+    if (!workspace.isConnected || revision !== payrollCacheRevision || workspace.dataset.writing || hasPayrollEdits(workspace)) return;
     if (cached) {
       if (!preserve) {
         currentData = cached.data;
@@ -271,7 +329,7 @@ async function refreshAfterAttendanceSave(workspace, key, savedDate, snapshot, r
     payrollViewCache.set(key, { data, updatedAt });
     if (!workspace.isConnected || payrollCacheKey() !== key) return;
     // Keep edits made while the background refresh was running.
-    if (selectedDate === savedDate && attendanceFormSnapshot(workspace) === snapshot && !workspace.querySelector("#save-attendance")?.disabled) {
+    if (!hasPayrollEdits(workspace) && selectedDate === savedDate && attendanceFormSnapshot(workspace) === snapshot && !workspace.querySelector("#save-attendance")?.disabled) {
       currentData = data;
       renderCurrentView(workspace);
     }
@@ -319,6 +377,7 @@ function showEmployees(workspace) {
       '<button class="btn btn-light btn-sm" data-edit="' + htmlEscape(employee.employeeId) + '" type="button">Edit</button>' +
       (employee.status === "ACTIVE" ? '<button class="btn btn-danger btn-sm" data-deactivate="' + htmlEscape(employee.employeeId) + '" type="button">Nonaktifkan</button>' : "") + '</td></tr>').join("") : '<tr><td colspan="6" class="payroll-empty">Belum ada karyawan. Tambahkan karyawan di formulir ini.</td></tr>') +
     '</tbody></table></div></div>';
+  rememberForm(workspace.querySelector("#employee-form"));
   bindPayrollEvent(workspace.querySelector("#employee-search"), "input", event => {
     const query = event.target.value.trim().toLocaleLowerCase("id");
     workspace.querySelectorAll("[data-employee-row]").forEach(row => {
@@ -331,7 +390,7 @@ function showEmployees(workspace) {
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     try {
-      await payrollApi.saveEmployee({
+      await withPayrollWrite(workspace, () => payrollApi.saveEmployee({
         employeeId: form.querySelector("#emp-id").value || undefined,
         name: form.querySelector("#emp-name").value,
         phone: form.querySelector("#emp-phone").value,
@@ -339,29 +398,30 @@ function showEmployees(workspace) {
         dailyWage: Number(form.querySelector("#emp-wage").value),
         startDate: form.querySelector("#emp-start").value,
         status: "ACTIVE"
-      });
+      }));
       say("Data karyawan tersimpan.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); button.disabled = false; }
   });
-  bindPayrollEvent(workspace.querySelector("#emp-clear"), "click", () => showEmployees(workspace));
+  bindPayrollEvent(workspace.querySelector("#emp-clear"), "click", () => { if (allowDiscard(workspace)) showEmployees(workspace); });
   workspace.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => {
     const employee = list.find(item => item.employeeId === button.dataset.edit);
-    if (!employee) return;
+    if (!employee || !allowDiscard(workspace)) return;
     workspace.querySelector("#emp-id").value = employee.employeeId;
     workspace.querySelector("#emp-name").value = employee.name;
     workspace.querySelector("#emp-phone").value = employee.phone || "";
     workspace.querySelector("#emp-address").value = employee.address || "";
     workspace.querySelector("#emp-wage").value = employee.dailyWage;
     workspace.querySelector("#emp-start").value = employee.startDate;
+    rememberForm(workspace.querySelector("#employee-form"));
     workspace.querySelector("#emp-name").focus();
   }));
   workspace.querySelectorAll("[data-deactivate]").forEach(button => button.addEventListener("click", async () => {
     const employee = list.find(item => item.employeeId === button.dataset.deactivate);
-    if (!employee || !confirm("Nonaktifkan " + employee.name + "? Riwayatnya tetap disimpan.")) return;
+    if (!employee || !allowDiscard(workspace) || !confirm("Nonaktifkan " + employee.name + "? Riwayatnya tetap disimpan.")) return;
     try {
-      await payrollApi.deactivateEmployee(employee.employeeId);
+      await withPayrollWrite(workspace, () => payrollApi.deactivateEmployee(employee.employeeId));
       say("Karyawan dinonaktifkan.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
@@ -489,22 +549,27 @@ function showAttendance(workspace) {
   };
 
   bindPayrollEvent(workspace.querySelector("#payroll-period-picker"), "change", async event => {
+    if (!allowDiscard(workspace)) { event.target.value = selectedDate; return; }
     selectedDate = event.target.value || today();
     await loadView(pageRoot());
   });
   bindPayrollEvent(workspace.querySelector("#payroll-prev-week"), "click", async () => {
+    if (!allowDiscard(workspace)) return;
     selectedDate = addDays(selectedDate, -7);
     await loadView(pageRoot());
   });
   bindPayrollEvent(workspace.querySelector("#payroll-current-week"), "click", async () => {
+    if (!allowDiscard(workspace)) return;
     selectedDate = today();
     await loadView(pageRoot());
   });
   bindPayrollEvent(workspace.querySelector("#payroll-next-week"), "click", async () => {
+    if (!allowDiscard(workspace)) return;
     selectedDate = addDays(selectedDate, 7);
     await loadView(pageRoot());
   });
   workspace.querySelectorAll("[data-day]").forEach(button => button.addEventListener("click", async () => {
+    if (!allowDiscard(workspace)) return;
     selectedDate = button.dataset.day;
     await loadView(pageRoot());
   }));
@@ -587,7 +652,8 @@ function showAttendance(workspace) {
     window.clearTimeout(attendanceSaveNoticeTimer);
     attendanceSaveNoticeTimer = null;
     try {
-      await payrollApi.saveAttendance(savedDate, entries);
+      await withPayrollWrite(workspace, () => payrollApi.saveAttendance(savedDate, entries));
+      if (button.isConnected) workspace.dataset.attendanceBaseline = snapshot;
       payrollViewCache.clear();
       const revision = ++payrollCacheRevision;
       if (workspace.isConnected && payrollCacheKey() === key) {
@@ -612,22 +678,34 @@ function showAttendance(workspace) {
   });
   bindPayrollEvent(workspace.querySelector("#payroll-adjustment-form"), "submit", async event => {
     event.preventDefault();
+    if (attendanceFormSnapshot(workspace) !== workspace.dataset.attendanceBaseline) {
+      return say("Simpan absensi terlebih dahulu. Isian bonus dan kasbon tetap tersedia.", "info");
+    }
     const employeeId = workspace.querySelector("#adjust-employee").value;
     if (!employeeId) return say("Pilih karyawan untuk penyesuaian.", "error");
     try {
-      await payrollApi.saveAdjustment(start, employeeId, Number(workspace.querySelector("#adjust-bonus").value || 0), Number(workspace.querySelector("#adjust-advance").value || 0), workspace.querySelector("#adjust-note").value);
+      await withPayrollWrite(workspace, () => payrollApi.saveAdjustment(start, employeeId, Number(workspace.querySelector("#adjust-bonus").value || 0), Number(workspace.querySelector("#adjust-advance").value || 0), workspace.querySelector("#adjust-note").value));
       say("Bonus dan kasbon tersimpan.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
     } catch (error) { say(error.message, "error"); }
   });
   bindPayrollEvent(workspace.querySelector("#adjust-employee"), "change", updateAdjustmentFields);
+  let lastEmployee;
   function updateAdjustmentFields() {
+    const form = workspace.querySelector("#payroll-adjustment-form");
+    const picker = workspace.querySelector("#adjust-employee");
+    if (formChanged(form) && !confirm("Buang perubahan bonus dan kasbon untuk mengganti karyawan?")) {
+      picker.value = lastEmployee;
+      return;
+    }
+    lastEmployee = picker.value;
     const employeeId = workspace.querySelector("#adjust-employee").value;
     const row = rows.find(item => item.employeeId === employeeId);
     workspace.querySelector("#adjust-bonus").value = row ? Number(row.bonusAmount || 0) : 0;
     workspace.querySelector("#adjust-advance").value = row ? Number(row.newAdvanceAmount || 0) : 0;
     workspace.querySelector("#adjust-note").value = "";
+    rememberForm(form);
   }
   updateAdjustmentFields();
 
@@ -635,9 +713,10 @@ function showAttendance(workspace) {
     printPayrollSummary(rows, summary, period);
   });
   bindPayrollEvent(workspace.querySelector("#payroll-finalize"), "click", async () => {
+    if (hasPayrollEdits(workspace)) return say("Simpan perubahan sebelum finalisasi.", "info");
     if (!confirm("Finalisasikan periode ini? Data absensi dan penyesuaian akan terkunci.")) return;
     try {
-      await payrollApi.finalize(start);
+      await withPayrollWrite(workspace, () => payrollApi.finalize(start));
       say("Periode berhasil difinalisasi.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
@@ -649,7 +728,7 @@ function showAttendance(workspace) {
     const method = prompt("Metode pembayaran: ketik CASH atau BANK_TRANSFER", "CASH");
     if (!method) return;
     try {
-      await payrollApi.recordPayment(start, row.employeeId, row.netPay, method.toUpperCase());
+      await withPayrollWrite(workspace, () => payrollApi.recordPayment(start, row.employeeId, row.netPay, method.toUpperCase()));
       say("Pembayaran dicatat.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
