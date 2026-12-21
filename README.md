@@ -988,12 +988,18 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 
 - [x] 1. Penyimpanan sebagian — pengguna telah menyalin Code.gs, menambahkan layanan Sheets dan melaporkan hasil normal.
 - [x] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif — pengguna meninjau dan melaporkan hasil normal.
-- [ ] 3. Perlindungan input saat navigasi.
+- [ ] 3. Perlindungan input saat navigasi — implementasi selesai, menunggu review pengguna.
 - [ ] 4. Validasi respons kosong atau tidak lengkap.
 - [ ] 5. Pertahankan catatan bonus dan kasbon.
 - [ ] 6. Permintaan bersamaan dan siklus sesi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Tahap 3 — perubahan yang belum disimpan
+
+Commit 458eb484, 00c9ce6a, 7442a527. Frontend saja. Perbandingan dengan nilai awal dilakukan di memori. Pindah hari, minggu, tab, halaman atau keluar memerlukan konfirmasi jika ada edit. Batal mempertahankan isian. Saat mengganti penerima bonus, Batal memulihkan pilihan karyawan. Refresh manual dan finalisasi menunggu perubahan disimpan. Jika absensi dan penyesuaian sama-sama berubah, simpan absensi dahulu. Saat penulisan berjalan, area kerja dikunci sementara.
+
+Simulasi lokal menguji form bersih, batal, buang, nilai kembali seperti semula, perubahan absensi dan pemulihan setelah gagal menulis. Untuk review desktop, ubah satu nilai tanpa menyimpan, coba navigasi lalu pilih Batal. Periksa juga pilihan karyawan, Refresh dan tombol Kembali browser. Peringatan saat reload bergantung pada browser. Sesi habis tetap menghapus akses dan tidak menyimpan draf permanen.
 
 #### Tahap 2 — cakupan absensi saat mencari
 
