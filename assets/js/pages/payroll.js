@@ -224,18 +224,86 @@ function setPayrollCacheStatus(message, updatedAt) {
   status.dataset.state = /gagal/i.test(message) ? "error" : /sebelum refresh|belum disimpan/i.test(message) ? "warn" : /memuat|memperbarui/i.test(message) ? "loading" : "ready";
 }
 
+// Validate both read paths before replacing the cache or rendering editable rows.
+function requirePayrollData(valid, section) {
+  if (!valid) throw new Error("Data " + section + " tidak lengkap atau tidak sesuai periode. Silakan coba lagi.");
+}
+
+function checkPayrollRows(rows, section, nameField, numericFields) {
+  requirePayrollData(Array.isArray(rows), section);
+  const ids = new Set();
+  for (const row of rows) {
+    requirePayrollData(typeof row?.employeeId === "string" && row.employeeId.trim() &&
+      !ids.has(row.employeeId) && typeof row[nameField] === "string" && row[nameField].trim() &&
+      numericFields.every(field => Number.isFinite(row[field])), section);
+    ids.add(row.employeeId);
+  }
+  return ids;
+}
+
+function checkedPayrollWeek(days, summary, dates) {
+  const start = dates[0];
+  const period = summary?.period;
+  requirePayrollData(period?.weekStart === start && period.weekEnd === dates[6] &&
+    ["DRAFT", "FINALIZED", "PAID"].includes(period.status) &&
+    typeof summary.policyReady === "boolean" && Number.isInteger(summary.missingAttendanceCount) &&
+    summary.missingAttendanceCount >= 0 && Number.isFinite(summary.totalNetPay), "periode gaji");
+  const draft = period.status === "DRAFT";
+  const ids = checkPayrollRows(summary.rows, "rekap gaji", "employeeName", [
+    "dailyWage", "fullDays", "halfDays", "absentDays", "lateHours", "overtimeHours",
+    "basePay", "lateDeduction", "overtimePay", "bonusAmount", "openingAdvanceBalance",
+    "newAdvanceAmount", "advanceTotalDue", "advanceDeducted", "closingAdvanceBalance",
+    "grossBeforeDeductions", "totalDeductions", "netPay"
+  ]);
+  requirePayrollData((draft || ids.size > 0) && summary.rows.every(row =>
+    ["PAID", "UNPAID"].includes(row.paymentStatus) &&
+    (draft ? ["READY", "REVIEW_REQUIRED"].includes(row.reviewStatus) && Array.isArray(row.missingDates)
+      : row.reviewStatus === "FINALIZED")) &&
+    summary.rows.reduce((sum, row) => sum + row.netPay, 0) === summary.totalNetPay, "rekap gaji");
+
+  requirePayrollData(Array.isArray(days) && days.length === dates.length, "absensi mingguan");
+  const attendanceByDate = {};
+  const seen = new Map();
+  for (const day of days) {
+    requirePayrollData(dates.includes(day?.date) && !attendanceByDate[day.date] &&
+      day.weekStart === start && day.periodStatus === period.status && day.editable === draft, "tanggal absensi");
+    checkPayrollRows(day.rows, "absensi harian", "name", ["dailyWage", "lateHours", "overtimeHours"]);
+    for (const row of day.rows) {
+      requirePayrollData(["FULL_DAY", "HALF_DAY", "ABSENT", "UNRECORDED"].includes(row.status), "status absensi");
+      const counts = seen.get(row.employeeId) || { FULL_DAY: 0, HALF_DAY: 0, ABSENT: 0, UNRECORDED: 0 };
+      counts[row.status]++;
+      seen.set(row.employeeId, counts);
+    }
+    attendanceByDate[day.date] = day;
+  }
+  // Final details are historical snapshots. Only drafts follow the current employee roster.
+  if (draft) requirePayrollData(seen.size === ids.size && summary.rows.every(row => {
+    const counts = seen.get(row.employeeId);
+    return counts && counts.FULL_DAY === row.fullDays && counts.HALF_DAY === row.halfDays &&
+      counts.ABSENT === row.absentDays && counts.UNRECORDED === row.missingDates.length;
+  }), "rekap kehadiran");
+  return { attendanceByDate, summary };
+}
+
 async function fetchCurrentView() {
-  if (view === "employees") return payrollApi.listEmployees(true);
+  if (view === "employees") {
+    const data = await payrollApi.listEmployees(true);
+    checkPayrollRows(data?.employees, "karyawan", "name", ["dailyWage"]);
+    requirePayrollData(data.employees.every(row => ["ACTIVE", "INACTIVE"].includes(row.status) &&
+      typeof row.startDate === "string" && row.startDate), "profil karyawan");
+    return data;
+  }
   const start = weekStart(selectedDate);
   const weekDates = Array.from({ length: 7 }, (_, index) => addDays(start, index));
-  const attendancePromise = payrollApi.getAttendanceWeek(start).then(result => result.days || []).catch(async error => {
+  const attendancePromise = payrollApi.getAttendanceWeek(start).then(result => {
+    requirePayrollData(result?.weekStart === start && result.weekEnd === weekDates[6], "absensi mingguan");
+    return result.days;
+  }).catch(async error => {
     if (error.code !== "ACTION_NOT_ALLOWED") throw error;
     return Promise.all(weekDates.map(date => payrollApi.getAttendance(date)));
   });
-  const results = await Promise.all([attendancePromise, payrollApi.getSummary(start)]);
-  const attendanceByDate = {};
-  results[0].forEach(day => { attendanceByDate[day.date] = day; });
-  return { attendanceByDate, summary: results[1] };
+  const [days, summary] = await Promise.all([attendancePromise, payrollApi.getSummary(start)]);
+  return checkedPayrollWeek(days, summary, weekDates);
 }
 
 async function loadView(root, options = {}) {
@@ -362,7 +430,7 @@ function sayAttendanceSaveNotice(message, kind) {
 }
 
 function showEmployees(workspace) {
-  const list = currentData.employees || [];
+  const list = currentData.employees;
   const activeEmployees = list.filter(employee => employee.status === "ACTIVE");
   const activeDailyWage = activeEmployees.reduce((total, employee) => total + Number(employee.dailyWage || 0), 0);
   workspace.innerHTML = '<div class="payroll-metrics payroll-employee-metrics"><article><span>Karyawan aktif</span><strong>' + activeEmployees.length + '</strong><small>Terdaftar saat ini</small></article><article><span>Total upah harian</span><strong>' + cash(activeDailyWage) + '</strong><small>Untuk seluruh karyawan aktif</small></article><article><span>Nonaktif</span><strong>' + (list.length - activeEmployees.length) + '</strong><small>Riwayat tetap tersimpan</small></article><article><span>Periode pembayaran</span><strong>Sabtu</strong><small>Rekap kerja Minggu–Sabtu</small></article></div>' +
@@ -430,8 +498,8 @@ function showEmployees(workspace) {
 }
 
 function showAttendance(workspace) {
-  const attendance = (currentData.attendanceByDate && currentData.attendanceByDate[selectedDate]) || currentData.attendance || { rows: [], editable: true, date: selectedDate };
-  const summary = currentData.summary || { rows: [], period: {}, policyReady: false };
+  const attendance = currentData.attendanceByDate[selectedDate];
+  const summary = currentData.summary;
   const rows = summary.rows || [];
   const employees = rows.map(row => ({ employeeId: row.employeeId, name: row.employeeName }));
   const period = summary.period || {};
