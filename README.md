@@ -989,11 +989,19 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 1. Penyimpanan sebagian — pengguna telah menyalin Code.gs, menambahkan layanan Sheets dan melaporkan hasil normal.
 - [x] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif — pengguna meninjau dan melaporkan hasil normal.
 - [x] 3. Perlindungan input saat navigasi — disetujui pengguna.
-- [ ] 4. Validasi respons kosong atau tidak lengkap.
+- [ ] 4. Validasi respons kosong atau tidak lengkap — implementasi selesai, menunggu review pengguna.
 - [ ] 5. Pertahankan catatan bonus dan kasbon.
 - [ ] 6. Permintaan bersamaan dan siklus sesi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Tahap 4 — validasi sebelum cache
+
+Commit c70d29a8, e01c7fc1, da1eb52b. Frontend memeriksa daftar karyawan, tujuh tanggal unik sesuai minggu, status periode, kolom numerik, identitas karyawan dan total gaji bersih. Rekap kehadiran draf harus cocok dengan hitungan harian. Periode final memakai rincian historis. Daftar kosong dengan struktur valid tetap diperbolehkan.
+
+Respons gagal tidak menggantikan cache. Tanpa cache, gunakan Coba lagi. Setelah Simpan absensi, kegagalan pembacaan ulang ditandai terpisah dari keberhasilan simpan. Bila data berubah di antara dua pembacaan, ulangi Refresh setelah penulisan selesai.
+
+Simulasi dengan data contoh dan fungsi GAS repo menerima minggu kosong, karyawan mulai di tengah minggu, periode final dan lunas. Tujuh kasus respons bermasalah ditolak. Uji cache karyawan mempertahankan data lama saat respons tidak lengkap. Review desktop mencakup Data Karyawan, pindah minggu, Refresh, rekap dan slip periode lama. Tidak perlu deploy GAS.
 
 #### Tahap 3 — perubahan yang belum disimpan
 
