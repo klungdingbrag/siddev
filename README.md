@@ -990,10 +990,19 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif — pengguna meninjau dan melaporkan hasil normal.
 - [x] 3. Perlindungan input saat navigasi — disetujui pengguna.
 - [x] 4. Validasi respons kosong atau tidak lengkap — disetujui pengguna.
-- [ ] 5. Pertahankan catatan bonus dan kasbon.
+- [ ] 5. Pertahankan catatan bonus dan kasbon — implementasi selesai, menunggu review pengguna.
 - [ ] 6. Permintaan bersamaan dan siklus sesi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Tahap 5 — catatan bonus dan kasbon
+
+Ringkasan draf mengembalikan `adjustmentNote` per karyawan dan minggu. Saat hanya nominal berubah, GAS mempertahankan catatan terbaru di Spreadsheet. Mengosongkan catatan yang sebelumnya tampil mengirim `clearNote` bernilai true. Perhitungan gaji dan struktur sheet tetap.
+
+- Salin `code-payroll/Code.gs` ke GAS Payroll dan perbarui versi deployment yang sama. Muat ulang halaman.
+- Uji catatan setelah pindah karyawan dan kembali, ubah nominal saja, lalu uji edit dan hapus catatan pada draf uji.
+- Uji simulasi penyimpanan lulus untuk catatan tidak dikirim, kosong dari klien lama, diubah, dan dihapus eksplisit. Review langsung masih menunggu.
+- Commit tahap 4 disetujui `b62cf3f`. Tahap 5 mencakup `527e1ca`, `d2bea87`, `6632a61`, `2df3c63`, `5e400b8`.
 
 #### Tahap 4 — validasi sebelum cache
 
