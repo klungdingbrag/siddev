@@ -673,6 +673,10 @@ function payrollSaveAdjustment_(payload, session) {
     var existing = payrollReadRecords_("PayrollAdjustments").filter(function(record) {
       return payrollWeekStart_(record.week_start) === weekStart && String(record.employee_id) === employeeId;
     })[0];
+    // Older clients send an empty note even for amount-only edits.
+    if (!note && payload.clearNote !== true && existing) {
+      note = String(existing.note || "");
+    }
     var now = new Date().toISOString();
 
     var record = {
@@ -792,6 +796,7 @@ function payrollBuildSummary_(inputWeekStart) {
         lateDeduction: lateDeduction,
         overtimeHours: overtimeHours,
         overtimePay: overtimePay,
+        adjustmentNote: String(adjustment.note || ""),
         bonusAmount: bonusAmount,
         openingAdvanceBalance: openingAdvanceBalance,
         newAdvanceAmount: newAdvanceAmount,
