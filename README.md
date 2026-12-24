@@ -989,7 +989,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 1. Penyimpanan sebagian — pengguna telah menyalin Code.gs, menambahkan layanan Sheets dan melaporkan hasil normal.
 - [x] 2. Cakupan Tandai semua dan Simpan saat pencarian aktif — pengguna meninjau dan melaporkan hasil normal.
 - [x] 3. Perlindungan input saat navigasi — disetujui pengguna.
-- [ ] 4. Validasi respons kosong atau tidak lengkap — implementasi selesai, menunggu review pengguna.
+- [x] 4. Validasi respons kosong atau tidak lengkap — disetujui pengguna.
 - [ ] 5. Pertahankan catatan bonus dan kasbon.
 - [ ] 6. Permintaan bersamaan dan siklus sesi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
