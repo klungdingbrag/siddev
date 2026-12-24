@@ -1,4 +1,4 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-login-shared-v5";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-notes-v5";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -752,7 +752,14 @@ function showAttendance(workspace) {
     const employeeId = workspace.querySelector("#adjust-employee").value;
     if (!employeeId) return say("Pilih karyawan untuk penyesuaian.", "error");
     try {
-      await withPayrollWrite(workspace, () => payrollApi.saveAdjustment(start, employeeId, Number(workspace.querySelector("#adjust-bonus").value || 0), Number(workspace.querySelector("#adjust-advance").value || 0), workspace.querySelector("#adjust-note").value));
+      const original = rows.find(item => item.employeeId === employeeId)?.adjustmentNote ?? "";
+      const note = workspace.querySelector("#adjust-note").value.trim();
+      const clearNote = Boolean(original) && !note;
+      await withPayrollWrite(workspace, () => payrollApi.saveAdjustment(
+        start, employeeId, Number(workspace.querySelector("#adjust-bonus").value || 0),
+        Number(workspace.querySelector("#adjust-advance").value || 0),
+        note === original ? "" : note, clearNote
+      ));
       say("Bonus dan kasbon tersimpan.", "success");
       clearPayrollCache();
       await loadView(pageRoot());
@@ -772,7 +779,7 @@ function showAttendance(workspace) {
     const row = rows.find(item => item.employeeId === employeeId);
     workspace.querySelector("#adjust-bonus").value = row ? Number(row.bonusAmount || 0) : 0;
     workspace.querySelector("#adjust-advance").value = row ? Number(row.newAdvanceAmount || 0) : 0;
-    workspace.querySelector("#adjust-note").value = "";
+    workspace.querySelector("#adjust-note").value = row?.adjustmentNote ?? "";
     rememberForm(form);
   }
   updateAdjustmentFields();
