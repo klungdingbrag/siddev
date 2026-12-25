@@ -124,6 +124,23 @@ export function renderPayrollPage() {
       button.setAttribute("aria-busy", "true");
       form.setAttribute("aria-busy", "true");
       label.textContent = "Memeriksa…";
+      const spinner = button.querySelector(".payroll-save-spinner");
+      let rotation;
+      try {
+        if (spinner && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+          spinner.style.display = "inline-block";
+          // Use one rotation timeline. Older browsers keep the shared CSS animation.
+          if (typeof spinner.animate === "function") {
+            spinner.style.animation = "none";
+            rotation = spinner.animate(
+              [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
+              { duration: 800, iterations: Infinity, easing: "linear" }
+            );
+          }
+        }
+      } catch {
+        spinner?.style.removeProperty("animation");
+      }
       error.textContent = "";
       try {
         await payrollApi.login(form.querySelector("#payroll-username").value, form.querySelector("#payroll-password").value);
@@ -136,6 +153,10 @@ export function renderPayrollPage() {
         button.setAttribute("aria-busy", "false");
         form.setAttribute("aria-busy", "false");
         label.textContent = "Masuk";
+      } finally {
+        rotation?.cancel();
+        spinner?.style.removeProperty("animation");
+        spinner?.style.removeProperty("display");
       }
     });
     return;
