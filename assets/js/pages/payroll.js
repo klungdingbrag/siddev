@@ -586,7 +586,7 @@ function showAttendance(workspace) {
         '<label>Bonus minggu ini<input id="adjust-bonus" type="number" min="0" step="1" value="0" ' + (finalized ? "disabled" : "") + '></label>' +
         '<label>Kasbon baru<input id="adjust-advance" type="number" min="0" step="1" value="0" ' + (finalized ? "disabled" : "") + '></label>' +
         '<label>Catatan (opsional)<input id="adjust-note" maxlength="300" placeholder="Contoh: bonus target / kasbon pribadi" ' + (finalized ? "disabled" : "") + '></label>' +
-        '<div class="payroll-form-actions"><button class="btn btn-primary" type="submit" ' + (finalized || !employees.length ? "disabled" : "") + '>Simpan penyesuaian</button></div>' +
+        '<div class="payroll-form-actions"><button id="save-adjustment" class="btn btn-primary btn-sm payroll-save-attendance-btn" type="submit" aria-live="polite" aria-busy="false" ' + (finalized || !employees.length ? "disabled" : "") + '><span class="payroll-save-spinner" aria-hidden="true"></span><span data-adjust-label>Simpan penyesuaian</span></button></div>' +
       '</form><div class="payroll-inline-note">Kasbon yang belum tertutup oleh upah tersedia dibawa sebagai saldo ke periode berikutnya.</div></div>' +
     '<div class="payroll-preview-columns"><div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Ringkasan gaji mingguan</h3><p>Periode ' + dateText(start) + ' – ' + dateText(end) + ' · Pembayaran Sabtu</p></div><div class="payroll-panel-actions"><button id="payroll-export-summary-pdf" class="btn btn-light btn-sm" type="button" ' + (!rows.length ? "disabled" : "") + ' title="Cetak atau simpan ringkasan sebagai PDF">Cetak / Simpan PDF</button><span class="payroll-status ' + (finalized ? "is-ready" : "is-review") + '">' + (finalized ? "Final" : "Draft") + '</span></div></div>' +
       '<div class="payroll-table-wrap"><table class="payroll-table payroll-weekly-table"><thead><tr><th>Karyawan</th><th>Hadir</th><th>Upah pokok</th><th>Bonus</th><th>Kasbon dipotong</th><th>Estimasi bersih</th><th>Status pembayaran</th><th>Aksi</th></tr></thead><tbody>' +
@@ -784,11 +784,20 @@ function showAttendance(workspace) {
   });
   bindPayrollEvent(workspace.querySelector("#payroll-adjustment-form"), "submit", async event => {
     event.preventDefault();
+    const button = event.currentTarget.querySelector("#save-adjustment");
+    if (button.disabled || workspace.dataset.writing || workspace.inert) return;
     if (attendanceFormSnapshot(workspace) !== workspace.dataset.attendanceBaseline) {
       return say("Simpan absensi terlebih dahulu. Isian bonus dan kasbon tetap tersedia.", "info");
     }
     const employeeId = workspace.querySelector("#adjust-employee").value;
     if (!employeeId) return say("Pilih karyawan untuk penyesuaian.", "error");
+    const label = button.querySelector("[data-adjust-label]");
+    button.disabled = true;
+    button.classList.add("is-saving");
+    button.setAttribute("aria-busy", "true");
+    label.textContent = "Menyimpan…";
+    window.clearTimeout(attendanceSaveNoticeTimer);
+    attendanceSaveNoticeTimer = null;
     try {
       const original = rows.find(item => item.employeeId === employeeId)?.adjustmentNote ?? "";
       const note = workspace.querySelector("#adjust-note").value.trim();
@@ -797,10 +806,19 @@ function showAttendance(workspace) {
         start, employeeId, Number(workspace.querySelector("#adjust-bonus").value || 0),
         Number(workspace.querySelector("#adjust-advance").value || 0),
         note === original ? "" : note, clearNote
-      ), event.currentTarget.querySelector('[type="submit"]'));
-      say("Bonus dan kasbon tersimpan.", "success");
-      syncSavedPayroll(workspace);
-    } catch (error) { say(error.message, "error"); }
+      ));
+    } catch (error) {
+      if (workspace.isConnected) sayAttendanceSaveNotice(error.message || "Penyimpanan penyesuaian gagal.", "error");
+      return;
+    } finally {
+      button.disabled = false;
+      button.classList.remove("is-saving");
+      button.setAttribute("aria-busy", "false");
+      label.textContent = "Simpan penyesuaian";
+    }
+    if (!workspace.isConnected) return;
+    sayAttendanceSaveNotice("Bonus dan kasbon berhasil diperbarui.", "success");
+    syncSavedPayroll(workspace);
   });
   bindPayrollEvent(workspace.querySelector("#adjust-employee"), "change", updateAdjustmentFields);
   let lastEmployee;
