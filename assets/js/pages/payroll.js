@@ -1,4 +1,4 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-notes-v5";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-buttons-v6";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -120,10 +120,10 @@ export function renderPayrollPage() {
       if (button.disabled) return;
       const label = button.querySelector("[data-login-label]");
       button.disabled = true;
-      button.classList.add("is-loading");
+      button.classList.add("is-saving");
       button.setAttribute("aria-busy", "true");
       form.setAttribute("aria-busy", "true");
-      label.textContent = "Memeriksa login…";
+      label.textContent = "Memeriksa…";
       error.textContent = "";
       try {
         await payrollApi.login(form.querySelector("#payroll-username").value, form.querySelector("#payroll-password").value);
@@ -132,7 +132,7 @@ export function renderPayrollPage() {
       } catch (failure) {
         error.textContent = failure.message || "Login gagal.";
         button.disabled = false;
-        button.classList.remove("is-loading");
+        button.classList.remove("is-saving");
         button.setAttribute("aria-busy", "false");
         form.setAttribute("aria-busy", "false");
         label.textContent = "Masuk";
