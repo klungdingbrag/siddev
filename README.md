@@ -998,6 +998,8 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 
 #### Tahap 5B — sinkronisasi setelah penyimpanan
 
+Tambahan Simpan Penyesuaian (`b0e1be7`, `58e45c3`, `742b540`). Tombol memakai kelas dan spinner Simpan Absensi, label Menyimpan… dan notifikasi yang sama. Submit ganda diabaikan. Simulasi sukses dan gagal lulus. Periksa animasi dan hasil simpan di desktop sebelum mencentang tahap ini.
+
 Frontend saja. Setelah konfirmasi GAS, panel tetap terlihat selama data diperbarui. Absensi yang berhasil disimpan diperbarui di cache harian dalam minggu tersebut. Perubahan baru tidak ditimpa. Untuk karyawan, penyesuaian, finalisasi dan pembayaran, panel hanya bisa dibaca sampai sinkronisasi berhasil. Jika gagal, gunakan Refresh data di atas tanpa mengulang pembayaran.
 
 - Simulasi lokal lulus untuk simpan absensi, simpan dengan panel terkunci, gagal sinkron, edit baru dan respons usang.
