@@ -998,6 +998,8 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 
 #### Tahap 5B — sinkronisasi setelah penyimpanan
 
+Koreksi login (`4927f72`, `c8d3abe`, `49c6a86`). Saat Memeriksa…, Web Animations API memutar ikon 800 ms per putaran hingga permintaan selesai. CSS menjadi cadangan. Pengaturan pengurangan gerakan tetap dihormati. Simulasi alur lulus, putaran visual masih perlu dikonfirmasi di desktop.
+
 Tombol Masuk, Simpan absensi dan Simpan penyesuaian memakai kelas dasar yang sama, lebar 168 px dibatasi ruang tersedia, serta spinner `is-saving`. Masuk menampilkan “Memeriksa…” selama autentikasi. Simulasi sukses, gagal dan pencegahan submit ganda lulus. Review visual desktop dan seluler masih menunggu. Commit `e42f420`, `6307bfe`, `ba67dc8`, `83b1cc9`, `19b83e0`.
 
 Tambahan Simpan Penyesuaian (`b0e1be7`, `58e45c3`, `742b540`). Tombol memakai kelas dan spinner Simpan Absensi, label Menyimpan… dan notifikasi yang sama. Submit ganda diabaikan. Simulasi sukses dan gagal lulus. Periksa animasi dan hasil simpan di desktop sebelum mencentang tahap ini.
