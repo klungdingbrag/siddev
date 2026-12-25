@@ -991,9 +991,18 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 3. Perlindungan input saat navigasi — disetujui pengguna.
 - [x] 4. Validasi respons kosong atau tidak lengkap — disetujui pengguna.
 - [ ] 5. Pertahankan catatan bonus dan kasbon — implementasi selesai, menunggu review pengguna.
+- [ ] 5B. Sinkronisasi setelah penyimpanan — implementasi selesai, menunggu review pengguna.
 - [ ] 6. Permintaan bersamaan dan siklus sesi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Tahap 5B — sinkronisasi setelah penyimpanan
+
+Frontend saja. Setelah konfirmasi GAS, panel tetap terlihat selama data diperbarui. Absensi yang berhasil disimpan diperbarui di cache harian dalam minggu tersebut. Perubahan baru tidak ditimpa. Untuk karyawan, penyesuaian, finalisasi dan pembayaran, panel hanya bisa dibaca sampai sinkronisasi berhasil. Jika gagal, gunakan Refresh data di atas tanpa mengulang pembayaran.
+
+- Simulasi lokal lulus untuk simpan absensi, simpan dengan panel terkunci, gagal sinkron, edit baru dan respons usang.
+- Review desktop dengan data uji. Periksa pencarian, pilihan karyawan dan tanggal setelah simpan. Pastikan nominal serta status terbaru muncul dan tidak ada layar loading penuh setelah simpan.
+- Commit `5718021`, `7de4dfc`, `ceca25c`. Cache key `payroll-sync-v5b`.
 
 #### Tahap 5 — catatan bonus dan kasbon
 
