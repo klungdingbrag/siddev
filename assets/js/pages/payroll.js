@@ -33,6 +33,7 @@ let sessionExpiryTimer = null;
 let attendanceSaveNoticeTimer = null;
 const PAYROLL_CACHE_TTL_MS = 120000;
 const payrollViewCache = new Map();
+const payrollReads = new Map();
 let payrollCacheRevision = 0;
 window.addEventListener("payroll-session-expired", () => {
   window.clearTimeout(sessionExpiryTimer);
@@ -242,6 +243,7 @@ function payrollCacheKey() {
 function clearPayrollCache() {
   payrollViewCache.clear();
   currentData = null;
+  payrollReads.clear();
   payrollCacheRevision++;
 }
 
@@ -349,6 +351,11 @@ async function loadView(root, options = {}) {
   const key = payrollCacheKey();
   const revision = payrollCacheRevision;
   const cached = payrollViewCache.get(key);
+  const pending = payrollReads.get(key);
+  // A manual refresh supersedes an automatic read. Same-week navigation
+  // shares the active read, but only the latest caller may render it.
+  const manual = Boolean(options.force && !options.afterSave);
+  const reuse = pending && (!manual || pending.manual || pending.afterSave);
   const keepView = options.afterSave || (options.force && cached?.stale);
   workspace.inert = Boolean(cached?.locked);
   const preserve = options.preserveAttendance !== undefined && options.preserveAttendance !== null;
@@ -358,7 +365,7 @@ async function loadView(root, options = {}) {
       renderCurrentView(workspace);
     }
     const age = Date.now() - cached?.updatedAt;
-    if (!options.force && !cached.stale && age < PAYROLL_CACHE_TTL_MS) {
+    if (!pending && !options.force && !cached.stale && age < PAYROLL_CACHE_TTL_MS) {
       setPayrollCacheStatus("Cache data", cached.updatedAt);
       return;
     }
@@ -368,10 +375,18 @@ async function loadView(root, options = {}) {
     setPayrollCacheStatus("Memuat data terbaru");
   }
 
+  const read = {
+    promise: reuse ? pending.promise : fetchCurrentView(),
+    manual: manual || Boolean(reuse && pending.manual),
+    afterSave: Boolean(options.afterSave || (reuse && pending.afterSave))
+  };
+  payrollReads.set(key, read);
+  const active = () => payrollReads.get(key) === read &&
+    revision === payrollCacheRevision && workspace.isConnected;
   try {
-    const data = await fetchCurrentView();
+    const data = await read.promise;
     const updatedAt = Date.now();
-    if (revision !== payrollCacheRevision || !workspace.isConnected) return;
+    if (!active()) return;
     payrollViewCache.set(key, { data, updatedAt });
     if (payrollCacheKey() !== key) return;
     if (!workspace.dataset.writing) workspace.inert = false;
@@ -389,7 +404,7 @@ async function loadView(root, options = {}) {
     if (restore) restore();
     setPayrollCacheStatus("Data terbaru", updatedAt);
   } catch (error) {
-    if (revision !== payrollCacheRevision || !workspace.isConnected) return;
+    if (!active()) return;
     if (error.code === "SESSION_EXPIRED" || error.code === "SESSION_REQUIRED") {
       payrollApi.clearSession();
       clearPayrollCache();
@@ -397,9 +412,9 @@ async function loadView(root, options = {}) {
       return;
     }
     if (payrollCacheKey() !== key) return;
-    if (options.afterSave || cached?.stale) {
+    if (read.afterSave || cached?.stale) {
       setPayrollCacheStatus("Sinkronisasi gagal · klik Refresh data");
-      say((options.afterSave ? "Data tersimpan. " : "") + "Tampilan belum sinkron. Klik Refresh data.", "error");
+      say((read.afterSave ? "Data tersimpan. " : "") + "Tampilan belum sinkron. Klik Refresh data.", "error");
       return;
     }
     if (workspace.dataset.writing || hasPayrollEdits(workspace)) return;
@@ -415,6 +430,8 @@ async function loadView(root, options = {}) {
     workspace.innerHTML = '<div class="payroll-error">' + htmlEscape(error.message) + '</div><button class="btn btn-light" data-retry type="button">Coba lagi</button>';
     setPayrollCacheStatus("Data belum tersedia");
     bindPayrollEvent(workspace.querySelector("[data-retry]"), "click", () => loadView(root, { force: true }));
+  } finally {
+    if (payrollReads.get(key) === read) payrollReads.delete(key);
   }
 }
 
@@ -440,6 +457,7 @@ function attendanceFormSnapshot(workspace) {
 function syncSavedPayroll(workspace, attendanceOnly = false) {
   if (!workspace.isConnected) return;
   const key = payrollCacheKey();
+  payrollReads.clear();
   payrollCacheRevision++;
   for (const [id, entry] of payrollViewCache) {
     if (id === key || view === "employees" || id.startsWith("attendance-week:")) {
