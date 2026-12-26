@@ -993,9 +993,20 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [ ] 5. Pertahankan catatan bonus dan kasbon — implementasi selesai, menunggu review pengguna.
 - [ ] 5B. Sinkronisasi setelah penyimpanan — implementasi selesai, menunggu review pengguna.
 - [x] 5C. Tabel bonus dan kasbon mingguan — pengguna mengonfirmasi pembaruan GAS, deployment dan hasil berhasil.
-- [ ] 6. Permintaan bersamaan dan siklus sesi.
+- [ ] 6A. Catat Bayar dan rekonsiliasi — implementasi `f0977a6` selesai, menunggu deployment dan review pengguna.
+- [ ] 6B–6D. Permintaan bersamaan, siklus sesi dan konflik absensi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Tahap 6A — Catat Bayar
+
+[Commit f0977a6](https://github.com/klungdingbrag/siddev/commit/f0977a603f9a4cfa373d203a65f1c0dfba23b079) hanya mengubah `code-payroll/Code.gs`. Di dalam kunci skrip, GAS memeriksa periode, rincian dan pembayaran berdasarkan ID karyawan. Satu batch Sheets mencatat pembayaran dan audit, termasuk perubahan status menjadi PAID hanya pada pembayaran terakhir. Kontrak frontend dan rumus tetap. Tidak ada transfer bank otomatis.
+
+- [x] Simulasi dengan Sheets tiruan menggunakan pembentuk batch GAS. Nominal salah dan pembayaran ulang ditolak. Pembayaran pertama tetap FINALIZED. Jika batch terakhir ditolak, simulasi tidak menulis apa pun. Jika respons hilang sesudah komit, klik ulang ditolak dan hanya satu pembayaran per karyawan tersimpan.
+- [x] Simulasi riwayat lama dengan status belum diperbarui dan audit hilang mendeteksi PERIOD_STATUS dan MISSING_AUDIT tanpa mengubah data.
+- [ ] Salin Code.gs ke GAS Payroll, simpan dan jalankan `auditPayrollPayments6A` di editor. Fungsi baca saja, tanpa endpoint publik baru. Periksa `affectedPeriods` dan `findings`. Jika ada temuan, cocokkan dengan bukti pembayaran dan jangan ulangi pembayaran. Audit memeriksa konsistensi internal, bukan bukti transfer.
+- [ ] Perbarui versi deployment yang sama, pertahankan layanan Sheets dan cek build `payroll-payments-v6a`. Tidak perlu menjalankan Setup. Uji pada salinan data atau tinjau pembayaran riil berikutnya setelah dilakukan. Periksa PayrollPayments, PayrollPeriods dan PayrollAuditLog. Bila respons terputus, refresh dan periksa hasil sebelum bertindak.
+- [ ] Konfirmasi pengguna sebelum melanjutkan 6B.
 
 #### Audit ulang Payroll sesudah 5C
 
