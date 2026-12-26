@@ -84,6 +84,7 @@ export const payrollApi = Object.freeze({
   getAttendanceWeek: weekStart => post(Object.assign({ action: "getAttendanceWeek", weekStart }, sessionPayload())),
   saveAttendance: (date, entries) => post(Object.assign({ action: "saveAttendance", date, entries }, sessionPayload())),
   getSummary: weekStart => post(Object.assign({ action: "getPayrollSummary", weekStart }, sessionPayload())),
+  saveAdjustments: (weekStart, entries) => post(Object.assign({ action: "savePayrollAdjustments", weekStart, entries }, sessionPayload())),
   saveAdjustment: (weekStart, employeeId, bonusAmount, advanceAmount, note = "", clearNote = false) => post(Object.assign({ action: "savePayrollAdjustment", weekStart, employeeId, bonusAmount, advanceAmount, note, clearNote }, sessionPayload())),
   finalize: weekStart => post(Object.assign({ action: "finalizePayroll", weekStart }, sessionPayload())),
   recordPayment: (weekStart, employeeId, amount, method) => post(Object.assign({ action: "recordPayrollPayment", weekStart, employeeId, amount, method }, sessionPayload()))
