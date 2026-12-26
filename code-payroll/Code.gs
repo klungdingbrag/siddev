@@ -5,7 +5,7 @@
  * All sensitive actions use POST and require a short-lived server-side session.
  */
 
-var PAYROLL_BUILD = "2026-12-12-payroll-api-v1";
+var PAYROLL_BUILD = "payroll-adjustments-v5c";
 var PAYROLL_SESSION_TTL_SECONDS = 600;
 var PAYROLL_LOGIN_WINDOW_SECONDS = 900;
 var PAYROLL_LOGIN_MAX_FAILURES = 5;
@@ -75,6 +75,8 @@ function payrollDispatch_(action, payload, session) {
       return payrollGetSummary_(payload);
     case "getPayrollDetail":
       return payrollGetDetail_(payload);
+    case "savePayrollAdjustments":
+      return payrollSaveAdjustments_(payload, session);
     case "savePayrollAdjustment":
       return payrollSaveAdjustment_(payload, session);
     case "finalizePayroll":
@@ -649,6 +651,61 @@ function payrollGetDetail_(payload) {
 
   var rows = (summary.rows || []).filter(function(row) { return row.employeeId === employeeId; });
   return { period: summary.period, rows: rows, missingAttendanceCount: summary.missingAttendanceCount, policyReady: summary.policyReady };
+}
+
+// Validate the entire weekly edit before committing rows and audit together.
+function payrollSaveAdjustments_(payload, session) {
+  return payrollWithLock_(function() {
+    var week = payrollWeekStart_(payload.weekStart);
+    var period = payrollFindPeriod_(week);
+    if (period && String(period.status) !== "DRAFT") {
+      payrollThrow_("PERIOD_ALREADY_FINALIZED", "Periode sudah terkunci.");
+    }
+    if (!Array.isArray(payload.entries) || !payload.entries.length) {
+      payrollThrow_("EMPTY_ADJUSTMENTS", "Tidak ada perubahan penyesuaian.");
+    }
+    var employees = new Map();
+    payrollReadRecords_("PayrollEmployees").map(payrollEmployeeFromRecord_).forEach(function(employee) {
+      employees.set(employee.employeeId, employee);
+    });
+    var previous = new Map();
+    payrollReadRecords_("PayrollAdjustments").forEach(function(record) {
+      if (payrollWeekStart_(record.week_start) !== week) return;
+      var id = String(record.employee_id);
+      if (previous.has(id)) payrollThrow_("DUPLICATE_ADJUSTMENT", "Ada penyesuaian ganda pada minggu ini. Periksa Spreadsheet.");
+      previous.set(id, record);
+    });
+    var now = new Date().toISOString();
+    var seen = new Set();
+    var records = payload.entries.map(function(entry) {
+      var id = String(entry && entry.employeeId || "").trim();
+      var employee = employees.get(id);
+      if (!employee || seen.has(id) || !payrollEmployeeActiveDatesForWeek_(employee, week).length) {
+        payrollThrow_("INVALID_EMPLOYEE", "Karyawan ganda atau tidak aktif dalam periode ini.");
+      }
+      seen.add(id);
+      var old = previous.get(id);
+      var base = entry.original;
+      if (!base || base.bonusAmount !== Number(old && old.bonus_amount || 0) ||
+          base.advanceAmount !== Number(old && old.advance_amount || 0) ||
+          base.note !== String(old && old.note || "")) {
+        payrollThrow_("ADJUSTMENT_CONFLICT", "Data berubah untuk " + employee.name + ". Catat perubahan Anda, lalu muat ulang sebelum menyimpan kembali.");
+      }
+      if (typeof entry.bonusAmount !== "number" || typeof entry.advanceAmount !== "number" ||
+          typeof entry.note !== "string") payrollThrow_("INVALID_ADJUSTMENT", "Penyesuaian tidak lengkap.");
+      return {
+        adjustment_id: old ? old.adjustment_id : "ADJ-" + Utilities.getUuid(),
+        week_start: week, employee_id: id,
+        bonus_amount: payrollAmount_(entry.bonusAmount, "Bonus", true),
+        advance_amount: payrollAmount_(entry.advanceAmount, "Kasbon baru", true),
+        note: entry.note === base.note ? base.note : payrollCleanText_(entry.note, 300, false, "Catatan"),
+        created_at: old ? old.created_at : now, updated_at: now, updated_by: session.username
+      };
+    });
+    payrollCommitBatch_([{ name: "PayrollAdjustments", records: records }], session.username,
+      "SAVE_ADJUSTMENTS", "adjustment_week", week, records.length + " penyesuaian mingguan disimpan.");
+    return { weekStart: week, savedRows: records.length };
+  });
 }
 
 function payrollSaveAdjustment_(payload, session) {
