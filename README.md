@@ -992,10 +992,27 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 4. Validasi respons kosong atau tidak lengkap — disetujui pengguna.
 - [ ] 5. Pertahankan catatan bonus dan kasbon — implementasi selesai, menunggu review pengguna.
 - [ ] 5B. Sinkronisasi setelah penyimpanan — implementasi selesai, menunggu review pengguna.
-- [ ] 5C. Tabel bonus dan kasbon mingguan — menunggu deployment dan review desktop.
+- [x] 5C. Tabel bonus dan kasbon mingguan — pengguna mengonfirmasi pembaruan GAS, deployment dan hasil berhasil.
 - [ ] 6. Permintaan bersamaan dan siklus sesi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Audit ulang Payroll sesudah 5C
+
+Acuan kode `e8f4fba` pada `ui/ux-polish-v3`. Pemeriksaan sumber frontend, CSS, klien, GAS dan Setup, serta simulasi terisolasi tanpa data toko. Belum menguji antarmuka login langsung, perangkat seluler atau printer fisik. Keberhasilan 5C dilaporkan pengguna. Status 5 dan 5B tetap terpisah. Daftar ini adalah usulan urutan uji dan perbaikan, belum diterapkan.
+
+**Alur saat ini.** Router di [app.js](assets/js/app.js) memanggil [payroll.js](assets/js/pages/payroll.js). [Klien](assets/js/api/payroll-client.js) menyimpan sesi per tab, mengirim POST dengan batas 30 detik dan meneruskan kejadian sesi berakhir. Cache tampilan 120 detik. Absensi seminggu dan rekap diminta paralel. [Editor penyesuaian](assets/js/pages/payroll-adjustments.js) mengirim baris berubah beserta nilai awal. [GAS](code-payroll/Code.gs) memvalidasi sesi, memeriksa periode dan menjalankan penulisan terkunci. Absensi, penyesuaian dan finalisasi masing-masing sudah memakai batch bersama log. Pembayaran memiliki jalur tersendiri. PDF, slip dot matrix dan pesan WhatsApp dibentuk di browser.
+
+| Prioritas | Temuan dan bukti | Kriteria verifikasi sebelum dicentang |
+|---|---|---|
+| [ ] 6A · Tinggi | `payrollRecordPayment_` menambah pembayaran, memperbarui periode dan mencatat audit terpisah. Simulasi satu karyawan dengan kegagalan penulisan periode menghasilkan satu pembayaran, periode FINALIZED, nol audit dan PAYMENT_ALREADY_RECORDED saat dicoba ulang. | Satukan pembayaran, status dan log dalam satu batch. Uji kegagalan, pembayaran terakhir, klik ulang dan respons hilang. Periksa ketidaksesuaian lama secara baca saja. |
+| [ ] 6B · Tinggi | `loadView` tidak membedakan dua pembacaan untuk kunci dan revisi sama. Simulasi respons kedua selesai dahulu menghasilkan tampilan dan cache berisi respons pertama. | Gabungkan permintaan identik atau batasi penerapan ke hasil terbaru. Uji pindah hari dan refresh bersamaan. |
+| [ ] 6C · Tinggi | `payroll-session-expired` memanggil render tanpa memeriksa halaman aktif. Respons lama juga dapat menghapus sesi baru. | Uji keluar halaman saat request tertunda, login ulang dan sesi 10 menit. Respons sesi lama tidak boleh mengganti halaman atau menghapus sesi lain. |
+| [ ] 6D · Tinggi | Simpan Absensi mengirim seluruh baris tanpa nilai awal. Dua admin bisa saling menimpa. Input .att-note tidak dirender tetapi string kosong selalu dikirim dan ditulis. | Uji dua tab, tolak konflik dan pertahankan catatan absensi lama bila tidak diedit. Pertahankan aturan belum dicentang dan konfirmasi baris tersembunyi. |
+| [ ] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
+| [ ] 7B · Sedang | Rekap membaca PayrollDetails per karyawan. Upah draf mengikuti tarif master saat ini. Tanggal hari ini mengikuti zona perangkat di web dan zona proyek di GAS. | Ukur jumlah baca sebelum dan sesudah pengelompokan, uji Sabtu–Minggu dan perubahan tarif di tengah periode. Sepakati tanggal efektif tarif sebelum perubahan rumus. |
+| [ ] 8A · Sedang | Ekspor ringkasan memakai data saat panel dibentuk, termasuk ketika ada edit yang belum disimpan. Peringatan draf belum membedakan edit lokal. | Peringatkan bila belum disimpan atau sinkronisasi gagal. Cocokkan nilai rekap, PDF, slip dan WhatsApp. |
+| [ ] 8B · Pemeliharaan | `showSummary` lama masih ada di samping `showAttendance`. Tarif 10000 dan 20000 ditulis langsung di tampilan sementara GAS menyediakan tarif. Tabel penyesuaian memiliki lebar minimum 710 px. | Pastikan jalur lama tidak dipakai, cocokkan pratinjau dengan tarif GAS, uji pencarian dan tombol simpan pada layar sempit serta cetak TM-U220B. |
 
 #### Tahap 5C — tabel bonus dan kasbon
 
@@ -1004,7 +1021,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 5C.3 Tabel mengganti dropdown pada editor mingguan. Periode final hanya menampilkan nominal terkunci karena rekaman final tidak memuat catatan.
 - [x] 5C.4 Total mencakup semua baris. Pencarian tidak membuang perubahan tersembunyi. Isi 0 untuk membatalkan nominal, kosongkan catatan untuk menghapusnya.
 - [x] 5C.5 Satu submit untuk baris yang berubah, notifikasi dan sinkronisasi 5B.
-- [ ] 5C.6 Simulasi lokal data tiruan lulus (total, filter, catatan, nol, duplikasi, konflik, validasi dan periode terkunci). Deployment dan review desktop belum dikonfirmasi.
+- [x] 5C.6 Simulasi lokal lulus. Pengguna melaporkan deployment dan review berhasil.
 
 Salin `code-payroll/Code.gs` ke GAS Payroll dan buat versi baru pada deployment yang sama. Pertahankan layanan Google Sheets API. Tidak perlu setup ulang. Health check harus menampilkan `payroll-adjustments-v5c`. Uji pada draf dengan dua karyawan, sembunyikan satu melalui pencarian, periksa total dan konfirmasi, simpan lalu buka kembali. Periksa baris yang tidak diedit dan kunci periode final tanpa melakukan finalisasi baru.
 
