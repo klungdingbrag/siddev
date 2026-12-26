@@ -1,4 +1,5 @@
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-buttons-v6";
+import { adjustmentPanel, bindAdjustments } from "./payroll-adjustments.js?v=payroll-adjustments-v5c";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-adjustments-v5c";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -454,7 +455,7 @@ function syncSavedPayroll(workspace, attendanceOnly = false) {
 }
 
 function restorePayrollControls(workspace) {
-  const controls = ["employee-search", "attendance-search", "adjust-employee", "payroll-slip-employee", "payroll-paper-width"]
+  const controls = ["employee-search", "attendance-search", "adjust-search", "payroll-slip-employee", "payroll-paper-width"]
     .map(id => workspace.querySelector("#" + id)).filter(Boolean)
     .map(el => [el.id, el.value, el.tagName === "SELECT" ? "change" : "input"]);
   return () => {
@@ -601,14 +602,7 @@ function showAttendance(workspace) {
             '<td class="payroll-day-pay" data-att-pay>' + dailyEstimate + '</td></tr>';
         }).join("") : '<tr><td colspan="6" class="payroll-empty">Belum ada karyawan aktif pada tanggal ini.</td></tr>') +
       '</tbody></table></div><div class="payroll-table-foot"><span>Terlambat Rp10.000/jam · Lembur Rp20.000/jam · Input per 15 menit</span><span>Catatan absensi tersimpan di Spreadsheet</span><button id="save-attendance" class="btn btn-primary btn-sm payroll-save-attendance-btn" type="button" aria-live="polite" aria-busy="false" ' + (attendance.editable ? "" : "disabled") + '><span class="payroll-save-spinner" aria-hidden="true"></span><span data-save-attendance-label>Simpan absensi</span></button></div></div>' +
-    '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Input bonus & kasbon minggu ini</h3><p>Bonus manual dan kasbon baru dicatat untuk karyawan terpilih. Saldo kasbon lama ikut dihitung pada ringkasan.</p></div><span class="payroll-status ' + (finalized ? "is-ready" : "is-review") + '">Periode ' + (finalized ? "difinalisasi" : "draft") + '</span></div>' +
-      '<form id="payroll-adjustment-form" class="payroll-form-grid">' +
-        '<label>Karyawan<select id="adjust-employee" ' + (finalized || !employees.length ? "disabled" : "") + '>' + employees.map(employee => '<option value="' + htmlEscape(employee.employeeId) + '">' + htmlEscape(employee.name) + '</option>').join("") + '</select></label>' +
-        '<label>Bonus minggu ini<input id="adjust-bonus" type="number" min="0" step="1" value="0" ' + (finalized ? "disabled" : "") + '></label>' +
-        '<label>Kasbon baru<input id="adjust-advance" type="number" min="0" step="1" value="0" ' + (finalized ? "disabled" : "") + '></label>' +
-        '<label>Catatan (opsional)<input id="adjust-note" maxlength="300" placeholder="Contoh: bonus target / kasbon pribadi" ' + (finalized ? "disabled" : "") + '></label>' +
-        '<div class="payroll-form-actions"><button id="save-adjustment" class="btn btn-primary btn-sm payroll-save-attendance-btn" type="submit" aria-live="polite" aria-busy="false" ' + (finalized || !employees.length ? "disabled" : "") + '><span class="payroll-save-spinner" aria-hidden="true"></span><span data-adjust-label>Simpan penyesuaian</span></button></div>' +
-      '</form><div class="payroll-inline-note">Kasbon yang belum tertutup oleh upah tersedia dibawa sebagai saldo ke periode berikutnya.</div></div>' +
+    adjustmentPanel(rows, finalized, htmlEscape) +
     '<div class="payroll-preview-columns"><div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Ringkasan gaji mingguan</h3><p>Periode ' + dateText(start) + ' – ' + dateText(end) + ' · Pembayaran Sabtu</p></div><div class="payroll-panel-actions"><button id="payroll-export-summary-pdf" class="btn btn-light btn-sm" type="button" ' + (!rows.length ? "disabled" : "") + ' title="Cetak atau simpan ringkasan sebagai PDF">Cetak / Simpan PDF</button><span class="payroll-status ' + (finalized ? "is-ready" : "is-review") + '">' + (finalized ? "Final" : "Draft") + '</span></div></div>' +
       '<div class="payroll-table-wrap"><table class="payroll-table payroll-weekly-table"><thead><tr><th>Karyawan</th><th>Hadir</th><th>Upah pokok</th><th>Bonus</th><th>Kasbon dipotong</th><th>Estimasi bersih</th><th>Status pembayaran</th><th>Aksi</th></tr></thead><tbody>' +
         (rows.length ? rows.map(row => {
@@ -803,6 +797,8 @@ function showAttendance(workspace) {
       }
     }
   });
+  const readAdjustments = bindAdjustments(workspace, rows, finalized);
+  rememberForm(workspace.querySelector("#payroll-adjustment-form"));
   bindPayrollEvent(workspace.querySelector("#payroll-adjustment-form"), "submit", async event => {
     event.preventDefault();
     const button = event.currentTarget.querySelector("#save-adjustment");
@@ -810,8 +806,10 @@ function showAttendance(workspace) {
     if (attendanceFormSnapshot(workspace) !== workspace.dataset.attendanceBaseline) {
       return say("Simpan absensi terlebih dahulu. Isian bonus dan kasbon tetap tersedia.", "info");
     }
-    const employeeId = workspace.querySelector("#adjust-employee").value;
-    if (!employeeId) return say("Pilih karyawan untuk penyesuaian.", "error");
+    const { entries, hiddenChanges } = readAdjustments();
+    if (button.disabled || finalized) return;
+    if (hiddenChanges && !confirm("Simpan semua " + entries.length + " perubahan, termasuk " +
+        hiddenChanges + " karyawan yang tersembunyi oleh pencarian?")) return;
     const label = button.querySelector("[data-adjust-label]");
     button.disabled = true;
     button.classList.add("is-saving");
@@ -820,14 +818,10 @@ function showAttendance(workspace) {
     window.clearTimeout(attendanceSaveNoticeTimer);
     attendanceSaveNoticeTimer = null;
     try {
-      const original = rows.find(item => item.employeeId === employeeId)?.adjustmentNote ?? "";
-      const note = workspace.querySelector("#adjust-note").value.trim();
-      const clearNote = Boolean(original) && !note;
-      await withPayrollWrite(workspace, () => payrollApi.saveAdjustment(
-        start, employeeId, Number(workspace.querySelector("#adjust-bonus").value || 0),
-        Number(workspace.querySelector("#adjust-advance").value || 0),
-        note === original ? "" : note, clearNote
-      ));
+      const result = await withPayrollWrite(workspace, () => payrollApi.saveAdjustments(start, entries));
+      if (result?.weekStart !== start || result.savedRows !== entries.length) {
+        throw new Error("Konfirmasi belum lengkap. Periksa data sebelum mencoba kembali.");
+      }
     } catch (error) {
       if (workspace.isConnected) sayAttendanceSaveNotice(error.message || "Penyimpanan penyesuaian gagal.", "error");
       return;
@@ -838,27 +832,10 @@ function showAttendance(workspace) {
       label.textContent = "Simpan penyesuaian";
     }
     if (!workspace.isConnected) return;
-    sayAttendanceSaveNotice("Bonus dan kasbon berhasil diperbarui.", "success");
+    sayAttendanceSaveNotice(entries.length + " penyesuaian berhasil disimpan.", "success");
     syncSavedPayroll(workspace);
   });
-  bindPayrollEvent(workspace.querySelector("#adjust-employee"), "change", updateAdjustmentFields);
-  let lastEmployee;
-  function updateAdjustmentFields() {
-    const form = workspace.querySelector("#payroll-adjustment-form");
-    const picker = workspace.querySelector("#adjust-employee");
-    if (formChanged(form) && !confirm("Buang perubahan bonus dan kasbon untuk mengganti karyawan?")) {
-      picker.value = lastEmployee;
-      return;
-    }
-    lastEmployee = picker.value;
-    const employeeId = workspace.querySelector("#adjust-employee").value;
-    const row = rows.find(item => item.employeeId === employeeId);
-    workspace.querySelector("#adjust-bonus").value = row ? Number(row.bonusAmount || 0) : 0;
-    workspace.querySelector("#adjust-advance").value = row ? Number(row.newAdvanceAmount || 0) : 0;
-    workspace.querySelector("#adjust-note").value = row?.adjustmentNote ?? "";
-    rememberForm(form);
-  }
-  updateAdjustmentFields();
+
 
   bindPayrollEvent(workspace.querySelector("#payroll-export-summary-pdf"), "click", () => {
     printPayrollSummary(rows, summary, period);
