@@ -992,9 +992,23 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 4. Validasi respons kosong atau tidak lengkap — disetujui pengguna.
 - [ ] 5. Pertahankan catatan bonus dan kasbon — implementasi selesai, menunggu review pengguna.
 - [ ] 5B. Sinkronisasi setelah penyimpanan — implementasi selesai, menunggu review pengguna.
+- [ ] 5C. Tabel bonus dan kasbon mingguan — menunggu deployment dan review desktop.
 - [ ] 6. Permintaan bersamaan dan siklus sesi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
+
+#### Tahap 5C — tabel bonus dan kasbon
+
+- [x] 5C.1 Audit. Daftar mengikuti karyawan dalam rekap periode. Gunakan kembali PayrollAdjustments dan PayrollAuditLog.
+- [x] 5C.2 GAS. savePayrollAdjustments memeriksa sesi, periode, karyawan, nominal, duplikasi dan konflik nilai awal di dalam alur simpan. Satu payrollCommitBatch_ untuk perubahan dan audit. Endpoint lama dipertahankan.
+- [x] 5C.3 Tabel mengganti dropdown pada editor mingguan. Periode final hanya menampilkan nominal terkunci karena rekaman final tidak memuat catatan.
+- [x] 5C.4 Total mencakup semua baris. Pencarian tidak membuang perubahan tersembunyi. Isi 0 untuk membatalkan nominal, kosongkan catatan untuk menghapusnya.
+- [x] 5C.5 Satu submit untuk baris yang berubah, notifikasi dan sinkronisasi 5B.
+- [ ] 5C.6 Simulasi lokal data tiruan lulus (total, filter, catatan, nol, duplikasi, konflik, validasi dan periode terkunci). Deployment dan review desktop belum dikonfirmasi.
+
+Salin `code-payroll/Code.gs` ke GAS Payroll dan buat versi baru pada deployment yang sama. Pertahankan layanan Google Sheets API. Tidak perlu setup ulang. Health check harus menampilkan `payroll-adjustments-v5c`. Uji pada draf dengan dua karyawan, sembunyikan satu melalui pencarian, periksa total dan konfirmasi, simpan lalu buka kembali. Periksa baris yang tidak diedit dan kunci periode final tanpa melakukan finalisasi baru.
+
+Commit `829d901`, `9fc1678`, `7186608`, `ce270d0`, `4c6af32`, `bfe6b34`, `e8f4fba`.
 
 #### Tahap 5B — sinkronisasi setelah penyimpanan
 
