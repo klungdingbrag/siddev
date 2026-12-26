@@ -994,7 +994,16 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [ ] 5B. Sinkronisasi setelah penyimpanan — implementasi selesai, menunggu review pengguna.
 - [x] 5C. Tabel bonus dan kasbon mingguan — pengguna mengonfirmasi pembaruan GAS, deployment dan hasil berhasil.
 - [x] 6A. Catat Bayar dan rekonsiliasi — deployment dan diagnostik dikonfirmasi. Pembayaran riil berikutnya tetap dipantau.
-- [ ] 6B–6D. Permintaan bersamaan, siklus sesi dan konflik absensi.
+- [ ] 6B. Permintaan bersamaan — implementasi selesai, menunggu review desktop.
+- [ ] 6C–6D. Siklus sesi dan konflik absensi.
+
+#### Tahap 6B — urutan respons Payroll
+
+Frontend saja. `payrollReads` melacak pembacaan per minggu atau daftar karyawan. Pindah hari dalam minggu yang sama memakai pembacaan yang masih berlangsung. Refresh manual dapat menggantikan pembacaan otomatis, tetapi mengikuti sinkronisasi sesudah simpan. Hanya pemanggil terakhir untuk kunci tersebut yang boleh memperbarui cache atau menangani hasil di panel. Perubahan revisi membatalkan pengaruh hasil lama tanpa membatalkan proses GAS. TTL tetap 120 detik.
+
+- [x] Simulasi fungsi loadView dengan respons tiruan lulus untuk urutan terbalik, kesalahan lama, cache segar, pembacaan bersama, pergantian minggu, perlindungan draf, invalidasi setelah simpan, kegagalan dan percobaan ulang.
+- [ ] Desktop. Klik Refresh lalu pilih beberapa hari dengan cepat tanpa mengedit. Pastikan hari terakhir tetap dipilih, nilai sesuai, dan status berhenti memuat. Ulangi dengan berganti minggu dan kembali ke minggu ini. Tidak perlu membuat pembayaran.
+- Commit 6A `a210d8b`. Implementasi 6B `02ae35a`, `d98e161`, `625b10f`. Cache key `payroll-reads-v6b`. Penanganan sesi lintas halaman tetap masuk 6C.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
 
