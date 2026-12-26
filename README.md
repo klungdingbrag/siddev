@@ -993,7 +993,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [ ] 5. Pertahankan catatan bonus dan kasbon — implementasi selesai, menunggu review pengguna.
 - [ ] 5B. Sinkronisasi setelah penyimpanan — implementasi selesai, menunggu review pengguna.
 - [x] 5C. Tabel bonus dan kasbon mingguan — pengguna mengonfirmasi pembaruan GAS, deployment dan hasil berhasil.
-- [ ] 6A. Catat Bayar dan rekonsiliasi — implementasi `f0977a6` selesai, menunggu deployment dan review pengguna.
+- [x] 6A. Catat Bayar dan rekonsiliasi — deployment dan diagnostik dikonfirmasi. Pembayaran riil berikutnya tetap dipantau.
 - [ ] 6B–6D. Permintaan bersamaan, siklus sesi dan konflik absensi.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
@@ -1004,9 +1004,10 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 
 - [x] Simulasi dengan Sheets tiruan menggunakan pembentuk batch GAS. Nominal salah dan pembayaran ulang ditolak. Pembayaran pertama tetap FINALIZED. Jika batch terakhir ditolak, simulasi tidak menulis apa pun. Jika respons hilang sesudah komit, klik ulang ditolak dan hanya satu pembayaran per karyawan tersimpan.
 - [x] Simulasi riwayat lama dengan status belum diperbarui dan audit hilang mendeteksi PERIOD_STATUS dan MISSING_AUDIT tanpa mengubah data.
-- [ ] Salin Code.gs ke GAS Payroll, simpan dan jalankan `auditPayrollPayments6A` di editor. Fungsi baca saja, tanpa endpoint publik baru. Periksa `affectedPeriods` dan `findings`. Jika ada temuan, cocokkan dengan bukti pembayaran dan jangan ulangi pembayaran. Audit memeriksa konsistensi internal, bukan bukti transfer.
-- [ ] Perbarui versi deployment yang sama, pertahankan layanan Sheets dan cek build `payroll-payments-v6a`. Tidak perlu menjalankan Setup. Uji pada salinan data atau tinjau pembayaran riil berikutnya setelah dilakukan. Periksa PayrollPayments, PayrollPeriods dan PayrollAuditLog. Bila respons terputus, refresh dan periksa hasil sebelum bertindak.
-- [ ] Konfirmasi pengguna sebelum melanjutkan 6B.
+- [x] Hasil auditPayrollPayments6A dari pengguna menunjukkan 2 periode diperiksa, 0 terdampak dan findings kosong.
+- [x] Health check dari pengguna mengonfirmasi build `payroll-payments-v6a` aktif.
+- [ ] Pemantauan terpisah saat pembayaran riil berikutnya. Cocokkan PayrollPayments, PayrollPeriods dan PayrollAuditLog. Health check tidak menguji pembayaran.
+- [x] Pengguna meminta lanjut ke 6B.
 
 #### Audit ulang Payroll sesudah 5C
 
