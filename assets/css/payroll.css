@@ -253,3 +253,17 @@
   #payroll-slip-print.payroll-receipt-paper > strong,
   #payroll-slip-print.payroll-receipt-paper > small{display:block;text-align:center;margin:0 0 4px}
 }
+
+/* Weekly adjustments: scoped to the editor, never the payslip. */
+.payroll-adjustments .payroll-table{table-layout:fixed;min-width:710px}
+.payroll-adjustments thead th:first-child{width:28%}
+.payroll-adjustments thead th:nth-child(2),.payroll-adjustments thead th:nth-child(3){width:22%;text-align:right}
+.payroll-adjustments tbody th{background:transparent;color:var(--text);white-space:normal;overflow-wrap:anywhere;font-size:12px}
+.payroll-adjustments input[data-money],.payroll-adjustments tfoot td{text-align:right;font-variant-numeric:tabular-nums}
+.payroll-adjustments input[aria-invalid=true]{border-color:#b42318}
+.payroll-adjustments .is-edited{background:#eff6ff}
+.payroll-adjustments .is-edited th{box-shadow:inset 3px 0 var(--ui-primary,#2563eb)}
+.payroll-adjustments tfoot td{background:#f8fafc;font-weight:700;padding-inline:22px}
+.payroll-adjustments [data-empty]{text-align:center;color:var(--muted)}
+.payroll-adjustments .payroll-search{width:min(100%,240px)}
+@media(max-width:600px){.payroll-adjustments .payroll-search{width:100%}}
