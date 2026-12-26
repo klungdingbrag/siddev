@@ -5,7 +5,7 @@
  * All sensitive actions use POST and require a short-lived server-side session.
  */
 
-var PAYROLL_BUILD = "payroll-adjustments-v5c";
+var PAYROLL_BUILD = "payroll-payments-v6a";
 var PAYROLL_SESSION_TTL_SECONDS = 600;
 var PAYROLL_LOGIN_WINDOW_SECONDS = 900;
 var PAYROLL_LOGIN_MAX_FAILURES = 5;
@@ -1005,24 +1005,84 @@ function payrollFinalize_(payload, session) {
   });
 }
 
+// Reconcile by employee, never by the number of payment rows alone.
+function payrollPaymentState_(period, details, payments) {
+  var due = new Map(), paid = new Set(), issues = new Set();
+  details.forEach(function(row) {
+    var id = String(row.employee_id || "");
+    if (!id || due.has(id) || row.net_pay === "" || !Number.isSafeInteger(Number(row.net_pay)) ||
+        Number(row.net_pay) < 0) issues.add("INVALID_DETAIL");
+    due.set(id, row);
+  });
+  if (!due.size || due.size !== Number(period.employee_count)) issues.add("DETAIL_COUNT");
+  payments.forEach(function(row) {
+    var id = String(row.employee_id || "");
+    if (paid.has(id)) issues.add("DUPLICATE_PAYMENT");
+    if (!due.has(id)) issues.add("UNKNOWN_EMPLOYEE");
+    else if (row.amount === "" || Number(row.amount) !== Number(due.get(id).net_pay)) issues.add("AMOUNT_MISMATCH");
+    paid.add(id);
+  });
+  if ((String(period.status) === "PAID") !== (due.size > 0 && paid.size === due.size)) issues.add("PERIOD_STATUS");
+  return { due: due, paid: paid, issues: Array.from(issues) };
+}
+
+// Run manually in the payroll editor. No API route and no changes to historical rows.
+function auditPayrollPayments6A() {
+  return payrollWithLock_(function() {
+    var groups = new Map(), findings = [];
+    function group(id) {
+      id = String(id);
+      if (!groups.has(id)) groups.set(id, { periods: [], details: [], payments: [] });
+      return groups.get(id);
+    }
+    payrollReadRecords_("PayrollPeriods").forEach(function(row) { group(row.period_id).periods.push(row); });
+    payrollReadRecords_("PayrollDetails").forEach(function(row) { group(row.period_id).details.push(row); });
+    payrollReadRecords_("PayrollPayments").forEach(function(row) { group(row.period_id).payments.push(row); });
+    var audited = new Set();
+    payrollReadRecords_("PayrollAuditLog").forEach(function(row) {
+      if (row.action === "RECORD_PAYMENT") audited.add(String(row.entity_id));
+    });
+    groups.forEach(function(rows, id) {
+      var period = rows.periods[0], issues = [];
+      if (rows.periods.length !== 1) issues.push("PERIOD_COUNT");
+      if (period && (period.status === "FINALIZED" || period.status === "PAID")) {
+        issues = issues.concat(payrollPaymentState_(period, rows.details, rows.payments).issues);
+      } else if (rows.payments.length) issues.push("PAYMENT_WITHOUT_FINAL_PERIOD");
+      if (rows.payments.some(function(row) { return !audited.has(String(row.payment_id)); })) issues.push("MISSING_AUDIT");
+      if (issues.length) findings.push({ periodId: id, issues: issues });
+    });
+    var result = { periodsChecked: groups.size, affectedPeriods: findings.length, findings: findings };
+    Logger.log(JSON.stringify(result));
+    return result;
+  });
+}
+
 function payrollRecordPayment_(payload, session) {
   return payrollWithLock_(function() {
     var weekStart = payrollWeekStart_(payload.weekStart);
-    var period = payrollFindPeriod_(weekStart);
+    var periods = payrollReadRecords_("PayrollPeriods");
+    var matches = periods.filter(function(row) { return payrollDateKey_(row.week_start) === weekStart; });
+    var period = matches[0];
+    if (period && (!period.period_id || matches.length !== 1 ||
+        periods.filter(function(row) { return String(row.period_id) === String(period.period_id); }).length !== 1)) {
+      payrollThrow_("PAYMENT_REVIEW_REQUIRED", "Identitas periode kosong atau ganda. Periksa Spreadsheet Payroll.");
+    }
     if (!period || ["FINALIZED", "PAID"].indexOf(String(period.status)) < 0) {
       payrollThrow_("PERIOD_NOT_FINALIZED", "Finalisasi periode sebelum mencatat pembayaran.");
     }
 
     var employeeId = String(payload.employeeId || "").trim();
-    var detail = payrollReadRecords_("PayrollDetails").filter(function(record) {
-      return String(record.period_id) === String(period.period_id) && String(record.employee_id) === employeeId;
-    })[0];
+    function inPeriod(row) { return String(row.period_id) === String(period.period_id); }
+    var state = payrollPaymentState_(period, payrollReadRecords_("PayrollDetails").filter(inPeriod),
+      payrollReadRecords_("PayrollPayments").filter(inPeriod));
+    var detail = state.due.get(employeeId);
     if (!detail) payrollThrow_("PAYROLL_DETAIL_NOT_FOUND", "Rincian gaji tidak ditemukan.");
-
-    var existing = payrollReadRecords_("PayrollPayments").filter(function(record) {
-      return String(record.period_id) === String(period.period_id) && String(record.employee_id) === employeeId;
-    })[0];
-    if (existing) payrollThrow_("PAYMENT_ALREADY_RECORDED", "Pembayaran karyawan ini sudah dicatat.");
+    if (state.paid.has(employeeId)) {
+      payrollThrow_("PAYMENT_ALREADY_RECORDED", "Pembayaran sudah tercatat. Klik Refresh data untuk memeriksa status. Jangan bayar ulang.");
+    }
+    if (state.issues.length) {
+      payrollThrow_("PAYMENT_REVIEW_REQUIRED", "Data periode tidak konsisten. Periksa auditPayrollPayments6A sebelum melanjutkan.");
+    }
 
     var amount = payrollAmount_(payload.amount, "Nominal pembayaran", true);
     if (amount !== Number(detail.net_pay || 0)) {
@@ -1037,31 +1097,19 @@ function payrollRecordPayment_(payload, session) {
     var paymentId = "PAYMENT-" + Utilities.getUuid();
     var now = new Date().toISOString();
 
-    payrollAppendRecord_("PayrollPayments", {
-      payment_id: paymentId,
-      period_id: String(period.period_id),
-      employee_id: employeeId,
-      amount: amount,
-      paid_at: paidAt,
-      method: method,
-      reference: reference,
-      created_at: now,
-      created_by: session.username
-    });
-
-    var paidCount = payrollReadRecords_("PayrollPayments").filter(function(record) {
-      return String(record.period_id) === String(period.period_id);
-    }).length;
-    var detailsCount = payrollReadRecords_("PayrollDetails").filter(function(record) {
-      return String(record.period_id) === String(period.period_id);
-    }).length;
-    if (detailsCount > 0 && paidCount >= detailsCount) {
+    var payment = {
+      payment_id: paymentId, period_id: String(period.period_id), employee_id: employeeId,
+      amount: amount, paid_at: paidAt, method: method, reference: reference,
+      created_at: now, created_by: session.username
+    };
+    var groups = [{ name: "PayrollPayments", records: [payment], append: true }];
+    if (state.paid.size + 1 === state.due.size) {
       period.status = "PAID";
       period.updated_at = now;
-      payrollWriteRecord_("PayrollPeriods", "period_id", String(period.period_id), period);
+      groups.push({ name: "PayrollPeriods", records: [period] });
     }
-
-    payrollAudit_(session.username, "RECORD_PAYMENT", "payroll_payment", paymentId, "Pembayaran dicatat untuk " + employeeId + ".");
+    payrollCommitBatch_(groups, session.username, "RECORD_PAYMENT", "payroll_payment",
+      paymentId, "Pembayaran dicatat untuk " + employeeId + ".");
     return {
       paymentId: paymentId,
       employeeId: employeeId,
