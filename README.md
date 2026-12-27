@@ -995,7 +995,16 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 5C. Tabel bonus dan kasbon mingguan — pengguna mengonfirmasi pembaruan GAS, deployment dan hasil berhasil.
 - [x] 6A. Catat Bayar dan rekonsiliasi — deployment dan diagnostik dikonfirmasi. Pembayaran riil berikutnya tetap dipantau.
 - [x] 6B. Permintaan bersamaan — pengguna meninjau dan melaporkan hasil normal.
-- [ ] 6C–6D. Siklus sesi dan konflik absensi.
+- [ ] 6C. Siklus sesi — implementasi selesai, menunggu review desktop.
+- [ ] 6D. Konflik absensi.
+
+#### Tahap 6C — siklus sesi Payroll
+
+Durasi tetap 10 menit sesuai kedaluwarsa dari GAS. Klien memeriksa identitas sesi sebelum menggunakan respons. Login yang selesai setelah formulir ditinggalkan tidak menyimpan sesi lokal. Keluar menghapus sesi lokal dan isi panel sebelum menunggu GAS. Jika jaringan gagal saat keluar, sesi server bisa tetap berlaku sampai masa aktifnya habis. Timer lama tidak boleh mengakhiri sesi baru. Render login hanya berlaku di #payroll.
+
+- [x] Simulasi lokal dengan respons, timer dan DOM tiruan. Login terbalik, login ditinggalkan, sesi tidak valid, logout terlambat, dua respons kedaluwarsa, timer lama, serta Dashboard dan Invoice tetap aktif saat Payroll kedaluwarsa.
+- [ ] Desktop. Login, klik Refresh dan pindah ke Invoice. Pastikan halaman tetap sesuai, kembali ke Payroll, keluar dan masuk lagi. Biarkan sesi habis di Payroll tanpa draf lalu pastikan formulir login muncul. Tidak perlu transaksi atau deployment GAS.
+- Commit persetujuan 6B `95cfc63`. Tahap 6C `30efd78`, `9562fc3`, `37f7c45`, `573bb37`. Cache key `payroll-session-v6c`.
 
 #### Tahap 6B — urutan respons Payroll
 
