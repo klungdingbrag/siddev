@@ -1,10 +1,17 @@
 const PAYROLL_GAS_URL = "https://script.google.com/macros/s/AKfycbwF7K2moUzn4OzA2ZoC5OT4mKajfz53wa5L8rwQE4l7by0NwHNCnB6sKuoEtzUJuF-L2A/exec";
 const SESSION_KEY = "sid-payroll-session-v1";
 
+let loginAttempt = 0;
+
+function clearSession() {
+  loginAttempt++;
+  sessionStorage.removeItem(SESSION_KEY);
+}
+
 function readSession() {
   try {
     const value = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-    if (!value || !value.sessionToken || Number(value.expiresAt) <= Date.now()) {
+    if (!value || !value.sessionToken || !Number.isFinite(value.expiresAt) || value.expiresAt <= Date.now()) {
       sessionStorage.removeItem(SESSION_KEY);
       return null;
     }
@@ -29,12 +36,18 @@ async function post(payload) {
       signal: controller.signal
     });
     const text = await response.text();
+    // An old request must never invalidate a later login.
+    if (payload.sessionToken && payload.action !== "logout" &&
+        readSession()?.sessionToken !== payload.sessionToken) {
+      throw Object.assign(new Error("Sesi permintaan telah berubah."), { code: "SESSION_CHANGED" });
+    }
     let result;
     try { result = JSON.parse(text); } catch { throw new Error("Respons GAS Payroll bukan JSON valid."); }
     if (!response.ok || !result || result.success !== true) {
       const code = result && result.code ? result.code : "PAYROLL_REQUEST_FAILED";
-      if (code === "SESSION_EXPIRED" || code === "SESSION_REQUIRED") {
-        sessionStorage.removeItem(SESSION_KEY);
+      if (payload.action !== "logout" && payload.sessionToken &&
+          (code === "SESSION_EXPIRED" || code === "SESSION_REQUIRED")) {
+        clearSession();
         window.dispatchEvent(new Event("payroll-session-expired"));
       }
       const error = new Error(result && result.message ? result.message : "Permintaan Payroll gagal.");
@@ -60,22 +73,28 @@ function sessionPayload() {
 export const payrollApi = Object.freeze({
   hasSession: () => Boolean(readSession()),
   sessionExpiresAt: () => { const session = readSession(); return session ? Number(session.expiresAt) : 0; },
-  clearSession: () => sessionStorage.removeItem(SESSION_KEY),
-  login: async (username, password) => {
+  clearSession,
+  login: async (username, password, stillActive = () => true) => {
+    const attempt = ++loginAttempt;
     const data = await post({ action: "login", username, password });
+    if (attempt !== loginAttempt || !stillActive()) return null;
+    const expiresAt = Date.parse(data?.expiresAt);
+    if (!data?.sessionToken || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
+      throw new Error("Sesi login tidak valid atau sudah berakhir. Silakan masuk kembali.");
+    }
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({
       sessionToken: data.sessionToken,
-      expiresAt: Date.parse(data.expiresAt),
+      expiresAt,
       username: data.username
     }));
     return data;
   },
   logout: async () => {
     const session = readSession();
+    clearSession();
     if (session) {
       try { await post({ action: "logout", sessionToken: session.sessionToken }); } catch {}
     }
-    sessionStorage.removeItem(SESSION_KEY);
   },
   listEmployees: includeInactive => post(Object.assign({ action: "listEmployees", includeInactive: Boolean(includeInactive) }, sessionPayload())),
   saveEmployee: data => post(Object.assign({ action: "saveEmployee" }, sessionPayload(), data)),
