@@ -1003,7 +1003,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 7B. Optimasi Spreadsheet dan tanggal — deployment dan review pengguna normal.
 
 - [x] 8A. Konsistensi PDF, slip dan WhatsApp — review pengguna normal.
-- [ ] 8B. Perapihan kode dan konsistensi tarif — implementasi selesai, menunggu review pengguna.
+- [x] 8B. Perapihan kode dan konsistensi tarif — pengguna melaporkan hasil review normal.
 
 #### Tahap 8B — estimasi upah dan tabel penyesuaian
 
@@ -1012,7 +1012,7 @@ Frontend menggunakan `summary.rates` dari GAS untuk tarif draf, interval jam, la
 Pada browser dengan dukungan container queries, panel bonus/kasbon di bawah 710 px menata isian per karyawan, dengan satu kolom pada lebar paling banyak 300 px. Aturan dibatasi ke media layar.
 
 - [x] Simulasi 360 kombinasi tarif standar, upah, hadir penuh atau setengah hari dan jam pecahan cocok dengan versi sebelumnya. Uji tarif draf alternatif, pencarian dengan perubahan tersembunyi dan tombol simpan serta regresi keluaran 8A lulus dengan data tiruan.
-- [ ] Review desktop dan layar sempit. Cocokkan upah saat mengubah jam, cari karyawan, periksa total dan tombol simpan, lalu cek pratinjau dan cetak TM-U220B dari periode final. Chrome lokal belum berhasil merender uji visual dan printer fisik belum diuji.
+- [x] Review umum 8B dikonfirmasi pengguna. Uji layar sempit dan cetak fisik TM-U220B belum dikonfirmasi secara terpisah.
 
 Persetujuan 8A `c2ea0f8`. Kode `7b9a5e4`, CSS `0a68588`, cache `8efa185` dan `ece5ec2`. GAS tetap `payroll-calendar-v7b`.
 
@@ -1076,8 +1076,8 @@ Frontend saja. `payrollReads` melacak pembacaan per minggu atau daftar karyawan.
 - [x] Simulasi fungsi loadView dengan respons tiruan lulus untuk urutan terbalik, kesalahan lama, cache segar, pembacaan bersama, pergantian minggu, perlindungan draf, invalidasi setelah simpan, kegagalan dan percobaan ulang.
 - [x] Review desktop tahap 6B dikonfirmasi normal oleh pengguna.
 - Commit 6A `a210d8b`. Implementasi 6B `02ae35a`, `d98e161`, `625b10f`. Cache key `payroll-reads-v6b`. Penanganan sesi lintas halaman tetap masuk 6C.
-- [ ] 7. Tanggal dan performa Spreadsheet.
-- [ ] 8. Renderer lama dan konsistensi tarif.
+- [x] 7. Tanggal dan performa Spreadsheet (7A–7B).
+- [x] 8. Renderer lama dan konsistensi tarif (8A–8B).
 
 #### Tahap 6A — Catat Bayar
 
@@ -1105,7 +1105,7 @@ Acuan kode `e8f4fba` pada `ui/ux-polish-v3`. Pemeriksaan sumber frontend, CSS, k
 | [x] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
 | [x] 7B · Sedang | Rekap membaca PayrollDetails per karyawan. Upah draf mengikuti tarif master saat ini. Tanggal hari ini mengikuti zona perangkat di web dan zona proyek di GAS. | Ukur jumlah baca sebelum dan sesudah pengelompokan, uji Sabtu–Minggu dan perubahan tarif di tengah periode. Sepakati tanggal efektif tarif sebelum perubahan rumus. |
 | [x] 8A · Sedang | Ekspor ringkasan memakai data saat panel dibentuk, termasuk ketika ada edit yang belum disimpan. Peringatan draf belum membedakan edit lokal. | Peringatkan bila belum disimpan atau sinkronisasi gagal. Cocokkan nilai rekap, PDF, slip dan WhatsApp. |
-| [ ] 8B · Pemeliharaan | `showSummary` lama masih ada di samping `showAttendance`. Tarif 10000 dan 20000 ditulis langsung di tampilan sementara GAS menyediakan tarif. Tabel penyesuaian memiliki lebar minimum 710 px. | Pastikan jalur lama tidak dipakai, cocokkan pratinjau dengan tarif GAS, uji pencarian dan tombol simpan pada layar sempit serta cetak TM-U220B. |
+| [x] 8B · Pemeliharaan | `showSummary` lama masih ada di samping `showAttendance`. Tarif 10000 dan 20000 ditulis langsung di tampilan sementara GAS menyediakan tarif. Tabel penyesuaian memiliki lebar minimum 710 px. | Pastikan jalur lama tidak dipakai, cocokkan pratinjau dengan tarif GAS, uji pencarian dan tombol simpan pada layar sempit serta cetak TM-U220B. |
 
 #### Tahap 5C — tabel bonus dan kasbon
 
