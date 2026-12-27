@@ -5,7 +5,7 @@
  * All sensitive actions use POST and require a short-lived server-side session.
  */
 
-var PAYROLL_BUILD = "payroll-calendar-v7b";
+var PAYROLL_BUILD = "payroll-finalize-v9a";
 var PAYROLL_SESSION_TTL_SECONDS = 600;
 var PAYROLL_LOGIN_WINDOW_SECONDS = 900;
 var PAYROLL_LOGIN_MAX_FAILURES = 5;
@@ -80,6 +80,7 @@ function payrollDispatch_(action, payload, session) {
       return payrollSaveAdjustments_(payload, session);
     case "savePayrollAdjustment":
       return payrollSaveAdjustment_(payload, session);
+    case "finalizePayrollChecked":
     case "finalizePayroll":
       return payrollFinalize_(payload, session);
     case "recordPayrollPayment":
@@ -496,6 +497,29 @@ function payrollGetAttendance_(payload) {
   return { date: date, weekStart: weekStart, periodStatus: periodStatus, editable: editable, rows: rows };
 }
 
+// A content version is not authorization. Every request still requires its session.
+function payrollReviewVersion_(value) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    JSON.stringify(value), Utilities.Charset.UTF_8);
+  return Utilities.base64EncodeWebSafe(bytes);
+}
+
+// Both weekly reads use the same date + employee keys, independent of sheet order.
+function payrollAttendanceVersion_(weekStart, employees, attendanceMap) {
+  var weekEnd = payrollAddDays_(weekStart, 6);
+  var roster = employees.filter(function(e) {
+    return (!e.startDate || e.startDate <= weekEnd) && (!e.endDate || e.endDate >= weekStart) &&
+      (e.status === "ACTIVE" || e.endDate);
+  }).map(function(e) {
+    return [e.employeeId, e.name, e.dailyWage, e.startDate, e.endDate, e.status];
+  }).sort(function(a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+  var days = Object.keys(attendanceMap).sort().map(function(key) {
+    var record = attendanceMap[key];
+    return [key, String(record.status), Number(record.late_hours || 0), Number(record.overtime_hours || 0)];
+  });
+  return payrollReviewVersion_([weekStart, roster, days]);
+}
+
 function payrollGetAttendanceWeek_(payload) {
   var weekStart = payrollWeekStart_(payload.weekStart);
   var weekEnd = payrollAddDays_(weekStart, 6);
@@ -534,7 +558,8 @@ function payrollGetAttendanceWeek_(payload) {
     });
     days.push({ date: date, weekStart: weekStart, periodStatus: periodStatus, editable: editable, rows: rows });
   }
-  return { weekStart: weekStart, weekEnd: weekEnd, periodStatus: periodStatus, editable: editable, days: days };
+  return { weekStart: weekStart, weekEnd: weekEnd, periodStatus: periodStatus, editable: editable, days: days,
+    attendanceVersion: editable ? payrollAttendanceVersion_(weekStart, employees, attendanceMap) : null };
 }
 
 // Requires the advanced Google Sheets service (Sheets v4).
@@ -904,7 +929,7 @@ function payrollBuildSummary_(inputWeekStart) {
   var totalNetPay = rows.reduce(function(total, row) { return total + row.netPay; }, 0);
   var maxPercent = payrollMaxDeductionPercent_();
 
-  return {
+  var draft = {
     period: {
       periodId: periodId,
       weekStart: weekStart,
@@ -923,6 +948,9 @@ function payrollBuildSummary_(inputWeekStart) {
       hourStep: PAYROLL_HOUR_STEP
     }
   };
+  draft.attendanceVersion = payrollAttendanceVersion_(weekStart, employees, attendanceMap);
+  draft.reviewVersion = payrollReviewVersion_(draft);
+  return draft;
 }
 
 function payrollBuildFinalizedSummary_(period, committedDetails) {
@@ -1056,6 +1084,9 @@ function auditPayrollAdvances7A() {
 function payrollFinalize_(payload, session) {
   var weekStart = payrollWeekStart_(payload.weekStart);
   return payrollWithLock_(function() {
+    if (typeof payload.reviewVersion !== "string" || !payload.reviewVersion.trim()) {
+      payrollThrow_("PAYROLL_REVIEW_MISSING", "Versi rekap belum tersedia. Muat ulang halaman Payroll dan periksa kembali rekap.");
+    }
     var order = payrollCheckAdvanceOrder_(weekStart);
     var existingPeriod = order.current;
     var policy = payrollMaxDeductionPercent_();
@@ -1063,6 +1094,10 @@ function payrollFinalize_(payload, session) {
       payrollThrow_("DEDUCTION_POLICY_REQUIRED", "Atur Script Property PAYROLL_MAX_DEDUCTION_PERCENT setelah batas kebijakan potongan ditinjau.");
     }
     var summary = payrollBuildSummary_(weekStart);
+    // Compare and commit this same snapshot under payrollWithLock_.
+    if (!summary.reviewVersion || summary.reviewVersion !== payload.reviewVersion) {
+      payrollThrow_("PAYROLL_REVIEW_CONFLICT", "Data penggajian berubah sejak terakhir ditampilkan. Finalisasi dibatalkan. Klik Refresh data dan periksa kembali rincian setiap karyawan.");
+    }
     summary.rows.forEach(function(row) {
       if (order.advances.get(row.employeeId) === row.newAdvanceAmount) order.advances.delete(row.employeeId);
     });
