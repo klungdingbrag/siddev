@@ -5,7 +5,7 @@
  * All sensitive actions use POST and require a short-lived server-side session.
  */
 
-var PAYROLL_BUILD = "payroll-advances-v7a";
+var PAYROLL_BUILD = "payroll-calendar-v7b";
 var PAYROLL_SESSION_TTL_SECONDS = 600;
 var PAYROLL_LOGIN_WINDOW_SECONDS = 900;
 var PAYROLL_LOGIN_MAX_FAILURES = 5;
@@ -273,7 +273,13 @@ function payrollClearLoginFailures_() {
   }
 }
 
+// Apps Script globals live only for this execution. Never cache employee rows here.
+var payrollCheckedBook_ = null;
+var payrollSheetZone_ = null;
+var PAYROLL_BUSINESS_ZONE = "Asia/Jakarta";
+
 function payrollReadySpreadsheet_() {
+  if (payrollCheckedBook_) return payrollCheckedBook_;
   var spreadsheet = payrollGetSpreadsheet_();
   PAYROLL_SHEET_SCHEMAS.forEach(function(schema) {
     var sheet = spreadsheet.getSheetByName(schema.name);
@@ -286,6 +292,7 @@ function payrollReadySpreadsheet_() {
       schema.headers.every(function(header, index) { return actual[index] === header; });
     if (!correct) payrollThrow_("PAYROLL_SCHEMA_MISMATCH", "Header tab " + schema.name + " tidak cocok dengan skema Payroll.");
   });
+  payrollCheckedBook_ = spreadsheet;
   return spreadsheet;
 }
 
@@ -302,7 +309,14 @@ function payrollReadRecords_(sheetName) {
     if (valuesRow.every(function(value) { return value === "" || value === null; })) continue;
     var record = {};
     headers.forEach(function(header, columnIndex) {
-      record[header] = valuesRow[columnIndex];
+      var value = valuesRow[columnIndex];
+      // Native date cells represent the calendar day displayed in the sheet.
+      // Leave ISO strings and audit timestamps untouched.
+      if (value instanceof Date && /^(date|week_start|week_end|start_date|end_date|paid_at)$/.test(header)) {
+        if (!payrollSheetZone_) payrollSheetZone_ = spreadsheet.getSpreadsheetTimeZone();
+        value = Utilities.formatDate(value, payrollSheetZone_, "yyyy-MM-dd");
+      }
+      record[header] = value;
     });
     records.push(record);
   }
@@ -802,9 +816,11 @@ function payrollBuildSummary_(inputWeekStart) {
   var weekDates = [];
   for (var day = 0; day < 7; day++) weekDates.push(payrollAddDays_(weekStart, day));
 
-  var rows = employees.filter(function(employee) {
+  var activeEmployees = employees.filter(function(employee) {
     return weekDates.some(function(date) { return payrollEmployeeActiveOn_(employee, date); });
-  }).sort(function(a, b) { return a.name.localeCompare(b.name, "id"); })
+  });
+  var balances = payrollOpeningBalances_(activeEmployees, weekStart);
+  var rows = activeEmployees.sort(function(a, b) { return a.name.localeCompare(b.name, "id"); })
     .map(function(employee) {
       var fullDays = 0;
       var halfDays = 0;
@@ -831,7 +847,7 @@ function payrollBuildSummary_(inputWeekStart) {
       var adjustment = adjustmentMap[employee.employeeId] || {};
       var bonusAmount = Number(adjustment.bonus_amount || 0);
       var newAdvanceAmount = Number(adjustment.advance_amount || 0);
-      var openingAdvanceBalance = payrollPreviousAdvanceBalance_(employee.employeeId, weekStart);
+      var openingAdvanceBalance = balances.has(employee.employeeId) ? balances.get(employee.employeeId) : 0;
       var advanceTotalDue = openingAdvanceBalance + newAdvanceAmount;
       var basePay = payrollMoney_(employee.dailyWage * (fullDays + halfDays * 0.5));
       var overtimePay = payrollMoney_(overtimeHours * PAYROLL_OVERTIME_RATE_PER_HOUR);
@@ -1249,17 +1265,20 @@ function payrollFindEmployee_(employeeId) {
   return record ? payrollEmployeeFromRecord_(record) : null;
 }
 
-function payrollPreviousAdvanceBalance_(employeeId, weekStart) {
-  var previous = payrollReadRecords_("PayrollDetails").filter(function(record) {
-    return String(record.employee_id) === String(employeeId) &&
-      String(record.review_status) === "FINALIZED" &&
-      payrollDateKey_(record.week_start) < weekStart;
+function payrollOpeningBalances_(employees, weekStart) {
+  var balances = new Map();
+  if (!employees.length) return balances;
+  var ids = new Set(employees.map(function(employee) { return employee.employeeId; }));
+  var latest = new Map();
+  payrollReadRecords_("PayrollDetails").forEach(function(record) {
+    var id = String(record.employee_id);
+    if (!ids.has(id) || String(record.review_status) !== "FINALIZED") return;
+    var week = payrollDateKey_(record.week_start);
+    if (week >= weekStart || (latest.has(id) && week <= latest.get(id))) return;
+    latest.set(id, week);
+    balances.set(id, Number(record.closing_advance_balance || 0));
   });
-  if (!previous.length) return 0;
-  previous.sort(function(a, b) {
-    return payrollDateKey_(b.week_start).localeCompare(payrollDateKey_(a.week_start));
-  });
-  return Number(previous[0].closing_advance_balance || 0);
+  return balances;
 }
 
 function payrollDetailFromRecord_(record, payment) {
@@ -1348,7 +1367,7 @@ function payrollAddDays_(dateKey, days) {
 }
 
 function payrollToday_() {
-  return Utilities.formatDate(new Date(), Session.getScriptTimeZone() || "Asia/Jakarta", "yyyy-MM-dd");
+  return Utilities.formatDate(new Date(), PAYROLL_BUSINESS_ZONE, "yyyy-MM-dd");
 }
 
 function payrollEmployeeIsActiveForAnyDate_(employee, dates) {
