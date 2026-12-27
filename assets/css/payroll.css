@@ -267,3 +267,35 @@
 .payroll-adjustments [data-empty]{text-align:center;color:var(--muted)}
 .payroll-adjustments .payroll-search{width:min(100%,240px)}
 @media(max-width:600px){.payroll-adjustments .payroll-search{width:100%}}
+
+/* Only the weekly adjustment editor switches layout, never print media. */
+@media screen {
+  .payroll-adjustments { container-type:inline-size; min-width:0 }
+  @container (max-width:709px) {
+    .payroll-adjustments .payroll-panel-head,
+    .payroll-adjustments .payroll-table-foot { flex-direction:column; align-items:stretch }
+    .payroll-adjustments .payroll-search { width:100%; box-sizing:border-box }
+    .payroll-adjustments .payroll-table,
+    .payroll-adjustments tbody,
+    .payroll-adjustments tfoot { display:block; min-width:0; width:100% }
+    .payroll-adjustments thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+    .payroll-adjustments :is(tbody,tfoot) tr:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:14px; border-bottom:1px solid var(--border) }
+    .payroll-adjustments .payroll-table :is(tbody,tfoot) :is(th,td) { padding:0; border:0; white-space:normal; overflow-wrap:anywhere }
+    .payroll-adjustments :is(tbody,tfoot) th,
+    .payroll-adjustments tbody td:nth-child(4) { grid-column:1 / -1 }
+    .payroll-adjustments .payroll-table input { min-width:0; box-sizing:border-box }
+    .payroll-adjustments tbody td::before,
+    .payroll-adjustments tfoot td::before { display:block; margin-bottom:4px; color:var(--muted); font-size:11px; text-align:left }
+    .payroll-adjustments td:nth-child(2)::before { content:"Bonus (Rp)" }
+    .payroll-adjustments td:nth-child(3)::before { content:"Kasbon baru (Rp)" }
+    .payroll-adjustments tbody td:nth-child(4)::before { content:"Catatan" }
+    .payroll-adjustments tfoot { background:#f8fafc }
+    .payroll-adjustments tfoot td:empty { display:none }
+    .payroll-adjustments .is-edited th { box-shadow:none }
+    .payroll-adjustments .is-edited { box-shadow:inset 3px 0 var(--ui-primary,#2563eb) }
+    .payroll-adjustments #save-adjustment { align-self:stretch; width:100% }
+  }
+  @container (max-width:300px) {
+    .payroll-adjustments :is(tbody,tfoot) tr:not([hidden]) { grid-template-columns:minmax(0,1fr) }
+  }
+}
