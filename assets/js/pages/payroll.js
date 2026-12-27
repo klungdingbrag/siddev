@@ -103,6 +103,7 @@ export function canLeavePayroll() {
   const workspace = document.querySelector("#payroll-workspace");
   if (!workspace) return true;
   if (!allowDiscard(workspace)) return false;
+  pendingPayrollPrint?.();
   stopExpiryTimer();
   return true;
 }
@@ -263,6 +264,7 @@ function payrollCacheKey() {
 }
 
 function clearPayrollCache() {
+  pendingPayrollPrint?.();
   payrollViewCache.clear();
   currentData = null;
   payrollReads.clear();
@@ -389,7 +391,7 @@ async function loadView(root, options = {}) {
       renderCurrentView(workspace);
     }
     const age = Date.now() - cached?.updatedAt;
-    if (!pending && !options.force && !cached.stale && age < PAYROLL_CACHE_TTL_MS) {
+    if (!pending && !options.force && !cached.stale && !cached.refreshFailed && age < PAYROLL_CACHE_TTL_MS) {
       setPayrollCacheStatus("Cache data", cached.updatedAt);
       return;
     }
@@ -438,6 +440,7 @@ async function loadView(root, options = {}) {
       renderPayrollPage();
       return;
     }
+    if (cached) cached.refreshFailed = true;
     if (payrollCacheKey() !== key) return;
     if (resolving) {
       setPayrollCacheStatus("Refresh gagal · isian dipertahankan");
@@ -1045,13 +1048,71 @@ function slipLines(row, period) {
   return lines;
 }
 
+// Reports must use exactly the verified snapshot shown in the weekly panel.
+function payrollOutputReady(period, row = null) {
+  if (!onPayrollPage()) return false;
+  const workspace = pageRoot()?.querySelector("#payroll-workspace");
+  if (!workspace) return false;
+  const key = payrollCacheKey();
+  const cached = payrollViewCache.get(key);
+  const summary = currentData?.summary;
+  let message = "";
+  if (!payrollApi.hasSession()) {
+    renderPayrollPage();
+    return false;
+  }
+  if (workspace.dataset.attendanceConflict) {
+    message = "Ada konflik absensi. Catat isian Anda sebelum memilih Refresh data.";
+  } else if (workspace.dataset.writing || payrollReads.has(key)) {
+    message = "Tunggu penyimpanan dan sinkronisasi selesai, lalu coba lagi.";
+  } else if (hasPayrollEdits(workspace)) {
+    message = "Simpan perubahan absensi atau penyesuaian sebelum mencetak atau membagikan laporan.";
+  } else if (!cached || cached.stale || cached.refreshFailed || cached.data !== currentData ||
+      !Number.isFinite(cached.updatedAt) || Date.now() - cached.updatedAt >= PAYROLL_CACHE_TTL_MS ||
+      !summary || summary.period !== period || period.weekStart !== weekStart(selectedDate)) {
+    message = "Rekap perlu diperbarui. Klik Refresh data sebelum mencetak atau membagikan laporan.";
+  } else if (row && (!summary.rows.includes(row) || !["FINALIZED", "PAID"].includes(period.status))) {
+    message = "Slip hanya tersedia untuk karyawan dalam periode yang sudah difinalisasi.";
+  }
+  if (!message) return true;
+  say(message, "info");
+  pageRoot()?.querySelector("#payroll-feedback")?.scrollIntoView({ block: "nearest" });
+  return false;
+}
+
+let pendingPayrollPrint = null;
+
+function schedulePayrollPrint(section, period, row, title) {
+  const originalTitle = document.title;
+  if (title) document.title = title;
+  function cleanup() {
+    section.remove();
+    if (title && document.title === title) document.title = originalTitle;
+    window.removeEventListener("afterprint", cleanup);
+    if (pendingPayrollPrint === cleanup) pendingPayrollPrint = null;
+  }
+  pendingPayrollPrint = cleanup;
+  window.addEventListener("afterprint", cleanup);
+  window.setTimeout(() => {
+    if (pendingPayrollPrint !== cleanup) return;
+    if (!section.isConnected || !payrollOutputReady(period, row)) return cleanup();
+    try { window.print(); }
+    catch (error) {
+      cleanup();
+      say("Dialog cetak tidak dapat dibuka. Silakan coba lagi.", "error");
+    }
+  }, 300);
+}
+
 function shareSlipWhatsApp(row, period) {
+  if (!payrollOutputReady(period, row)) return;
   const text = slipLines(row, period).join("\n");
   window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
 }
 
 function printPayrollSummary(rows, summary, period) {
-  if (!rows || !rows.length) return;
+  if (!rows?.length || !payrollOutputReady(period) || currentData.summary !== summary || summary.rows !== rows) return;
+  pendingPayrollPrint?.();
   const existing = document.querySelector("#payroll-summary-print");
   if (existing) existing.remove();
   const oldSlip = document.querySelector("#payroll-slip-print");
@@ -1082,10 +1143,7 @@ function printPayrollSummary(rows, summary, period) {
     '</tbody><tfoot><tr><th colspan="2">TOTAL PERIODE</th><th>' + cash(totals.base) + '</th><th>' + cash(totals.overtime) + '</th><th>' + cash(totals.bonus) + '</th><th>' + cash(totals.deductions) + '</th><th>' + cash(totals.net) + '</th><th>' + paidCount + ' dari ' + rows.length + ' dibayar</th></tr></tfoot></table>' +
     '<p class="payroll-pdf-note">Laporan internal TB Nusantara · Data pembayaran hanya menandai transaksi yang sudah dicatat.</p>';
   document.body.appendChild(section);
-  const originalTitle = document.title;
-  document.title = "Ringkasan_Gaji_" + period.weekStart;
-  window.addEventListener("afterprint", () => { section.remove(); document.title = originalTitle; }, { once: true });
-  window.setTimeout(() => window.print(), 300);
+  schedulePayrollPrint(section, period, null, "Ringkasan_Gaji_" + period.weekStart);
 }
 
 function renderPayrollReceipt(row, period) {
@@ -1109,6 +1167,8 @@ function renderPayrollReceipt(row, period) {
 }
 
 function printPayrollSlip(row, period, paperWidth = 76) {
+  if (!payrollOutputReady(period, row)) return;
+  pendingPayrollPrint?.();
   const existing = document.querySelector("#payroll-slip-print");
   if (existing) existing.remove();
   const section = document.createElement("section");
@@ -1131,6 +1191,5 @@ function printPayrollSlip(row, period, paperWidth = 76) {
   paper.textContent = "@media print { @page payroll-slip { size: " + width + "mm " + height + "mm; margin: 2mm; } }";
   section.appendChild(paper);
   document.body.appendChild(section);
-  window.addEventListener("afterprint", () => section.remove(), { once: true });
-  window.setTimeout(() => window.print(), 300);
+  schedulePayrollPrint(section, period, row);
 }
