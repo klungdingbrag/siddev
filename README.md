@@ -1005,6 +1005,15 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 8A. Konsistensi PDF, slip dan WhatsApp — review pengguna normal.
 - [x] 8B. Perapihan kode dan konsistensi tarif — pengguna melaporkan hasil review normal.
 
+#### Tahap 9A — verifikasi sebelum finalisasi
+
+- [x] GAS memberi versi konten draf dan versi absensi mingguan. Klien memeriksa kesesuaian dua pembacaan dan menolak konfirmasi jika ada edit, pembaruan aktif atau gagal, cache kedaluwarsa, atau versi hilang.
+- [x] Saat finalisasi, GAS menghitung ulang versi di dalam kunci skrip. Versi mencakup periode, daftar karyawan, rincian harian, tarif, kebijakan, penyesuaian dan hasil per karyawan. Perbedaan membatalkan seluruh finalisasi sebelum batch. Kunci berlaku untuk penulisan lewat proyek GAS yang sama, bukan edit manual langsung di Sheets.
+- [x] Sembilan uji Node lulus menggunakan GAS dan penyimpanan tiruan termasuk kasus jumlah total tetap. Jalankan `node --test tests/payroll-finalization.test.cjs`. Simulasi terpisah memeriksa tombol, status refresh, konflik dan larangan mencoba ulang sebelum refresh.
+- [ ] Deployment dan review pengguna. Salin Code.gs Payroll, buat versi baru pada deployment yang sama dan cek build `payroll-finalize-v9a`. Muat ulang seluruh tab. Tidak perlu Setup. Klien baru memakai finalizePayrollChecked. Klien lama tanpa reviewVersion ditolak oleh GAS baru. Jangan finalisasi periode produksi untuk pengujian. Pada draf lengkap, tinjau konfirmasi lalu batalkan. Jika konflik terjadi, klik Refresh data dan tinjau ulang semua nominal sebelum melanjutkan.
+
+Commit GAS `89b9133`, tes `8963da3`, klien `5af8f8f`, UI `45af8f8`, cache `99a818e` dan `65f1709`. Tahap 9B dan merge belum dilakukan.
+
 #### Audit penutup Payroll sebelum merge ke main
 
 **Rekomendasi: tunda merge sampai konflik finalisasi ditangani.** Review pengguna 8B tetap selesai. Audit ini tidak mengubah kode aplikasi, deployment atau versi rilis.
@@ -1018,10 +1027,10 @@ Acuan [a2c2247](https://github.com/klungdingbrag/siddev/commit/a2c22478649a98092
 | Dilihat admin pertama | 503.000 | 503.006 | 1.006.006 |
 | Difinalisasi setelah perubahan bonus admin kedua | 508.000 | 498.006 | 1.006.006 |
 
-Usulan pemeriksaan sebelum rilis, belum diimplementasikan:
+Tindak lanjut audit sebelum rilis (lihat hasil 9A di atas):
 
-- [ ] Ikat konfirmasi ke versi rekap yang tampil. Bandingkan kembali di GAS di dalam kunci sebelum penulisan, termasuk daftar karyawan, kehadiran, tarif, bonus, kasbon, potongan dan gaji bersih per orang. Total saja tidak cukup.
-- [ ] Jika versi berbeda atau tidak tersedia, tolak tanpa menulis dan minta refresh serta tinjauan ulang. Cegah finalisasi saat refresh belum selesai, gagal, atau tampilan tertinggal dari cache. Uji dua admin dengan total sama serta kasus normal tanpa perubahan.
+- [x] Ikat konfirmasi ke versi rekap yang tampil. Bandingkan kembali di GAS di dalam kunci sebelum penulisan, termasuk daftar karyawan, kehadiran, tarif, bonus, kasbon, potongan dan gaji bersih per orang. Total saja tidak cukup.
+- [x] Jika versi berbeda atau tidak tersedia, tolak tanpa menulis dan minta refresh serta tinjauan ulang. Cegah finalisasi saat refresh belum selesai, gagal, atau tampilan tertinggal dari cache. Uji dua admin dengan total sama serta kasus normal tanpa perubahan.
 - [ ] Selaraskan panduan code-payroll/README.md dengan aksi saveAttendanceChecked, savePayrollAdjustments, layanan Sheets dan versi deployment aktif. Label frontend masih v1.2.0-dev. Tetapkan versi stabil hanya saat rilis.
 - [ ] Tutup atau catat pengecualian yang tersisa untuk 5/5B, uji dua tab 6D, layar sempit dan cetak fisik TM-U220B. Pantau pembayaran riil berikutnya sesuai 6A tanpa transaksi fiktif.
 
