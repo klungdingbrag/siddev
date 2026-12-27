@@ -5,7 +5,7 @@
  * All sensitive actions use POST and require a short-lived server-side session.
  */
 
-var PAYROLL_BUILD = "payroll-attendance-v6d";
+var PAYROLL_BUILD = "payroll-advances-v7a";
 var PAYROLL_SESSION_TTL_SECONDS = 600;
 var PAYROLL_LOGIN_WINDOW_SECONDS = 900;
 var PAYROLL_LOGIN_MAX_FAILURES = 5;
@@ -941,19 +941,118 @@ function payrollBuildFinalizedSummary_(period, committedDetails) {
   };
 }
 
+// Must run under the same script lock as the finalization batch.
+function payrollCheckAdvanceOrder_(weekStart) {
+  var closed = new Set();
+  var latest = "";
+  var current = null;
+  payrollReadRecords_("PayrollPeriods").forEach(function(period) {
+    var week = payrollDateKey_(period.week_start);
+    if (week === weekStart) current = period;
+    if (["FINALIZED", "PAID"].indexOf(String(period.status)) < 0) return;
+    closed.add(week);
+    if (week > latest) latest = week;
+  });
+  if (closed.has(weekStart)) {
+    payrollThrow_("PERIOD_ALREADY_FINALIZED", "Periode sudah difinalkan.");
+  }
+  if (latest > weekStart) {
+    payrollThrow_("LATER_PERIOD_FINALIZED", "Minggu " + latest + " sudah final atau dibayar. Finalisasi mundur diblokir untuk menjaga saldo kasbon. Tinjau riwayat sebelum koreksi.");
+  }
+  // Do not turn empty weeks or historical drafts before rollout into mandatory payrolls.
+  var pending = "";
+  var advances = new Map();
+  payrollReadRecords_("PayrollAdjustments").forEach(function(row) {
+    if (!(Number(row.advance_amount) > 0)) return;
+    var week = payrollDateKey_(row.week_start);
+    if (week === weekStart) {
+      var id = String(row.employee_id);
+      if (advances.has(id)) payrollThrow_("DUPLICATE_ADVANCE", "Periksa kasbon ganda sebelum finalisasi.");
+      advances.set(id, Number(row.advance_amount));
+    }
+    if (week > latest && week < weekStart && (!pending || week < pending)) pending = week;
+  });
+  if (pending) {
+    payrollThrow_("EARLIER_ADVANCE_PENDING", "Kasbon minggu " + pending + " belum difinalkan. Tinjau dan selesaikan minggu tersebut terlebih dahulu.");
+  }
+  return { current: current, advances: advances };
+}
+
+// Editor-only reconciliation. No employee names, IDs or monetary values in logs.
+function auditPayrollAdvances7A() {
+  return payrollWithLock_(function() {
+    var periods = new Map(), balances = new Map(), issues = new Map();
+    function flag(week, code) {
+      if (!issues.has(week)) issues.set(week, new Set());
+      issues.get(week).add(code);
+    }
+    payrollReadRecords_("PayrollPeriods").forEach(function(period) {
+      if (["FINALIZED", "PAID"].indexOf(String(period.status)) < 0) return;
+      var week = payrollDateKey_(period.week_start);
+      if (periods.has(week)) flag(week, "DUPLICATE_PERIOD");
+      periods.set(week, { id: String(period.period_id), count: Number(period.employee_count), employees: new Set() });
+    });
+    var latest = Array.from(periods.keys()).sort().pop();
+    var rows = payrollReadRecords_("PayrollDetails").filter(function(row) {
+      return String(row.review_status) === "FINALIZED";
+    }).map(function(row) { return { week: payrollDateKey_(row.week_start), row: row }; });
+    rows.sort(function(a, b) { return a.week.localeCompare(b.week); });
+    rows.forEach(function(item) {
+      var week = item.week, row = item.row, period = periods.get(week);
+      var id = String(row.employee_id || "");
+      if (!period || period.id !== String(row.period_id)) {
+        flag(week, "UNMATCHED_DETAIL");
+        return;
+      }
+      if (!id || period.employees.has(id)) flag(week, "INVALID_EMPLOYEE_DETAIL");
+      period.employees.add(id);
+      var fields = [row.opening_advance_balance, row.new_advance_amount, row.advance_total_due,
+        row.advance_deducted, row.closing_advance_balance];
+      if (fields.some(function(v) { return v == null || String(v).trim() === "" ||
+          !Number.isSafeInteger(Number(v)) || Number(v) < 0; })) {
+        flag(week, "INVALID_AMOUNT");
+        return;
+      }
+      var amounts = fields.map(Number);
+      if (amounts[0] !== (balances.get(id) || 0)) flag(week, "OPENING_MISMATCH");
+      if (amounts[0] + amounts[1] !== amounts[2] || amounts[2] - amounts[3] !== amounts[4]) {
+        flag(week, "BALANCE_MISMATCH");
+      }
+      balances.set(id, amounts[4]);
+    });
+    periods.forEach(function(period, week) {
+      if (!period.count || period.count !== period.employees.size) flag(week, "DETAIL_COUNT");
+    });
+    payrollReadRecords_("PayrollAdjustments").forEach(function(row) {
+      if (!(Number(row.advance_amount) > 0)) return;
+      var week = payrollDateKey_(row.week_start);
+      if (latest && week < latest && !periods.has(week)) flag(week, "SKIPPED_ADVANCE");
+      if (periods.has(week) && !periods.get(week).employees.has(String(row.employee_id))) flag(week, "UNMATCHED_ADVANCE");
+    });
+    var findings = [];
+    issues.forEach(function(codes, week) { findings.push({ weekStart: week, issues: Array.from(codes) }); });
+    var result = { periodsChecked: periods.size, detailsChecked: rows.length, affectedPeriods: findings.length, findings: findings };
+    Logger.log(JSON.stringify(result));
+    return result;
+  });
+}
+
 function payrollFinalize_(payload, session) {
   var weekStart = payrollWeekStart_(payload.weekStart);
   return payrollWithLock_(function() {
-    var existingPeriod = payrollFindPeriod_(weekStart);
-    if (existingPeriod && ["FINALIZED", "PAID"].indexOf(String(existingPeriod.status)) >= 0) {
-      payrollThrow_("PERIOD_ALREADY_FINALIZED", "Periode sudah difinalkan.");
-    }
-
+    var order = payrollCheckAdvanceOrder_(weekStart);
+    var existingPeriod = order.current;
     var policy = payrollMaxDeductionPercent_();
     if (policy === null) {
       payrollThrow_("DEDUCTION_POLICY_REQUIRED", "Atur Script Property PAYROLL_MAX_DEDUCTION_PERCENT setelah batas kebijakan potongan ditinjau.");
     }
     var summary = payrollBuildSummary_(weekStart);
+    summary.rows.forEach(function(row) {
+      if (order.advances.get(row.employeeId) === row.newAdvanceAmount) order.advances.delete(row.employeeId);
+    });
+    if (order.advances.size) {
+      payrollThrow_("UNMATCHED_ADVANCE", "Ada kasbon yang tidak masuk rekap. Periksa karyawan dan penyesuaian minggu ini sebelum finalisasi.");
+    }
     if (summary.missingAttendanceCount > 0) {
       payrollThrow_("ATTENDANCE_INCOMPLETE", "Absensi periode belum lengkap. Lengkapi semua hari aktif sebelum finalisasi.");
     }
