@@ -1,5 +1,5 @@
 import { adjustmentPanel, bindAdjustments } from "./payroll-adjustments.js?v=payroll-session-v6c";
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-attendance-v6d";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-finalize-v9a";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -362,13 +362,18 @@ async function fetchCurrentView() {
   const weekDates = Array.from({ length: 7 }, (_, index) => addDays(start, index));
   const attendancePromise = payrollApi.getAttendanceWeek(start).then(result => {
     requirePayrollData(result?.weekStart === start && result.weekEnd === weekDates[6], "absensi mingguan");
-    return result.days;
+    return result;
   }).catch(async error => {
     if (error.code !== "ACTION_NOT_ALLOWED") throw error;
-    return Promise.all(weekDates.map(date => payrollApi.getAttendance(date)));
+    return { days: await Promise.all(weekDates.map(date => payrollApi.getAttendance(date))) };
   });
-  const [days, summary] = await Promise.all([attendancePromise, payrollApi.getSummary(start)]);
-  return checkedPayrollWeek(days, summary, weekDates);
+  const [attendance, summary] = await Promise.all([attendancePromise, payrollApi.getSummary(start)]);
+  const data = checkedPayrollWeek(attendance.days, summary, weekDates);
+  if (summary.period.status === "DRAFT" && (summary.attendanceVersion || attendance.attendanceVersion) &&
+      summary.attendanceVersion !== attendance.attendanceVersion) {
+    throw new Error("Absensi berubah saat rekap dimuat. Klik Refresh data untuk memeriksa kembali.");
+  }
+  return data;
 }
 
 async function loadView(root, options = {}) {
@@ -954,14 +959,40 @@ function showAttendance(workspace) {
     printPayrollSummary(rows, summary, period);
   });
   bindPayrollEvent(workspace.querySelector("#payroll-finalize"), "click", async () => {
-    if (payrollViewCache.get(payrollCacheKey())?.stale) return say("Tunggu sinkronisasi atau klik Refresh data sebelum finalisasi.", "info");
-    if (hasPayrollEdits(workspace)) return say("Simpan perubahan sebelum finalisasi.", "info");
-    if (!confirm("Finalisasikan periode ini? Data absensi dan penyesuaian akan terkunci.")) return;
+    const key = payrollCacheKey();
+    const cached = payrollViewCache.get(key);
+    const ready = () => {
+      if (!workspace.isConnected || !onPayrollPage() || workspace.dataset.writing || workspace.inert) return false;
+      if (!payrollApi.hasSession()) { renderPayrollPage(); return false; }
+      let message = "";
+      if (payrollReads.has(key)) message = "Tunggu sinkronisasi selesai sebelum finalisasi.";
+      else if (hasPayrollEdits(workspace)) message = "Simpan perubahan sebelum finalisasi.";
+      else if (!cached || payrollViewCache.get(key) !== cached || cached.data !== currentData ||
+          currentData?.summary !== summary || cached.stale || cached.refreshFailed ||
+          !Number.isFinite(cached.updatedAt) || Date.now() - cached.updatedAt >= PAYROLL_CACHE_TTL_MS ||
+          workspace.dataset.attendanceConflict || period.status !== "DRAFT" || key !== payrollCacheKey()) {
+        message = "Klik Refresh data dan tinjau rekap terbaru sebelum finalisasi.";
+      } else if (!summary.reviewVersion || !summary.attendanceVersion) {
+        message = "Versi rekap belum tersedia. Periksa deployment GAS Payroll dan klik Refresh data.";
+      }
+      if (message) say(message, "info");
+      return !message;
+    };
+    if (!ready()) return;
+    if (!confirm("Finalisasikan " + dateText(start) + " – " + dateText(end) + " untuk " + rows.length +
+        " karyawan? Gaji bersih " + cash(summary.totalNetPay) + ". Absensi dan penyesuaian akan terkunci.")) return;
+    if (!ready()) return;
     try {
-      await withPayrollWrite(workspace, () => payrollApi.finalize(start), workspace.querySelector("#payroll-finalize"));
+      await withPayrollWrite(workspace, () => payrollApi.finalize(start, summary.reviewVersion), workspace.querySelector("#payroll-finalize"));
       say("Periode berhasil difinalisasi.", "success");
       syncSavedPayroll(workspace);
-    } catch (error) { say(error.message, "error"); }
+    } catch (error) {
+      if (!workspace.isConnected) return;
+      cached.stale = true;
+      setPayrollCacheStatus("Periksa status periode · klik Refresh data");
+      say(error.code === "ACTION_NOT_ALLOWED" ? "Perbarui GAS Payroll ke payroll-finalize-v9a sebelum finalisasi." :
+        error.message || "Periksa status periode sebelum mencoba kembali.", "error");
+    }
   });
   workspace.querySelectorAll("[data-pay]").forEach(button => button.addEventListener("click", async () => {
     const row = rows.find(item => item.employeeId === button.dataset.pay);
