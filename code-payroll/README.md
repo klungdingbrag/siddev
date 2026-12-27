@@ -19,6 +19,10 @@ Buat proyek Apps Script standalone dan tambahkan source Code.gs serta Setup.gs. 
 
 Jangan menyimpan nilai Script Properties dalam source Git, README publik, atau JavaScript browser.
 
+## Layanan wajib
+
+Di editor GAS, buka Services → + → Google Sheets API v4 dengan identifier `Sheets`. Kode menggunakan `Sheets.Spreadsheets.batchUpdate` untuk penulisan berkelompok. Health check tidak menguji izin ini.
+
 ## Setup awal
 
 1. Pastikan source Code.gs dan Setup.gs sudah ada di proyek GAS baru.
@@ -27,7 +31,13 @@ Jangan menyimpan nilai Script Properties dalam source Git, README publik, atau J
 4. Jalankan setupPayrollSheets() dari editor GAS. Fungsi hanya membuat tujuh tab Payroll yang hilang. Header tab yang ada diperiksa; jika tidak cocok, setup berhenti tanpa mengosongkan atau menimpa data.
 5. Jalankan setupPayrollAuth() dari editor GAS. Fungsi menyimpan salted verifier, menghapus PAYROLL_INITIAL_PASSWORD, dan memulai generasi sesi baru. Password tidak dicetak ke log.
 6. Isi PAYROLL_MAX_DEDUCTION_PERCENT setelah batas kebijakan potongan sudah ditentukan.
-7. Deployment Web App terpisah sudah dibuat oleh pengguna. Health check, login admin, dan `listEmployees` berhasil diuji; daftar karyawan saat pengujian masih kosong. Untuk perubahan source berikutnya, salin versi branch yang ditinjau ke proyek GAS lalu buat deployment version baru.
+7. Deploy sebagai Web App Payroll tersendiri. Cocokkan URL /exec dengan PAYROLL_GAS_URL di assets/js/api/payroll-client.js. Batasi akses Spreadsheet dan proyek ke pengelola yang berwenang.
+
+## Pembaruan deployment yang sudah berjalan
+
+Untuk perubahan GAS, perbarui deployment yang sama dengan versi baru agar URL tetap. Jangan ulangi setup atau reset sandi. Muat ulang semua tab setelah perubahan klien. Untuk dokumentasi 9B tidak diperlukan deployment.
+
+Acuan 9A yang dikonfirmasi pengguna melalui GET /exec adalah service `payroll-api`, build `payroll-finalize-v9a`, status `ok`. Periksa login, listEmployees dan rekap untuk memastikan data terbaca. Tinjau dialog finalisasi lalu batalkan tanpa membuat transaksi uji produksi.
 
 Reset password dilakukan oleh owner: isi ulang PAYROLL_INITIAL_PASSWORD di Script Properties, lalu jalankan resetPayrollAdminPassword(). Semua sesi lama menjadi tidak berlaku. Source project harus dibatasi kepada editor yang dipercaya.
 
@@ -55,12 +65,13 @@ Sukses: object JSON dengan success true dan data. Gagal: success false, code, da
 - saveEmployee: employeeId opsional, name, address, phone, startDate YYYY-MM-DD, endDate opsional, dailyWage rupiah bulat, status opsional.
 - deactivateEmployee: employeeId dan endDate opsional. Ini menonaktifkan profil, bukan menghapus histori.
 - getAttendance: date YYYY-MM-DD.
-- getAttendanceWeek: weekStart tanggal hari Minggu; mengembalikan absensi tujuh tanggal dengan satu request read-only.
-- saveAttendance: date dan entries array berisi employeeId, status FULL_DAY/HALF_DAY/ABSENT, lateHours, overtimeHours, note. Status tidak hadir harus dicatat eksplisit; baris yang belum ada tetap UNRECORDED.
-- getPayrollSummary: weekStart tanggal hari Minggu.
-- getPayrollDetail: weekStart, employeeId opsional.
-- savePayrollAdjustment: weekStart, employeeId, bonusAmount, advanceAmount, note.
-- finalizePayroll: weekStart. Menolak periode dengan absensi belum lengkap, kebijakan batas potongan yang belum diatur, atau kondisi potongan yang perlu ditinjau.
+- getAttendanceWeek menerima weekStart (Minggu, YYYY-MM-DD) dan menghasilkan days serta attendanceVersion. Gunakan periode Minggu–Sabtu WIB.
+- saveAttendanceChecked menerima date dan entries (1–200). Setiap baris membawa employeeId, status FULL_DAY/HALF_DAY/ABSENT, lateHours, overtimeHours dan original berisi status, lateHours, overtimeHours, savedAt dari pembacaan awal. UNRECORDED menandakan status awal yang belum dicatat. Konfirmasi baris baru tanpa centang sebelum mencatat ABSENT.
+- getPayrollSummary menerima weekStart. Gunakan attendanceVersion untuk mencocokkan absensi dan reviewVersion dari draf yang ditinjau untuk finalisasi.
+- getPayrollDetail menerima weekStart dan employeeId opsional.
+- savePayrollAdjustments menerima weekStart dan entries yang berubah. Setiap baris memuat employeeId, bonusAmount, advanceAmount, note serta original berisi bonusAmount, advanceAmount, note sebelum diedit. Angka 0 menghapus nominal dan string kosong mengosongkan catatan.
+- finalizePayrollChecked menerima weekStart dan reviewVersion. GAS menghitung kembali rekap di dalam kunci sebelum menulis. Versi kosong (PAYROLL_REVIEW_MISSING) atau berbeda (PAYROLL_REVIEW_CONFLICT) membatalkan penulisan. Refresh dan tinjau ulang tiap karyawan meskipun total sama. Absensi harus lengkap dan kebijakan potongan harus siap.
+- Jalur kompatibilitas saveAttendance dan finalizePayroll juga memerlukan original dan reviewVersion masing-masing. savePayrollAdjustment untuk satu karyawan menerima weekStart, employeeId, bonusAmount, advanceAmount, note dan clearNote untuk menghapus catatan.
 - recordPayrollPayment: weekStart, employeeId, amount yang sama dengan gaji final, method CASH/BANK_TRANSFER, paidAt opsional, reference opsional. Pembayaran sebagian belum didukung.
 
 Semua data yang dibaca atau ditulis tetap memerlukan sessionToken sah, termasuk GET-like actions yang dikirim sebagai POST.
@@ -83,4 +94,4 @@ Employee dinonaktifkan secara soft-delete agar histori tetap tersedia. Finalisas
 
 ## Status implementasi
 
-Source GAS ada di repository; kredensial, Spreadsheet ID, dan URL deployment tetap berada di Script Properties/proyek GAS pengguna. Perubahan source di repo tidak otomatis memperbarui deployment Web App.
+URL publik tercantum di klien. Perubahan GitHub tidak otomatis memperbarui GAS. Jika respons tulis terputus, periksa ulang data sebelum mencoba lagi. recordPayrollPayment mencatat pembayaran yang sudah dilakukan dan tidak mengirim uang. Untuk pemeriksaan tanpa perubahan data, jalankan auditPayrollPayments6A() dan auditPayrollAdvances7A() dari editor GAS.
