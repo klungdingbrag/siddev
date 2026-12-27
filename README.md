@@ -1005,6 +1005,28 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 8A. Konsistensi PDF, slip dan WhatsApp — review pengguna normal.
 - [x] 8B. Perapihan kode dan konsistensi tarif — pengguna melaporkan hasil review normal.
 
+#### Audit penutup Payroll sebelum merge ke main
+
+**Rekomendasi: tunda merge sampai konflik finalisasi ditangani.** Review pengguna 8B tetap selesai. Audit ini tidak mengubah kode aplikasi, deployment atau versi rilis.
+
+Acuan [a2c2247](https://github.com/klungdingbrag/siddev/commit/a2c22478649a98092c6f1ceb51a3a2f05f912da9) dibanding [main f59e930](https://github.com/klungdingbrag/siddev/commit/f59e930c3ba56750faba86be57aae16c5162b100). Saat pemeriksaan, branch pengembangan unggul 318 commit, tertinggal 0, 15 file berbeda. Riwayat memungkinkan fast-forward jika main tetap sama. Periksa ulang sebelum merge. Perubahan bersama mencakup navigasi dan penjagaan rute Payroll di app.js, label versi di config.js dan pemuatan aset di index.html. Tidak ada perubahan di GAS SID Retail, GAS Invoice atau Android dalam perbandingan ini.
+
+**P1 — finalisasi draf yang sudah berubah.** Tombol finalisasi memeriksa edit lokal dan sebagian status cache. Klien mengirim weekStart tanpa bukti versi rekap yang telah ditinjau. GAS membangun ulang rekap di dalam kunci skrip dan menyimpan hasil terbaru. Kunci tersebut tidak mencakup selang waktu antara pengguna membaca dan mengonfirmasi. Tidak ada bukti bahwa perbedaan berikut terjadi pada data produksi.
+
+| Simulasi dua admin | Karyawan A | Karyawan B | Total |
+|---|---:|---:|---:|
+| Dilihat admin pertama | 503.000 | 503.006 | 1.006.006 |
+| Difinalisasi setelah perubahan bonus admin kedua | 508.000 | 498.006 | 1.006.006 |
+
+Usulan pemeriksaan sebelum rilis, belum diimplementasikan:
+
+- [ ] Ikat konfirmasi ke versi rekap yang tampil. Bandingkan kembali di GAS di dalam kunci sebelum penulisan, termasuk daftar karyawan, kehadiran, tarif, bonus, kasbon, potongan dan gaji bersih per orang. Total saja tidak cukup.
+- [ ] Jika versi berbeda atau tidak tersedia, tolak tanpa menulis dan minta refresh serta tinjauan ulang. Cegah finalisasi saat refresh belum selesai, gagal, atau tampilan tertinggal dari cache. Uji dua admin dengan total sama serta kasus normal tanpa perubahan.
+- [ ] Selaraskan panduan code-payroll/README.md dengan aksi saveAttendanceChecked, savePayrollAdjustments, layanan Sheets dan versi deployment aktif. Label frontend masih v1.2.0-dev. Tetapkan versi stabil hanya saat rilis.
+- [ ] Tutup atau catat pengecualian yang tersisa untuk 5/5B, uji dua tab 6D, layar sempit dan cetak fisik TM-U220B. Pantau pembayaran riil berikutnya sesuai 6A tanpa transaksi fiktif.
+
+**Cakupan verifikasi.** Pemeriksaan statis lima file JS dan tiga file GAS, tujuh simbol impor antarmodul yang berubah, 13 nama aksi klien dikenali GAS. Simulasi lokal memeriksa finalisasi, kesinambungan kasbon, deteksi data tiruan tidak konsisten, PDF, slip dan WhatsApp. GitHub tidak melaporkan workflow run atau status CI untuk commit acuan. Belum ada pengujian ulang langsung di situs, printer atau Spreadsheet produksi pada audit penutup ini.
+
 #### Tahap 8B — estimasi upah dan tabel penyesuaian
 
 Frontend menggunakan `summary.rates` dari GAS untuk tarif draf, interval jam, label dan estimasi harian. Tarif draf yang tidak lengkap ditolak sebelum cache diganti. Untuk periode final, estimasi menggunakan upah harian tersimpan dan rasio nominal terhadap jumlah jam final per karyawan. Jika riwayat tidak mendukung estimasi, tampil tanda pisah. Nilai final dan rumus GAS tetap. Renderer lokal `showSummary` yang tidak lagi dipanggil sudah dihapus. Jalur cetak dan WhatsApp tahap 8A tetap.
