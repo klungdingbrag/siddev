@@ -996,7 +996,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 6A. Catat Bayar dan rekonsiliasi — deployment dan diagnostik dikonfirmasi. Pembayaran riil berikutnya tetap dipantau.
 - [x] 6B. Permintaan bersamaan — pengguna meninjau dan melaporkan hasil normal.
 - [x] 6C. Siklus sesi — pengguna meninjau dan melaporkan hasil normal.
-- [ ] 6D. Konflik absensi — implementasi selesai, menunggu deployment dan review.
+- [x] 6D. Perlindungan konflik absensi terpasang. Pengguna mengonfirmasi build dan meminta tahap berikutnya. Uji dua tab masih terpisah.
 
 #### Tahap 6D — perlindungan absensi
 
@@ -1005,7 +1005,7 @@ Frontend mengirim baris berubah dan belum dicatat melalui saveAttendanceChecked.
 GAS membandingkan status, jam terlambat, jam lembur dan waktu simpan awal di dalam kunci skrip. Jika satu baris sudah berubah, seluruh kiriman ditolak sebelum batch. Catatan di Spreadsheet tetap dipertahankan. Kunci berlaku untuk penyimpanan lewat proyek GAS ini, bukan edit langsung di Sheets.
 
 - [x] Simulasi lokal dengan data tiruan meliputi konflik satu baris di tengah batch, dua admin, jam pecahan, catatan, pengiriman ulang, periode final dan dibayar, filter pencarian serta refresh gagal atau mendapat edit baru.
-- [ ] Salin code-payroll/Code.gs ke GAS Payroll. Perbarui deployment yang sama dan cek build `payroll-attendance-v6d`. Tidak perlu Setup. Muat ulang semua tab setelah deployment. Klien lama tanpa nilai awal ditolak dan klien baru tidak menulis lewat GAS lama.
+- [x] Health check pengguna mengonfirmasi deployment `payroll-attendance-v6d`.
 - [ ] Uji pada tanggal draf yang sudah lengkap dengan data uji. Buka dua tab sebelum menyimpan, ubah karyawan yang sama di keduanya, simpan tab pertama lalu kedua. Tab kedua harus menampilkan konflik. Catat draf sebelum menyetujui Refresh data, karena tindakan ini mengganti absensi dan penyesuaian lokal jika pemuatan berhasil. Periksa juga dua karyawan berbeda dan catatan lama.
 
 Commit persetujuan 6C `5050ac2`. GAS `76831fc`, klien `5b23e08`, halaman `77eabd7`, cache `f0ba8bc` dan `b7e6fb5`.
@@ -1050,7 +1050,7 @@ Acuan kode `e8f4fba` pada `ui/ux-polish-v3`. Pemeriksaan sumber frontend, CSS, k
 | [ ] 6A · Tinggi | `payrollRecordPayment_` menambah pembayaran, memperbarui periode dan mencatat audit terpisah. Simulasi satu karyawan dengan kegagalan penulisan periode menghasilkan satu pembayaran, periode FINALIZED, nol audit dan PAYMENT_ALREADY_RECORDED saat dicoba ulang. | Satukan pembayaran, status dan log dalam satu batch. Uji kegagalan, pembayaran terakhir, klik ulang dan respons hilang. Periksa ketidaksesuaian lama secara baca saja. |
 | [x] 6B · Tinggi | `loadView` tidak membedakan dua pembacaan untuk kunci dan revisi sama. Simulasi respons kedua selesai dahulu menghasilkan tampilan dan cache berisi respons pertama. | Gabungkan permintaan identik atau batasi penerapan ke hasil terbaru. Uji pindah hari dan refresh bersamaan. |
 | [x] 6C · Tinggi | `payroll-session-expired` memanggil render tanpa memeriksa halaman aktif. Respons lama juga dapat menghapus sesi baru. | Uji keluar halaman saat request tertunda, login ulang dan sesi 10 menit. Respons sesi lama tidak boleh mengganti halaman atau menghapus sesi lain. |
-| [ ] 6D · Tinggi | Simpan Absensi mengirim seluruh baris tanpa nilai awal. Dua admin bisa saling menimpa. Input .att-note tidak dirender tetapi string kosong selalu dikirim dan ditulis. | Uji dua tab, tolak konflik dan pertahankan catatan absensi lama bila tidak diedit. Pertahankan aturan belum dicentang dan konfirmasi baris tersembunyi. |
+| [x] 6D · Tinggi | Simpan Absensi mengirim seluruh baris tanpa nilai awal. Dua admin bisa saling menimpa. Input .att-note tidak dirender tetapi string kosong selalu dikirim dan ditulis. | Uji dua tab, tolak konflik dan pertahankan catatan absensi lama bila tidak diedit. Pertahankan aturan belum dicentang dan konfirmasi baris tersembunyi. |
 | [ ] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
 | [ ] 7B · Sedang | Rekap membaca PayrollDetails per karyawan. Upah draf mengikuti tarif master saat ini. Tanggal hari ini mengikuti zona perangkat di web dan zona proyek di GAS. | Ukur jumlah baca sebelum dan sesudah pengelompokan, uji Sabtu–Minggu dan perubahan tarif di tengah periode. Sepakati tanggal efektif tarif sebelum perubahan rumus. |
 | [ ] 8A · Sedang | Ekspor ringkasan memakai data saat panel dibentuk, termasuk ketika ada edit yang belum disimpan. Peringatan draf belum membedakan edit lokal. | Peringatkan bila belum disimpan atau sinkronisasi gagal. Cocokkan nilai rekap, PDF, slip dan WhatsApp. |
