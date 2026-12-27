@@ -2,7 +2,7 @@
 
 > **Project:** TB Nusantara SID Retail  
 > **Repository:** `klungdingbrag/siddev`  
-> **Current milestone:** Frontend V1 + Development Backend Integration  
+> **Current milestone:** v1.2.0 — Payroll  
 > **Stable branch:** `main`  
 > **Active development branch:** `ui/ux-polish-v3`  
 > **Status:** `main` holds the accepted stable version; ongoing reviewed work is developed and documented on `ui/ux-polish-v3`.  
@@ -1019,8 +1019,8 @@ Commit GAS `89b9133`, tes `8963da3`, klien `5af8f8f`, UI `45af8f8`, cache `99a81
 - [x] Sesuaikan [panduan backend](code-payroll/README.md) dengan konfigurasi Sheets v4, versi deployment, kontrak absensi, penyesuaian dan finalisasi. Commit panduan `8bd3b3d`.
 - [x] Perbarui peta interaksi di README. Tidak ada perubahan runtime, Spreadsheet atau deployment.
 - [x] Review pengguna 9B selesai. Pengguna mengonfirmasi hasil normal.
-- [ ] 9C — pemeriksaan lokal selesai, menunggu review dan keputusan atas pengecualian di bawah.
-- [ ] 9D — persiapan rilis v1.2.0, merge dan tag setelah persetujuan.
+- [x] 9C — pengguna meninjau dan mengonfirmasi hasil normal. Rincian pengujian khusus yang belum dilaporkan terpisah tetap menjadi catatan pemantauan.
+- [x] 9D — siapkan rilis stabil v1.2.0 dengan GAS Payroll `payroll-finalize-v9a`. Lihat [catatan rilis](docs/BRANCH_AND_CHANGELOG.md) untuk acuan pemulihan.
 
 #### Tahap 9C — hasil regresi dan batas verifikasi
 
@@ -1031,7 +1031,7 @@ Acuan `ui/ux-polish-v3` pada [75d87aa](https://github.com/klungdingbrag/siddev/c
 - [x] Menu yang diperiksa meliputi Dashboard, Pelanggan, Tabungan Pelanggan, Piutang, Hutang Supplier, Invoice, Price List Nippon, Bonus Tukang, Payroll, Barang dan Kalkulator.
 - [x] Login Payroll dengan respons gagal yang ditunda di tiga lebar layar. Tombol terkunci, spinner aktif melalui Web Animations, pesan kesalahan muncul dan tombol kembali aktif.
 
-**Review sebelum rilis** — catat hasil atau pengecualian yang disetujui secara terpisah. Gunakan [checklist regresi](docs/REGRESSION_CHECKLIST.md) untuk alur aplikasi lainnya.
+**Pemantauan lanjutan 9C** — catat hasil atau pengecualian yang disetujui secara terpisah. Gunakan [checklist regresi](docs/REGRESSION_CHECKLIST.md) untuk alur aplikasi lainnya.
 
 - [ ] 5 dan 5B — pada data uji, pastikan catatan bonus/kasbon tetap ada setelah edit nominal dan buka ulang. Simpan absensi, periksa notifikasi tunggal, tanggal tetap dan hasil setelah refresh.
 - [ ] 6D — pada dua tab dengan draf uji yang sama, pastikan perubahan kedua pada baris yang sama ditolak dan perubahan karyawan berbeda tetap aman.
@@ -1056,7 +1056,7 @@ Tindak lanjut audit sebelum rilis (lihat hasil 9A di atas):
 
 - [x] Ikat konfirmasi ke versi rekap yang tampil. Bandingkan kembali di GAS di dalam kunci sebelum penulisan, termasuk daftar karyawan, kehadiran, tarif, bonus, kasbon, potongan dan gaji bersih per orang. Total saja tidak cukup.
 - [x] Jika versi berbeda atau tidak tersedia, tolak tanpa menulis dan minta refresh serta tinjauan ulang. Cegah finalisasi saat refresh belum selesai, gagal, atau tampilan tertinggal dari cache. Uji dua admin dengan total sama serta kasus normal tanpa perubahan.
-- [x] Selaraskan panduan code-payroll/README.md dengan aksi saveAttendanceChecked, savePayrollAdjustments, layanan Sheets dan versi deployment aktif. Label frontend masih v1.2.0-dev. Tetapkan versi stabil hanya saat rilis.
+- [x] Selaraskan panduan code-payroll/README.md dengan aksi saveAttendanceChecked, savePayrollAdjustments, layanan Sheets dan versi deployment aktif. Label frontend v1.2.0 ditetapkan pada 9D.
 - [x] Pengecualian dicatat pada 9C. Masih perlu verifikasi untuk 5/5B, uji dua tab 6D, layar sempit dan cetak fisik TM-U220B. Pantau pembayaran riil berikutnya sesuai 6A tanpa transaksi fiktif.
 
 **Cakupan verifikasi.** Pemeriksaan statis lima file JS dan tiga file GAS, tujuh simbol impor antarmodul yang berubah, 13 nama aksi klien dikenali GAS. Simulasi lokal memeriksa finalisasi, kesinambungan kasbon, deteksi data tiruan tidak konsisten, PDF, slip dan WhatsApp. GitHub tidak melaporkan workflow run atau status CI untuk commit acuan. Belum ada pengujian ulang langsung di situs, printer atau Spreadsheet produksi pada audit penutup ini.

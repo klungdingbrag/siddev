@@ -1,6 +1,13 @@
 # Alur Branch dan Catatan Perubahan
 
-**Terakhir diperbarui:** 17 Desember 2026
+## Rilis v1.2.0 — Payroll
+
+- Pengguna menyetujui regresi 9C pada `0b929f1`. Rilis mencakup absensi, penyesuaian, finalisasi tervalidasi, pencatatan pembayaran dan slip. Build GAS Payroll yang diuji adalah `payroll-finalize-v9a`.
+- Tahap 9D memperbarui label versi dan cache entri aplikasi. Tidak ada perubahan GAS atau migrasi data pada tahap ini.
+- Tujuan fast-forward adalah `main` dari [f59e930](https://github.com/klungdingbrag/siddev/commit/f59e930c3ba56750faba86be57aae16c5162b100). Pengembangan tetap di `ui/ux-polish-v3`. Tag rilis yang dituju adalah `v1.2.0`.
+- Untuk pemulihan frontend, gunakan commit main sebelumnya pada branch pemulihan dan verifikasi sebelum publikasi. Pemulihan frontend tidak membatalkan mutasi Spreadsheet atau deployment GAS.
+
+### Riwayat sebelum rilis
 
 ### Payroll — area cetak TM-U220B
 
