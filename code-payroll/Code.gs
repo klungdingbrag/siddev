@@ -5,7 +5,7 @@
  * All sensitive actions use POST and require a short-lived server-side session.
  */
 
-var PAYROLL_BUILD = "payroll-payments-v6a";
+var PAYROLL_BUILD = "payroll-attendance-v6d";
 var PAYROLL_SESSION_TTL_SECONDS = 600;
 var PAYROLL_LOGIN_WINDOW_SECONDS = 900;
 var PAYROLL_LOGIN_MAX_FAILURES = 5;
@@ -69,6 +69,7 @@ function payrollDispatch_(action, payload, session) {
       return payrollGetAttendance_(payload);
     case "getAttendanceWeek":
       return payrollGetAttendanceWeek_(payload);
+    case "saveAttendanceChecked":
     case "saveAttendance":
       return payrollSaveAttendance_(payload, session);
     case "getPayrollSummary":
@@ -587,6 +588,13 @@ function payrollSaveAttendance_(payload, session) {
 
     var allEmployees = payrollReadRecords_("PayrollEmployees").map(payrollEmployeeFromRecord_);
     var attendanceRecords = payrollReadRecords_("PayrollAttendance");
+    var byEmployee = new Map();
+    attendanceRecords.forEach(function(record) {
+      if (payrollDateKey_(record.date) !== date) return;
+      var id = String(record.employee_id);
+      if (byEmployee.has(id)) payrollThrow_("DUPLICATE_ATTENDANCE", "Ada absensi ganda pada tanggal ini. Periksa PayrollAttendance.");
+      byEmployee.set(id, record);
+    });
     var employeeMap = {};
     allEmployees.forEach(function(employee) { employeeMap[employee.employeeId] = employee; });
     var seen = {};
@@ -612,11 +620,18 @@ function payrollSaveAttendance_(payload, session) {
       if (status === "ABSENT" && (lateHours > 0 || overtimeHours > 0)) {
         payrollThrow_("ABSENT_HOURS_NOT_ALLOWED", "Jam terlambat/lembur harus nol jika status tidak hadir.");
       }
-      var note = payrollCleanText_(entry.note || "", 300, false, "Catatan");
-      var existingIndex = attendanceRecords.findIndex(function(record) {
-        return payrollDateKey_(record.date) === date && String(record.employee_id) === employeeId;
-      });
-      var existing = existingIndex >= 0 ? attendanceRecords[existingIndex] : null;
+      // Compare the snapshot displayed to the admin inside the same lock as the write.
+      var existing = byEmployee.get(employeeId);
+      var original = entry.original;
+      if (!original) payrollThrow_("ATTENDANCE_REFRESH_REQUIRED", "Muat ulang halaman Payroll untuk menggunakan perlindungan absensi terbaru.");
+      if (original.status !== (existing ? String(existing.status) : "UNRECORDED") ||
+          original.lateHours !== Number(existing && existing.late_hours || 0) ||
+          original.overtimeHours !== Number(existing && existing.overtime_hours || 0) ||
+          original.savedAt !== String(existing && existing.updated_at || "")) {
+        payrollThrow_("ATTENDANCE_CONFLICT", "Absensi " + employee.name + " sudah berubah. Tidak ada baris yang disimpan. Catat isian Anda, lalu klik Refresh data.");
+      }
+      // The attendance screen does not edit notes. Keep the latest stored value.
+      var note = existing && existing.note != null ? String(existing.note) : "";
 
       var record = {
         attendance_id: existing ? existing.attendance_id : "ATT-" + Utilities.getUuid(),
