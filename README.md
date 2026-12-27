@@ -918,7 +918,7 @@ Payroll memiliki proyek GAS dan Spreadsheet tersendiri. UI berbagi navigasi deng
              → payrollDispatch_ → Sheets → JSON → cache → tampilan
 ```
 
-`showSummary()` masih didefinisikan tetapi tidak dipanggil oleh jalur aktif. Edit rekap yang terlihat di `showAttendance()`. `getPayrollDetail` tersedia di GAS tanpa metode khusus pada klien saat audit.
+Rekap aktif berada di `showAttendance()`. `getPayrollDetail` tersedia di GAS.
 
 ### Tombol dan interaksi Payroll
 
@@ -934,17 +934,17 @@ Payroll memiliki proyek GAS dan Spreadsheet tersendiri. UI berbagi navigasi deng
 | Cari karyawan · `#attendance-search`, `#employee-search` | Filter lokal dengan menyembunyikan baris. | Tandai hanya hasil terlihat. Simpan tetap mencakup seluruh daftar dengan konfirmasi jika ada baris tersembunyi. |
 | Penuh / ½ hari · `.att-full`, `.att-half` | Saling menonaktifkan centang. `updateAttendanceRow()` memperbarui status, jam dan estimasi lokal. | Belum dicatat berbeda dari tidak hadir. Jam hanya aktif untuk kehadiran yang dapat diedit. |
 | Tandai semua hadir · `#mark-all-present` | Mengubah baris yang terlihat menjadi hadir penuh di browser. | Belum ada penulisan sampai Simpan absensi. |
-| Simpan absensi · `#save-attendance` | Konfirmasi baris baru tanpa centang. Kirim tanggal dan seluruh entri melalui `saveAttendance`. | Status `FULL_DAY`, `HALF_DAY` atau `ABSENT`. Maksimal 200 entri per request. Detail sinkronisasi di bawah. |
+| Simpan absensi · `#save-attendance` | Konfirmasi baris baru tanpa centang. Kirim tanggal, baris berubah atau belum tercatat serta nilai awal `original` melalui `saveAttendanceChecked`. | Status `FULL_DAY`, `HALF_DAY` atau `ABSENT`. Maksimal 200 entri per request. Detail sinkronisasi di bawah. |
 | Karyawan Baru / Edit / Simpan | `#emp-clear` mereset form, `[data-edit]` mengisi form, submit `#employee-form` memanggil `saveEmployee`. | Tanpa ID membuat profil, dengan ID memperbarui. Form mengirim status ACTIVE. |
 | Nonaktifkan · `[data-deactivate]` | Konfirmasi lalu `deactivateEmployee`. | Riwayat dipertahankan. Periksa rentang tanggal aktif. |
-| Bonus dan kasbon · `#payroll-adjustment-form` | Pilih karyawan, `updateAdjustmentFields()`, lalu `saveAdjustment` → `savePayrollAdjustment`. | Nilai mingguan sebelumnya diganti untuk karyawan yang sama. |
-| Finalisasi gaji · `#payroll-finalize` | Konfirmasi lalu `finalize` → `finalizePayroll`. | GAS memeriksa kebijakan, kelengkapan absensi, status review, karyawan dan periode. Setelah final, absensi serta penyesuaian terkunci. |
+| Bonus dan kasbon | Edit langsung pada daftar karyawan. `savePayrollAdjustments` mengirim baris berubah beserta `original`. | Periksa konflik sebelum menyimpan ulang. |
+| Finalisasi gaji · `#payroll-finalize` | Konfirmasi rekap lalu `finalize` → `finalizePayrollChecked` dengan `reviewVersion`. Jika versi berbeda, refresh dan tinjau ulang. | GAS memeriksa kebijakan, kelengkapan absensi, status review, karyawan dan periode. Setelah final, absensi serta penyesuaian terkunci. |
 | Catat pembayaran · `[data-pay]` | Konfirmasi nominal penuh, pilih CASH atau BANK_TRANSFER. `recordPayment` → `recordPayrollPayment`. | Mencatat pembayaran yang sudah dilakukan. GAS menolak duplikat, nominal berbeda dan periode belum final. Tidak memindahkan uang. |
 | WhatsApp · `[data-share-slip]` | `slipLines()` → `shareSlipWhatsApp()` → wa.me dengan teks terenkode. | Membuka pilihan penerima. Periksa penerima dan isi gaji sebelum mengirim. |
 | Cetak per baris / pilihan | `[data-print-slip]` atau `#payroll-print-selected` → `printPayrollSlip`. | Slip final. Pilihan karyawan dan lebar kertas memperbarui pratinjau lokal. |
 | Ringkasan PDF · `#payroll-export-summary-pdf` | `printPayrollSummary()` membuat tabel A4 landscape dengan status periode. | Dialog cetak browser, termasuk untuk draf. |
 
-**Pola animasi.** Masuk dan Simpan absensi memakai `.payroll-save-spinner` dengan status `.is-loading` atau `.is-saving`. Refresh dan Keluar memakai ikon SVG serta `.loading`. Saat mengembangkan tombol, ikuti durasi Promise, gunakan `disabled`, `aria-busy`, label yang jelas dan `prefers-reduced-motion`. Pulihkan kontrol saat gagal. Konfirmasi pengguna dan pengunci di server tetap diperlukan untuk aksi sensitif.
+**Pola animasi.** Masuk, Simpan penyesuaian dan Simpan absensi memakai `.payroll-save-spinner` dengan status `.is-loading` atau `.is-saving`. Refresh dan Keluar memakai ikon SVG serta `.loading`. Saat mengembangkan tombol, ikuti durasi Promise, gunakan `disabled`, `aria-busy`, label yang jelas dan `prefers-reduced-motion`. Pulihkan kontrol saat gagal. Konfirmasi pengguna dan pengunci di server tetap diperlukan untuk aksi sensitif.
 
 ### Cache dan sinkronisasi Payroll
 
@@ -1010,13 +1010,21 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] GAS memberi versi konten draf dan versi absensi mingguan. Klien memeriksa kesesuaian dua pembacaan dan menolak konfirmasi jika ada edit, pembaruan aktif atau gagal, cache kedaluwarsa, atau versi hilang.
 - [x] Saat finalisasi, GAS menghitung ulang versi di dalam kunci skrip. Versi mencakup periode, daftar karyawan, rincian harian, tarif, kebijakan, penyesuaian dan hasil per karyawan. Perbedaan membatalkan seluruh finalisasi sebelum batch. Kunci berlaku untuk penulisan lewat proyek GAS yang sama, bukan edit manual langsung di Sheets.
 - [x] Sembilan uji Node lulus menggunakan GAS dan penyimpanan tiruan termasuk kasus jumlah total tetap. Jalankan `node --test tests/payroll-finalization.test.cjs`. Simulasi terpisah memeriksa tombol, status refresh, konflik dan larangan mencoba ulang sebelum refresh.
-- [ ] Deployment dan review pengguna. Salin Code.gs Payroll, buat versi baru pada deployment yang sama dan cek build `payroll-finalize-v9a`. Muat ulang seluruh tab. Tidak perlu Setup. Klien baru memakai finalizePayrollChecked. Klien lama tanpa reviewVersion ditolak oleh GAS baru. Jangan finalisasi periode produksi untuk pengujian. Pada draf lengkap, tinjau konfirmasi lalu batalkan. Jika konflik terjadi, klik Refresh data dan tinjau ulang semua nominal sebelum melanjutkan.
+- [x] Deployment dan review 9A dikonfirmasi pengguna. Health check menunjukkan `payroll-finalize-v9a`, hasil tinjauan normal.
 
-Commit GAS `89b9133`, tes `8963da3`, klien `5af8f8f`, UI `45af8f8`, cache `99a818e` dan `65f1709`. Tahap 9B dan merge belum dilakukan.
+Commit GAS `89b9133`, tes `8963da3`, klien `5af8f8f`, UI `45af8f8`, cache `99a818e` dan `65f1709`. Merge masih menunggu verifikasi rilis.
+
+#### Tahap 9B — dokumentasi Payroll
+
+- [x] Sesuaikan [panduan backend](code-payroll/README.md) dengan konfigurasi Sheets v4, versi deployment, kontrak absensi, penyesuaian dan finalisasi. Commit panduan `8bd3b3d`.
+- [x] Perbarui peta interaksi di README. Tidak ada perubahan runtime, Spreadsheet atau deployment.
+- [ ] Review pengguna 9B. Cocokkan nama build dan panduan pembaruan tanpa menjalankan ulang setup.
+- [ ] 9C — regresi lintas halaman dan pencatatan pengecualian.
+- [ ] 9D — persiapan rilis v1.2.0, merge dan tag setelah persetujuan.
 
 #### Audit penutup Payroll sebelum merge ke main
 
-**Rekomendasi: tunda merge sampai konflik finalisasi ditangani.** Review pengguna 8B tetap selesai. Audit ini tidak mengubah kode aplikasi, deployment atau versi rilis.
+**Catatan sebelum 9A.** Konflik finalisasi sudah ditangani di tahap 9A. Review pengguna 8B tetap selesai. Audit ini tidak mengubah kode aplikasi, deployment atau versi rilis.
 
 Acuan [a2c2247](https://github.com/klungdingbrag/siddev/commit/a2c22478649a98092c6f1ceb51a3a2f05f912da9) dibanding [main f59e930](https://github.com/klungdingbrag/siddev/commit/f59e930c3ba56750faba86be57aae16c5162b100). Saat pemeriksaan, branch pengembangan unggul 318 commit, tertinggal 0, 15 file berbeda. Riwayat memungkinkan fast-forward jika main tetap sama. Periksa ulang sebelum merge. Perubahan bersama mencakup navigasi dan penjagaan rute Payroll di app.js, label versi di config.js dan pemuatan aset di index.html. Tidak ada perubahan di GAS SID Retail, GAS Invoice atau Android dalam perbandingan ini.
 
@@ -1031,7 +1039,7 @@ Tindak lanjut audit sebelum rilis (lihat hasil 9A di atas):
 
 - [x] Ikat konfirmasi ke versi rekap yang tampil. Bandingkan kembali di GAS di dalam kunci sebelum penulisan, termasuk daftar karyawan, kehadiran, tarif, bonus, kasbon, potongan dan gaji bersih per orang. Total saja tidak cukup.
 - [x] Jika versi berbeda atau tidak tersedia, tolak tanpa menulis dan minta refresh serta tinjauan ulang. Cegah finalisasi saat refresh belum selesai, gagal, atau tampilan tertinggal dari cache. Uji dua admin dengan total sama serta kasus normal tanpa perubahan.
-- [ ] Selaraskan panduan code-payroll/README.md dengan aksi saveAttendanceChecked, savePayrollAdjustments, layanan Sheets dan versi deployment aktif. Label frontend masih v1.2.0-dev. Tetapkan versi stabil hanya saat rilis.
+- [x] Selaraskan panduan code-payroll/README.md dengan aksi saveAttendanceChecked, savePayrollAdjustments, layanan Sheets dan versi deployment aktif. Label frontend masih v1.2.0-dev. Tetapkan versi stabil hanya saat rilis.
 - [ ] Tutup atau catat pengecualian yang tersisa untuk 5/5B, uji dua tab 6D, layar sempit dan cetak fisik TM-U220B. Pantau pembayaran riil berikutnya sesuai 6A tanpa transaksi fiktif.
 
 **Cakupan verifikasi.** Pemeriksaan statis lima file JS dan tiga file GAS, tujuh simbol impor antarmodul yang berubah, 13 nama aksi klien dikenali GAS. Simulasi lokal memeriksa finalisasi, kesinambungan kasbon, deteksi data tiruan tidak konsisten, PDF, slip dan WhatsApp. GitHub tidak melaporkan workflow run atau status CI untuk commit acuan. Belum ada pengujian ulang langsung di situs, printer atau Spreadsheet produksi pada audit penutup ini.
