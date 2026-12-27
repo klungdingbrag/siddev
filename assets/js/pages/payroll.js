@@ -11,21 +11,23 @@ function bindPayrollEvent(element, eventName, handler) {
   }
   element.addEventListener(eventName, handler);
 }
+// Business dates are WIB. Calendar arithmetic uses UTC dates without local offsets.
+const payrollZone = "Asia/Jakarta";
+const businessDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: payrollZone, year: "numeric", month: "2-digit", day: "2-digit"
+});
 const today = () => {
-  const date = new Date();
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const parts = businessDay.formatToParts(new Date());
+  return ["year", "month", "day"].map(type => parts.find(part => part.type === type).value).join("-");
 };
-const weekStart = value => {
-  const date = new Date(value + "T12:00:00");
-  date.setDate(date.getDate() - date.getDay());
-  return date.toISOString().slice(0, 10);
-};
+const calendarDate = value => new Date(value + "T00:00:00Z");
 const addDays = (value, count) => {
-  const date = new Date(value + "T12:00:00");
-  date.setDate(date.getDate() + count);
+  const date = calendarDate(value);
+  date.setUTCDate(date.getUTCDate() + count);
   return date.toISOString().slice(0, 10);
 };
-const dateText = value => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(new Date(value + "T12:00:00")) : "—";
+const weekStart = value => addDays(value, -calendarDate(value).getUTCDay());
+const dateText = value => value ? new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "UTC" }).format(calendarDate(value)) : "—";
 let view = "attendance";
 let selectedDate = today();
 let currentData = null;
@@ -279,8 +281,8 @@ function renderCurrentView(workspace) {
 function setPayrollCacheStatus(message, updatedAt) {
   const status = pageRoot() && pageRoot().querySelector("#payroll-cache-status");
   if (!status) return;
-  const time = updatedAt ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(new Date(updatedAt)) : "";
-  status.textContent = message + (time ? " · " + time : "");
+  const time = updatedAt ? new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: payrollZone }).format(new Date(updatedAt)) : "";
+  status.textContent = message + (time ? " · " + time + " WIB" : "");
   status.dataset.state = /gagal/i.test(message) ? "error" : /sebelum refresh|belum disimpan/i.test(message) ? "warn" : /memuat|memperbarui/i.test(message) ? "loading" : "ready";
 }
 
@@ -631,7 +633,7 @@ function showAttendance(workspace) {
       '<article><span>Status penggajian</span><strong><span class="payroll-status ' + (period.status === "PAID" ? "is-ready" : finalized ? "is-ready" : "is-review") + '">' + (period.status === "PAID" ? "Sudah dibayar" : finalized ? "Sudah difinalisasi" : "Belum diproses") + '</span></strong><small>Jadwal pembayaran Sabtu</small></article>' +
     '</div>' +
     '<div class="payroll-toolbar payroll-day-toolbar"><div class="payroll-day-tabs" role="group" aria-label="Pilih tanggal absensi">' +
-      weekDates.map(date => '<button type="button" data-day="' + date + '" aria-pressed="' + (date === selectedDate ? "true" : "false") + '" aria-label="' + htmlEscape(new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(date + "T12:00:00"))) + '" class="' + (date === selectedDate ? "active" : "") + '"><span>' + htmlEscape(new Intl.DateTimeFormat("id-ID", { weekday: "short" }).format(new Date(date + "T12:00:00"))) + '</span><strong>' + Number(date.slice(8, 10)) + '</strong></button>').join("") +
+      weekDates.map(date => '<button type="button" data-day="' + date + '" aria-pressed="' + (date === selectedDate ? "true" : "false") + '" aria-label="' + htmlEscape(new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(calendarDate(date))) + '" class="' + (date === selectedDate ? "active" : "") + '"><span>' + htmlEscape(new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", weekday: "short" }).format(calendarDate(date))) + '</span><strong>' + Number(date.slice(8, 10)) + '</strong></button>').join("") +
     '</div><button id="mark-all-present" class="btn btn-light" type="button" ' + (attendance.editable ? "" : "disabled") + '>Tandai semua hadir</button></div>' +
     '<div class="payroll-panel"><div class="payroll-panel-head"><div><h3>Absensi harian</h3><p id="selected-attendance-date">' + dateText(selectedDate) + ' · Jam kerja 08.00–16.00</p></div><input id="attendance-search" class="payroll-search" type="search" placeholder="Cari nama karyawan…" aria-label="Cari karyawan" aria-describedby="attendance-scope"></div><p id="attendance-scope" class="payroll-inline-note" role="status" hidden></p>' +
       '<div class="payroll-table-wrap"><table class="payroll-table payroll-attendance-table"><thead><tr><th>Karyawan</th><th>Kehadiran</th><th>Keterangan</th><th>Terlambat (jam)</th><th>Lembur (jam)</th><th>Upah hari ini</th></tr></thead><tbody>' +
@@ -867,7 +869,7 @@ function showAttendance(workspace) {
         setPayrollCacheStatus("Konflik absensi · klik Refresh data");
       }
       if (workspace.isConnected) sayAttendanceSaveNotice(error.code === "ACTION_NOT_ALLOWED"
-        ? "Perbarui deployment GAS Payroll ke payroll-attendance-v6d."
+        ? "Perbarui deployment GAS Payroll ke versi terbaru."
         : error.message || "Penyimpanan absensi gagal.", "error");
     } finally {
       if (button.isConnected) {
