@@ -996,7 +996,19 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 6A. Catat Bayar dan rekonsiliasi — deployment dan diagnostik dikonfirmasi. Pembayaran riil berikutnya tetap dipantau.
 - [x] 6B. Permintaan bersamaan — pengguna meninjau dan melaporkan hasil normal.
 - [x] 6C. Siklus sesi — pengguna meninjau dan melaporkan hasil normal.
-- [ ] 6D. Konflik absensi.
+- [ ] 6D. Konflik absensi — implementasi selesai, menunggu deployment dan review.
+
+#### Tahap 6D — perlindungan absensi
+
+Frontend mengirim baris berubah dan belum dicatat melalui saveAttendanceChecked. Baris baru tanpa centang tetap menjadi tidak hadir setelah konfirmasi. Pencarian tidak membatasi cakupan simpan. Dua admin dapat memperbarui karyawan berbeda yang sudah tercatat. Pada hari baru, baris yang sama-sama belum tercatat juga bisa menimbulkan konflik.
+
+GAS membandingkan status, jam terlambat, jam lembur dan waktu simpan awal di dalam kunci skrip. Jika satu baris sudah berubah, seluruh kiriman ditolak sebelum batch. Catatan di Spreadsheet tetap dipertahankan. Kunci berlaku untuk penyimpanan lewat proyek GAS ini, bukan edit langsung di Sheets.
+
+- [x] Simulasi lokal dengan data tiruan meliputi konflik satu baris di tengah batch, dua admin, jam pecahan, catatan, pengiriman ulang, periode final dan dibayar, filter pencarian serta refresh gagal atau mendapat edit baru.
+- [ ] Salin code-payroll/Code.gs ke GAS Payroll. Perbarui deployment yang sama dan cek build `payroll-attendance-v6d`. Tidak perlu Setup. Muat ulang semua tab setelah deployment. Klien lama tanpa nilai awal ditolak dan klien baru tidak menulis lewat GAS lama.
+- [ ] Uji pada tanggal draf yang sudah lengkap dengan data uji. Buka dua tab sebelum menyimpan, ubah karyawan yang sama di keduanya, simpan tab pertama lalu kedua. Tab kedua harus menampilkan konflik. Catat draf sebelum menyetujui Refresh data, karena tindakan ini mengganti absensi dan penyesuaian lokal jika pemuatan berhasil. Periksa juga dua karyawan berbeda dan catatan lama.
+
+Commit persetujuan 6C `5050ac2`. GAS `76831fc`, klien `5b23e08`, halaman `77eabd7`, cache `f0ba8bc` dan `b7e6fb5`.
 
 #### Tahap 6C — siklus sesi Payroll
 
