@@ -1002,7 +1002,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 
 - [x] 7B. Optimasi Spreadsheet dan tanggal — deployment dan review pengguna normal.
 
-- [ ] 8A. Konsistensi PDF, slip dan WhatsApp — implementasi selesai, menunggu review desktop.
+- [x] 8A. Konsistensi PDF, slip dan WhatsApp — review pengguna normal.
 - [ ] 8B. Perapihan kode dan konsistensi tarif.
 
 #### Tahap 8A — pemeriksaan sebelum cetak dan berbagi
@@ -1012,7 +1012,7 @@ Frontend memeriksa sesi, periode, perubahan lokal, konflik, proses simpan dan si
 Ringkasan draf tersimpan tetap bisa dicetak dengan label draf. Cetak slip dan WhatsApp hanya untuk periode FINALIZED atau PAID. Pengecekan diulang sebelum dialog cetak, dan permintaan cetak terbaru menggantikan permintaan yang masih menunggu.
 
 - [x] Simulasi dengan DOM, cetak dan WhatsApp tiruan. Draf, periode final, periode dibayar, perubahan belum disimpan, sesi kedaluwarsa, konflik, pembaruan berjalan atau gagal, cache lama, perbedaan tampilan, perubahan selama jeda cetak dan klik beruntun.
-- [ ] Desktop. Ubah isian draf lalu coba cetak. Pastikan ada peringatan dan isian tetap utuh. Kembalikan perubahan uji, refresh lalu cocokkan ringkasan dengan PDF, slip dan draf WhatsApp periode final. Tidak perlu mengirim pesan atau membuat pembayaran. Uji juga setelah dua menit.
+- [x] Pengguna mengonfirmasi review desktop tahap 8A normal.
 - Commit 7B `15035b3`. Tahap 8A `794e82b`, `0c69d8e`, `cf13462`. Cache key `payroll-output-v8a`. GAS tetap `payroll-calendar-v7b`.
 
 #### Tahap 7B — pembacaan Spreadsheet dan tanggal
@@ -1093,7 +1093,7 @@ Acuan kode `e8f4fba` pada `ui/ux-polish-v3`. Pemeriksaan sumber frontend, CSS, k
 | [x] 6D · Tinggi | Simpan Absensi mengirim seluruh baris tanpa nilai awal. Dua admin bisa saling menimpa. Input .att-note tidak dirender tetapi string kosong selalu dikirim dan ditulis. | Uji dua tab, tolak konflik dan pertahankan catatan absensi lama bila tidak diedit. Pertahankan aturan belum dicentang dan konfirmasi baris tersembunyi. |
 | [x] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
 | [x] 7B · Sedang | Rekap membaca PayrollDetails per karyawan. Upah draf mengikuti tarif master saat ini. Tanggal hari ini mengikuti zona perangkat di web dan zona proyek di GAS. | Ukur jumlah baca sebelum dan sesudah pengelompokan, uji Sabtu–Minggu dan perubahan tarif di tengah periode. Sepakati tanggal efektif tarif sebelum perubahan rumus. |
-| [ ] 8A · Sedang | Ekspor ringkasan memakai data saat panel dibentuk, termasuk ketika ada edit yang belum disimpan. Peringatan draf belum membedakan edit lokal. | Peringatkan bila belum disimpan atau sinkronisasi gagal. Cocokkan nilai rekap, PDF, slip dan WhatsApp. |
+| [x] 8A · Sedang | Ekspor ringkasan memakai data saat panel dibentuk, termasuk ketika ada edit yang belum disimpan. Peringatan draf belum membedakan edit lokal. | Peringatkan bila belum disimpan atau sinkronisasi gagal. Cocokkan nilai rekap, PDF, slip dan WhatsApp. |
 | [ ] 8B · Pemeliharaan | `showSummary` lama masih ada di samping `showAttendance`. Tarif 10000 dan 20000 ditulis langsung di tampilan sementara GAS menyediakan tarif. Tabel penyesuaian memiliki lebar minimum 710 px. | Pastikan jalur lama tidak dipakai, cocokkan pratinjau dengan tarif GAS, uji pencarian dan tombol simpan pada layar sempit serta cetak TM-U220B. |
 
 #### Tahap 5C — tabel bonus dan kasbon
