@@ -1020,7 +1020,9 @@ Commit GAS `89b9133`, tes `8963da3`, klien `5af8f8f`, UI `45af8f8`, cache `99a81
 - [x] Perbarui peta interaksi di README. Tidak ada perubahan runtime, Spreadsheet atau deployment.
 - [x] Review pengguna 9B selesai. Pengguna mengonfirmasi hasil normal.
 - [x] 9C — pengguna meninjau dan mengonfirmasi hasil normal. Rincian pengujian khusus yang belum dilaporkan terpisah tetap menjadi catatan pemantauan.
-- [x] 9D — siapkan rilis stabil v1.2.0 dengan GAS Payroll `payroll-finalize-v9a`. Lihat [catatan rilis](docs/BRANCH_AND_CHANGELOG.md) untuk acuan pemulihan.
+- [x] 9D — rilis stabil [v1.2.0](https://github.com/klungdingbrag/siddev/tree/v1.2.0) selesai. Tag dan `main` saat rilis terverifikasi pada [04f4808](https://github.com/klungdingbrag/siddev/commit/04f480814109c8cf3842f06bb7f4e8b0ab585578). GAS Payroll tetap `payroll-finalize-v9a`.
+
+Pemilik mengonfirmasi pengaturan GitHub Pages ke `main` / `(root)`. Berkas `index.html`, `assets/js/app.js` dan `assets/js/config.js` di [situs produksi](https://admin.tbnusantara.com/) identik dengan commit rilis. Pengembangan berlanjut di `ui/ux-polish-v3`. Lihat [catatan rilis](docs/BRANCH_AND_CHANGELOG.md) untuk acuan pemulihan.
 
 #### Tahap 9C — hasil regresi dan batas verifikasi
 
