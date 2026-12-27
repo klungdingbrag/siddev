@@ -1,4 +1,4 @@
-import { adjustmentPanel, bindAdjustments } from "./payroll-adjustments.js?v=payroll-adjustments-v5c";
+import { adjustmentPanel, bindAdjustments } from "./payroll-adjustments.js?v=payroll-session-v6c";
 import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-adjustments-v5c";
 
 const pageRoot = () => document.querySelector("#page-content");
@@ -30,13 +30,18 @@ let view = "attendance";
 let selectedDate = today();
 let currentData = null;
 let sessionExpiryTimer = null;
+const onPayrollPage = () => window.location.hash === "#payroll";
+function stopExpiryTimer() {
+  window.clearTimeout(sessionExpiryTimer);
+  sessionExpiryTimer = null;
+}
 let attendanceSaveNoticeTimer = null;
 const PAYROLL_CACHE_TTL_MS = 120000;
 const payrollViewCache = new Map();
 const payrollReads = new Map();
 let payrollCacheRevision = 0;
 window.addEventListener("payroll-session-expired", () => {
-  window.clearTimeout(sessionExpiryTimer);
+  stopExpiryTimer();
   clearPayrollCache();
   renderPayrollPage();
 });
@@ -96,7 +101,7 @@ export function canLeavePayroll() {
   const workspace = document.querySelector("#payroll-workspace");
   if (!workspace) return true;
   if (!allowDiscard(workspace)) return false;
-  window.clearTimeout(sessionExpiryTimer);
+  stopExpiryTimer();
   return true;
 }
 window.addEventListener("beforeunload", event => {
@@ -109,9 +114,9 @@ window.addEventListener("beforeunload", event => {
 
 export function renderPayrollPage() {
   const root = pageRoot();
-  if (!root) return;
+  if (!root || !onPayrollPage()) return;
   if (!payrollApi.hasSession()) {
-    window.clearTimeout(sessionExpiryTimer);
+    stopExpiryTimer();
     clearPayrollCache();
     root.innerHTML = renderPayrollLogin();
     bindPayrollEvent(root.querySelector("#payroll-login-form"), "submit", async event => {
@@ -145,7 +150,10 @@ export function renderPayrollPage() {
       }
       error.textContent = "";
       try {
-        await payrollApi.login(form.querySelector("#payroll-username").value, form.querySelector("#payroll-password").value);
+        const active = () => form.isConnected && onPayrollPage();
+        const session = await payrollApi.login(form.querySelector("#payroll-username").value,
+          form.querySelector("#payroll-password").value, active);
+        if (!session || !active()) return;
         clearPayrollCache();
         renderPayrollPage();
       } catch (failure) {
@@ -168,12 +176,16 @@ export function renderPayrollPage() {
 }
 
 function renderShell(root) {
-  window.clearTimeout(sessionExpiryTimer);
+  stopExpiryTimer();
   const expiryDelay = Math.max(0, payrollApi.sessionExpiresAt() - Date.now());
-  sessionExpiryTimer = window.setTimeout(() => {
+  const timer = window.setTimeout(() => {
+    if (sessionExpiryTimer !== timer) return;
+    stopExpiryTimer();
     payrollApi.clearSession();
+    clearPayrollCache();
     renderPayrollPage();
   }, expiryDelay);
+  sessionExpiryTimer = timer;
   root.innerHTML = '<div class="payroll-cache-toolbar"><span id="payroll-cache-status" data-state="ready" aria-live="polite">Data belum dimuat</span><button class="btn btn-light payroll-refresh-btn" data-refresh-current type="button" aria-live="polite" aria-busy="false"><svg class="payroll-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span data-refresh-label>Refresh data</span></button></div>' +
     '<section class="page-heading payroll-heading"><div><p class="eyebrow">Administrasi internal</p><h2>Absensi & Penggajian</h2><p class="page-description">Catat kehadiran, tinjau upah mingguan, dan simpan status pembayaran.</p></div><div class="payroll-heading-actions"><span>Sesi admin · 10 menit</span><button class="btn btn-light payroll-logout-btn" data-logout type="button" aria-live="polite" aria-busy="false"><svg class="payroll-logout-icon payroll-logout-icon--default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><svg class="payroll-logout-icon payroll-logout-icon--loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9"/></svg><span data-logout-label>Keluar</span></button></div></section>' +
     '<div class="payroll-notice"><strong>Periode Minggu–Sabtu.</strong> Pembayaran dicatat setelah benar-benar dilakukan.</div>' +
@@ -218,12 +230,16 @@ function renderShell(root) {
     logoutButton.setAttribute("aria-busy", "true");
     label.textContent = "Keluar…";
     clearPayrollCache();
+    stopExpiryTimer();
+    const workspace = root.querySelector("#payroll-workspace");
+    workspace.replaceChildren();
+    delete workspace.dataset.attendanceBaseline;
+    root.querySelectorAll("[data-view], [data-refresh-current]").forEach(control => { control.disabled = true; });
     try {
       await payrollApi.logout();
-      window.clearTimeout(sessionExpiryTimer);
-      renderPayrollPage();
+      if (logoutButton.isConnected && !payrollApi.hasSession()) renderPayrollPage();
     } catch (error) {
-      say(error.message || "Keluar gagal. Silakan coba lagi.", "error");
+      if (logoutButton.isConnected) renderPayrollPage();
     } finally {
       if (logoutButton.isConnected) {
         logoutButton.disabled = false;
@@ -405,8 +421,8 @@ async function loadView(root, options = {}) {
     setPayrollCacheStatus("Data terbaru", updatedAt);
   } catch (error) {
     if (!active()) return;
-    if (error.code === "SESSION_EXPIRED" || error.code === "SESSION_REQUIRED") {
-      payrollApi.clearSession();
+    if (error.code === "SESSION_CHANGED" && payrollApi.hasSession()) return;
+    if (["SESSION_EXPIRED", "SESSION_REQUIRED", "SESSION_CHANGED"].includes(error.code)) {
       clearPayrollCache();
       renderPayrollPage();
       return;
