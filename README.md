@@ -994,7 +994,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [ ] 5B. Sinkronisasi setelah penyimpanan — implementasi selesai, menunggu review pengguna.
 - [x] 5C. Tabel bonus dan kasbon mingguan — pengguna mengonfirmasi pembaruan GAS, deployment dan hasil berhasil.
 - [x] 6A. Catat Bayar dan rekonsiliasi — deployment dan diagnostik dikonfirmasi. Pembayaran riil berikutnya tetap dipantau.
-- [ ] 6B. Permintaan bersamaan — implementasi selesai, menunggu review desktop.
+- [x] 6B. Permintaan bersamaan — pengguna meninjau dan melaporkan hasil normal.
 - [ ] 6C–6D. Siklus sesi dan konflik absensi.
 
 #### Tahap 6B — urutan respons Payroll
@@ -1002,7 +1002,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 Frontend saja. `payrollReads` melacak pembacaan per minggu atau daftar karyawan. Pindah hari dalam minggu yang sama memakai pembacaan yang masih berlangsung. Refresh manual dapat menggantikan pembacaan otomatis, tetapi mengikuti sinkronisasi sesudah simpan. Hanya pemanggil terakhir untuk kunci tersebut yang boleh memperbarui cache atau menangani hasil di panel. Perubahan revisi membatalkan pengaruh hasil lama tanpa membatalkan proses GAS. TTL tetap 120 detik.
 
 - [x] Simulasi fungsi loadView dengan respons tiruan lulus untuk urutan terbalik, kesalahan lama, cache segar, pembacaan bersama, pergantian minggu, perlindungan draf, invalidasi setelah simpan, kegagalan dan percobaan ulang.
-- [ ] Desktop. Klik Refresh lalu pilih beberapa hari dengan cepat tanpa mengedit. Pastikan hari terakhir tetap dipilih, nilai sesuai, dan status berhenti memuat. Ulangi dengan berganti minggu dan kembali ke minggu ini. Tidak perlu membuat pembayaran.
+- [x] Review desktop tahap 6B dikonfirmasi normal oleh pengguna.
 - Commit 6A `a210d8b`. Implementasi 6B `02ae35a`, `d98e161`, `625b10f`. Cache key `payroll-reads-v6b`. Penanganan sesi lintas halaman tetap masuk 6C.
 - [ ] 7. Tanggal dan performa Spreadsheet.
 - [ ] 8. Renderer lama dan konsistensi tarif.
@@ -1027,7 +1027,7 @@ Acuan kode `e8f4fba` pada `ui/ux-polish-v3`. Pemeriksaan sumber frontend, CSS, k
 | Prioritas | Temuan dan bukti | Kriteria verifikasi sebelum dicentang |
 |---|---|---|
 | [ ] 6A · Tinggi | `payrollRecordPayment_` menambah pembayaran, memperbarui periode dan mencatat audit terpisah. Simulasi satu karyawan dengan kegagalan penulisan periode menghasilkan satu pembayaran, periode FINALIZED, nol audit dan PAYMENT_ALREADY_RECORDED saat dicoba ulang. | Satukan pembayaran, status dan log dalam satu batch. Uji kegagalan, pembayaran terakhir, klik ulang dan respons hilang. Periksa ketidaksesuaian lama secara baca saja. |
-| [ ] 6B · Tinggi | `loadView` tidak membedakan dua pembacaan untuk kunci dan revisi sama. Simulasi respons kedua selesai dahulu menghasilkan tampilan dan cache berisi respons pertama. | Gabungkan permintaan identik atau batasi penerapan ke hasil terbaru. Uji pindah hari dan refresh bersamaan. |
+| [x] 6B · Tinggi | `loadView` tidak membedakan dua pembacaan untuk kunci dan revisi sama. Simulasi respons kedua selesai dahulu menghasilkan tampilan dan cache berisi respons pertama. | Gabungkan permintaan identik atau batasi penerapan ke hasil terbaru. Uji pindah hari dan refresh bersamaan. |
 | [ ] 6C · Tinggi | `payroll-session-expired` memanggil render tanpa memeriksa halaman aktif. Respons lama juga dapat menghapus sesi baru. | Uji keluar halaman saat request tertunda, login ulang dan sesi 10 menit. Respons sesi lama tidak boleh mengganti halaman atau menghapus sesi lain. |
 | [ ] 6D · Tinggi | Simpan Absensi mengirim seluruh baris tanpa nilai awal. Dua admin bisa saling menimpa. Input .att-note tidak dirender tetapi string kosong selalu dikirim dan ditulis. | Uji dua tab, tolak konflik dan pertahankan catatan absensi lama bila tidak diedit. Pertahankan aturan belum dicentang dan konfirmasi baris tersembunyi. |
 | [ ] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
