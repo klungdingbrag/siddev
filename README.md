@@ -995,7 +995,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 5C. Tabel bonus dan kasbon mingguan — pengguna mengonfirmasi pembaruan GAS, deployment dan hasil berhasil.
 - [x] 6A. Catat Bayar dan rekonsiliasi — deployment dan diagnostik dikonfirmasi. Pembayaran riil berikutnya tetap dipantau.
 - [x] 6B. Permintaan bersamaan — pengguna meninjau dan melaporkan hasil normal.
-- [ ] 6C. Siklus sesi — implementasi selesai, menunggu review desktop.
+- [x] 6C. Siklus sesi — pengguna meninjau dan melaporkan hasil normal.
 - [ ] 6D. Konflik absensi.
 
 #### Tahap 6C — siklus sesi Payroll
@@ -1003,7 +1003,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 Durasi tetap 10 menit sesuai kedaluwarsa dari GAS. Klien memeriksa identitas sesi sebelum menggunakan respons. Login yang selesai setelah formulir ditinggalkan tidak menyimpan sesi lokal. Keluar menghapus sesi lokal dan isi panel sebelum menunggu GAS. Jika jaringan gagal saat keluar, sesi server bisa tetap berlaku sampai masa aktifnya habis. Timer lama tidak boleh mengakhiri sesi baru. Render login hanya berlaku di #payroll.
 
 - [x] Simulasi lokal dengan respons, timer dan DOM tiruan. Login terbalik, login ditinggalkan, sesi tidak valid, logout terlambat, dua respons kedaluwarsa, timer lama, serta Dashboard dan Invoice tetap aktif saat Payroll kedaluwarsa.
-- [ ] Desktop. Login, klik Refresh dan pindah ke Invoice. Pastikan halaman tetap sesuai, kembali ke Payroll, keluar dan masuk lagi. Biarkan sesi habis di Payroll tanpa draf lalu pastikan formulir login muncul. Tidak perlu transaksi atau deployment GAS.
+- [x] Review desktop tahap 6C dikonfirmasi normal oleh pengguna.
 - Commit persetujuan 6B `95cfc63`. Tahap 6C `30efd78`, `9562fc3`, `37f7c45`, `573bb37`. Cache key `payroll-session-v6c`.
 
 #### Tahap 6B — urutan respons Payroll
@@ -1037,7 +1037,7 @@ Acuan kode `e8f4fba` pada `ui/ux-polish-v3`. Pemeriksaan sumber frontend, CSS, k
 |---|---|---|
 | [ ] 6A · Tinggi | `payrollRecordPayment_` menambah pembayaran, memperbarui periode dan mencatat audit terpisah. Simulasi satu karyawan dengan kegagalan penulisan periode menghasilkan satu pembayaran, periode FINALIZED, nol audit dan PAYMENT_ALREADY_RECORDED saat dicoba ulang. | Satukan pembayaran, status dan log dalam satu batch. Uji kegagalan, pembayaran terakhir, klik ulang dan respons hilang. Periksa ketidaksesuaian lama secara baca saja. |
 | [x] 6B · Tinggi | `loadView` tidak membedakan dua pembacaan untuk kunci dan revisi sama. Simulasi respons kedua selesai dahulu menghasilkan tampilan dan cache berisi respons pertama. | Gabungkan permintaan identik atau batasi penerapan ke hasil terbaru. Uji pindah hari dan refresh bersamaan. |
-| [ ] 6C · Tinggi | `payroll-session-expired` memanggil render tanpa memeriksa halaman aktif. Respons lama juga dapat menghapus sesi baru. | Uji keluar halaman saat request tertunda, login ulang dan sesi 10 menit. Respons sesi lama tidak boleh mengganti halaman atau menghapus sesi lain. |
+| [x] 6C · Tinggi | `payroll-session-expired` memanggil render tanpa memeriksa halaman aktif. Respons lama juga dapat menghapus sesi baru. | Uji keluar halaman saat request tertunda, login ulang dan sesi 10 menit. Respons sesi lama tidak boleh mengganti halaman atau menghapus sesi lain. |
 | [ ] 6D · Tinggi | Simpan Absensi mengirim seluruh baris tanpa nilai awal. Dua admin bisa saling menimpa. Input .att-note tidak dirender tetapi string kosong selalu dikirim dan ditulis. | Uji dua tab, tolak konflik dan pertahankan catatan absensi lama bila tidak diedit. Pertahankan aturan belum dicentang dan konfirmasi baris tersembunyi. |
 | [ ] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
 | [ ] 7B · Sedang | Rekap membaca PayrollDetails per karyawan. Upah draf mengikuti tarif master saat ini. Tanggal hari ini mengikuti zona perangkat di web dan zona proyek di GAS. | Ukur jumlah baca sebelum dan sesudah pengelompokan, uji Sabtu–Minggu dan perubahan tarif di tengah periode. Sepakati tanggal efektif tarif sebelum perubahan rumus. |
