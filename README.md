@@ -998,6 +998,20 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 6C. Siklus sesi — pengguna meninjau dan melaporkan hasil normal.
 - [x] 6D. Perlindungan konflik absensi terpasang. Pengguna mengonfirmasi build dan meminta tahap berikutnya. Uji dua tab masih terpisah.
 
+- [ ] 7A. Kesinambungan saldo kasbon — kode selesai, menunggu audit riwayat dan review pengguna.
+
+#### Tahap 7A — kesinambungan saldo kasbon
+
+[Code.gs 4e4e6a1](https://github.com/klungdingbrag/siddev/commit/4e4e6a1bb7cb361eaf3be8235d17f50ea23e04c5). Persetujuan lanjut setelah deployment 6D dicatat di `b85a47c`.
+
+Finalisasi memeriksa urutan di dalam kunci skrip. Minggu sebelum periode FINALIZED atau PAID terakhir tidak dapat dikunci belakangan. Setelah periode final terakhir, minggu dengan kasbon baru positif harus diselesaikan lebih dulu. Minggu kosong boleh dilewati. Kasbon positif ganda atau tidak terwakili dalam rekap minggu yang dipilih menghentikan finalisasi. Rumus potongan dan struktur sheet tetap.
+
+- [x] Simulasi dua minggu lintas tahun dengan satu minggu kosong, saldo Rp150.000 dibawa, penolakan finalisasi mundur untuk kedua status, kasbon yang terlewat dan karyawan di luar rekap. Audit data tiruan mendeteksi saldo berbeda tanpa menulis.
+- [ ] Salin Code.gs ke GAS Payroll dan jalankan `auditPayrollAdvances7A` dari editor. Hasil memuat jumlah periode final, jumlah detail final, jumlah minggu bermasalah dan kode temuan per minggu. Tidak ada endpoint audit publik.
+- [ ] Review hasil, perbarui deployment yang sama dan periksa build `payroll-advances-v7a`. Cocokkan saldo pada rekap tanpa membuat transaksi atau finalisasi fiktif.
+
+Jika ada temuan, tunda finalisasi terkait. Cocokkan saldo penutup terakhir per karyawan dengan saldo pembuka berikutnya (OPENING_MISMATCH), cek saldo awal + kasbon baru − potongan = saldo akhir (BALANCE_MISMATCH), serta periksa kasbon minggu terlewat (SKIPPED_ADVANCE). Untuk masalah detail, cocokkan ID periode dan karyawan di PayrollPeriods, PayrollDetails dan PayrollAdjustments. Perbaiki hanya draf yang masih terbuka setelah verifikasi bukti. Untuk riwayat final, dokumentasikan selisih dan minta persetujuan pemilik atas koreksi terpisah. Tidak ada pembukaan ulang, koreksi otomatis atau penambahan ulang kasbon lama. Audit tidak memblokir otomatis semua finalisasi karena temuan historis.
+
 #### Tahap 6D — perlindungan absensi
 
 Frontend mengirim baris berubah dan belum dicatat melalui saveAttendanceChecked. Baris baru tanpa centang tetap menjadi tidak hadir setelah konfirmasi. Pencarian tidak membatasi cakupan simpan. Dua admin dapat memperbarui karyawan berbeda yang sudah tercatat. Pada hari baru, baris yang sama-sama belum tercatat juga bisa menimbulkan konflik.
