@@ -998,7 +998,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 6C. Siklus sesi — pengguna meninjau dan melaporkan hasil normal.
 - [x] 6D. Perlindungan konflik absensi terpasang. Pengguna mengonfirmasi build dan meminta tahap berikutnya. Uji dua tab masih terpisah.
 
-- [ ] 7A. Kesinambungan saldo kasbon — kode selesai, menunggu audit riwayat dan review pengguna.
+- [x] 7A. Kesinambungan saldo kasbon — deployment dan review normal dikonfirmasi pengguna.
 
 #### Tahap 7A — kesinambungan saldo kasbon
 
@@ -1007,8 +1007,8 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 Finalisasi memeriksa urutan di dalam kunci skrip. Minggu sebelum periode FINALIZED atau PAID terakhir tidak dapat dikunci belakangan. Setelah periode final terakhir, minggu dengan kasbon baru positif harus diselesaikan lebih dulu. Minggu kosong boleh dilewati. Kasbon positif ganda atau tidak terwakili dalam rekap minggu yang dipilih menghentikan finalisasi. Rumus potongan dan struktur sheet tetap.
 
 - [x] Simulasi dua minggu lintas tahun dengan satu minggu kosong, saldo Rp150.000 dibawa, penolakan finalisasi mundur untuk kedua status, kasbon yang terlewat dan karyawan di luar rekap. Audit data tiruan mendeteksi saldo berbeda tanpa menulis.
-- [ ] Salin Code.gs ke GAS Payroll dan jalankan `auditPayrollAdvances7A` dari editor. Hasil memuat jumlah periode final, jumlah detail final, jumlah minggu bermasalah dan kode temuan per minggu. Tidak ada endpoint audit publik.
-- [ ] Review hasil, perbarui deployment yang sama dan periksa build `payroll-advances-v7a`. Cocokkan saldo pada rekap tanpa membuat transaksi atau finalisasi fiktif.
+- [x] Audit 7A dari pengguna memeriksa 2 periode dan 8 detail tanpa temuan.
+- [x] Pengguna mengonfirmasi deployment 7A dan hasil normal.
 
 Jika ada temuan, tunda finalisasi terkait. Cocokkan saldo penutup terakhir per karyawan dengan saldo pembuka berikutnya (OPENING_MISMATCH), cek saldo awal + kasbon baru − potongan = saldo akhir (BALANCE_MISMATCH), serta periksa kasbon minggu terlewat (SKIPPED_ADVANCE). Untuk masalah detail, cocokkan ID periode dan karyawan di PayrollPeriods, PayrollDetails dan PayrollAdjustments. Perbaiki hanya draf yang masih terbuka setelah verifikasi bukti. Untuk riwayat final, dokumentasikan selisih dan minta persetujuan pemilik atas koreksi terpisah. Tidak ada pembukaan ulang, koreksi otomatis atau penambahan ulang kasbon lama. Audit tidak memblokir otomatis semua finalisasi karena temuan historis.
 
@@ -1065,7 +1065,7 @@ Acuan kode `e8f4fba` pada `ui/ux-polish-v3`. Pemeriksaan sumber frontend, CSS, k
 | [x] 6B · Tinggi | `loadView` tidak membedakan dua pembacaan untuk kunci dan revisi sama. Simulasi respons kedua selesai dahulu menghasilkan tampilan dan cache berisi respons pertama. | Gabungkan permintaan identik atau batasi penerapan ke hasil terbaru. Uji pindah hari dan refresh bersamaan. |
 | [x] 6C · Tinggi | `payroll-session-expired` memanggil render tanpa memeriksa halaman aktif. Respons lama juga dapat menghapus sesi baru. | Uji keluar halaman saat request tertunda, login ulang dan sesi 10 menit. Respons sesi lama tidak boleh mengganti halaman atau menghapus sesi lain. |
 | [x] 6D · Tinggi | Simpan Absensi mengirim seluruh baris tanpa nilai awal. Dua admin bisa saling menimpa. Input .att-note tidak dirender tetapi string kosong selalu dikirim dan ditulis. | Uji dua tab, tolak konflik dan pertahankan catatan absensi lama bila tidak diedit. Pertahankan aturan belum dicentang dan konfirmasi baris tersembunyi. |
-| [ ] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
+| [x] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
 | [ ] 7B · Sedang | Rekap membaca PayrollDetails per karyawan. Upah draf mengikuti tarif master saat ini. Tanggal hari ini mengikuti zona perangkat di web dan zona proyek di GAS. | Ukur jumlah baca sebelum dan sesudah pengelompokan, uji Sabtu–Minggu dan perubahan tarif di tengah periode. Sepakati tanggal efektif tarif sebelum perubahan rumus. |
 | [ ] 8A · Sedang | Ekspor ringkasan memakai data saat panel dibentuk, termasuk ketika ada edit yang belum disimpan. Peringatan draf belum membedakan edit lokal. | Peringatkan bila belum disimpan atau sinkronisasi gagal. Cocokkan nilai rekap, PDF, slip dan WhatsApp. |
 | [ ] 8B · Pemeliharaan | `showSummary` lama masih ada di samping `showAttendance`. Tarif 10000 dan 20000 ditulis langsung di tampilan sementara GAS menyediakan tarif. Tabel penyesuaian memiliki lebar minimum 710 px. | Pastikan jalur lama tidak dipakai, cocokkan pratinjau dengan tarif GAS, uji pencarian dan tombol simpan pada layar sempit serta cetak TM-U220B. |
