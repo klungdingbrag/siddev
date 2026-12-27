@@ -1000,6 +1000,19 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 
 - [x] 7A. Kesinambungan saldo kasbon — deployment dan review normal dikonfirmasi pengguna.
 
+- [ ] 7B. Optimasi Spreadsheet dan tanggal — implementasi selesai, menunggu deployment dan review.
+
+#### Tahap 7B — pembacaan Spreadsheet dan tanggal
+
+GAS memeriksa header ketujuh sheet satu kali per eksekusi. Rekap draf mencari saldo penutup final terakhir sebelum minggu terpilih melalui satu pembacaan PayrollDetails untuk seluruh karyawan aktif. Tidak ada cache baris gaji lintas eksekusi. Kalender operasional mengikuti Asia/Jakarta. Perhitungan hari menggunakan UTC untuk tanggal kalender. Sel bertipe tanggal dibaca sesuai zona Spreadsheet untuk mempertahankan tanggal yang terlihat di sheet. Tidak ada migrasi data.
+
+- [x] Simulasi rekap draf 0, 1, 4, 30 karyawan menghasilkan keluaran identik dengan 7A untuk data bertanggal ISO. Pada 30 karyawan, pembacaan PayrollDetails 30 menjadi 1, pembacaan seluruh tabel data 34 menjadi 5, pemeriksaan header 238 menjadi 7. Ini jumlah pemanggilan dalam simulasi, bukan pengukuran latensi produksi.
+- [x] Simulasi Sabtu malam ke Minggu WIB, lintas tahun, 29 Februari, sel tanggal serta regresi kesinambungan kasbon 7A.
+- [x] Uji perubahan tarif master. Kenaikan Rp10.000 pada draf 5,5 hari menaikkan upah pokok Rp55.000. Draf masih memakai tarif master saat rekap dibuat untuk seluruh hari. Tarif efektif per tanggal perlu keputusan pemilik sebelum perubahan rumus.
+- [ ] Salin Code.gs ke GAS Payroll dan perbarui deployment yang sama. Pastikan build `payroll-calendar-v7b`. Tidak perlu Setup. Muat ulang browser, periksa Minggu ini dan minggu sebelumnya, bandingkan tanggal, kasbon serta gaji bersih dengan rekap yang sudah diketahui. Tinjau durasi eksekusi getPayrollSummary bila tersedia. Tidak perlu pembayaran atau finalisasi uji.
+
+Commit persetujuan 7A `b7a6948`, implementasi `b141c33`, `6734e92`, `e6a038e`, `1db851c`.
+
 #### Tahap 7A — kesinambungan saldo kasbon
 
 [Code.gs 4e4e6a1](https://github.com/klungdingbrag/siddev/commit/4e4e6a1bb7cb361eaf3be8235d17f50ea23e04c5). Persetujuan lanjut setelah deployment 6D dicatat di `b85a47c`.
