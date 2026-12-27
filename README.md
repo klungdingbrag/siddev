@@ -1000,7 +1000,7 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 
 - [x] 7A. Kesinambungan saldo kasbon — deployment dan review normal dikonfirmasi pengguna.
 
-- [ ] 7B. Optimasi Spreadsheet dan tanggal — implementasi selesai, menunggu deployment dan review.
+- [x] 7B. Optimasi Spreadsheet dan tanggal — deployment dan review pengguna normal.
 
 #### Tahap 7B — pembacaan Spreadsheet dan tanggal
 
@@ -1009,7 +1009,7 @@ GAS memeriksa header ketujuh sheet satu kali per eksekusi. Rekap draf mencari sa
 - [x] Simulasi rekap draf 0, 1, 4, 30 karyawan menghasilkan keluaran identik dengan 7A untuk data bertanggal ISO. Pada 30 karyawan, pembacaan PayrollDetails 30 menjadi 1, pembacaan seluruh tabel data 34 menjadi 5, pemeriksaan header 238 menjadi 7. Ini jumlah pemanggilan dalam simulasi, bukan pengukuran latensi produksi.
 - [x] Simulasi Sabtu malam ke Minggu WIB, lintas tahun, 29 Februari, sel tanggal serta regresi kesinambungan kasbon 7A.
 - [x] Uji perubahan tarif master. Kenaikan Rp10.000 pada draf 5,5 hari menaikkan upah pokok Rp55.000. Draf masih memakai tarif master saat rekap dibuat untuk seluruh hari. Tarif efektif per tanggal perlu keputusan pemilik sebelum perubahan rumus.
-- [ ] Salin Code.gs ke GAS Payroll dan perbarui deployment yang sama. Pastikan build `payroll-calendar-v7b`. Tidak perlu Setup. Muat ulang browser, periksa Minggu ini dan minggu sebelumnya, bandingkan tanggal, kasbon serta gaji bersih dengan rekap yang sudah diketahui. Tinjau durasi eksekusi getPayrollSummary bila tersedia. Tidak perlu pembayaran atau finalisasi uji.
+- [x] Health check `payroll-calendar-v7b` dikonfirmasi dan pengguna melaporkan hasil review normal.
 
 Commit persetujuan 7A `b7a6948`, implementasi `b141c33`, `6734e92`, `e6a038e`, `1db851c`.
 
@@ -1079,7 +1079,7 @@ Acuan kode `e8f4fba` pada `ui/ux-polish-v3`. Pemeriksaan sumber frontend, CSS, k
 | [x] 6C · Tinggi | `payroll-session-expired` memanggil render tanpa memeriksa halaman aktif. Respons lama juga dapat menghapus sesi baru. | Uji keluar halaman saat request tertunda, login ulang dan sesi 10 menit. Respons sesi lama tidak boleh mengganti halaman atau menghapus sesi lain. |
 | [x] 6D · Tinggi | Simpan Absensi mengirim seluruh baris tanpa nilai awal. Dua admin bisa saling menimpa. Input .att-note tidak dirender tetapi string kosong selalu dikirim dan ditulis. | Uji dua tab, tolak konflik dan pertahankan catatan absensi lama bila tidak diedit. Pertahankan aturan belum dicentang dan konfirmasi baris tersembunyi. |
 | [x] 7A · Tinggi | `payrollPreviousAdvanceBalance_` mengambil saldo final terdahulu. Finalisasi tidak memeriksa keberadaan minggu final yang lebih baru. Mengunci minggu lama belakangan bisa memutus kesinambungan kasbon. | Simulasikan dua minggu tidak berurutan dengan sisa kasbon. Tentukan prosedur koreksi eksplisit tanpa mengubah periode final otomatis. |
-| [ ] 7B · Sedang | Rekap membaca PayrollDetails per karyawan. Upah draf mengikuti tarif master saat ini. Tanggal hari ini mengikuti zona perangkat di web dan zona proyek di GAS. | Ukur jumlah baca sebelum dan sesudah pengelompokan, uji Sabtu–Minggu dan perubahan tarif di tengah periode. Sepakati tanggal efektif tarif sebelum perubahan rumus. |
+| [x] 7B · Sedang | Rekap membaca PayrollDetails per karyawan. Upah draf mengikuti tarif master saat ini. Tanggal hari ini mengikuti zona perangkat di web dan zona proyek di GAS. | Ukur jumlah baca sebelum dan sesudah pengelompokan, uji Sabtu–Minggu dan perubahan tarif di tengah periode. Sepakati tanggal efektif tarif sebelum perubahan rumus. |
 | [ ] 8A · Sedang | Ekspor ringkasan memakai data saat panel dibentuk, termasuk ketika ada edit yang belum disimpan. Peringatan draf belum membedakan edit lokal. | Peringatkan bila belum disimpan atau sinkronisasi gagal. Cocokkan nilai rekap, PDF, slip dan WhatsApp. |
 | [ ] 8B · Pemeliharaan | `showSummary` lama masih ada di samping `showAttendance`. Tarif 10000 dan 20000 ditulis langsung di tampilan sementara GAS menyediakan tarif. Tabel penyesuaian memiliki lebar minimum 710 px. | Pastikan jalur lama tidak dipakai, cocokkan pratinjau dengan tarif GAS, uji pencarian dan tombol simpan pada layar sempit serta cetak TM-U220B. |
 
