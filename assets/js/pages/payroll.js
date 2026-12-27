@@ -1,5 +1,5 @@
 import { adjustmentPanel, bindAdjustments } from "./payroll-adjustments.js?v=payroll-session-v6c";
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-adjustments-v5c";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-attendance-v6d";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -202,10 +202,12 @@ function renderShell(root) {
   bindPayrollEvent(refreshButton, "click", async () => {
     if (refreshButton.disabled) return;
     const workspace = root.querySelector("#payroll-workspace");
-    if (workspace.dataset.writing || hasPayrollEdits(workspace)) {
+    const resolveConflict = Boolean(workspace.dataset.attendanceConflict);
+    if (workspace.dataset.writing || (!resolveConflict && hasPayrollEdits(workspace))) {
       setPayrollCacheStatus("Simpan perubahan sebelum refresh");
       return;
     }
+    if (resolveConflict && !confirm("Muat ulang dari Spreadsheet? Jika berhasil, perubahan absensi serta bonus dan kasbon yang belum disimpan akan dibuang.")) return;
     const snapshot = view === "attendance" ? attendanceFormSnapshot(workspace) : null;
     const label = refreshButton.querySelector("[data-refresh-label]");
     refreshButton.disabled = true;
@@ -213,7 +215,9 @@ function renderShell(root) {
     refreshButton.setAttribute("aria-busy", "true");
     label.textContent = "Memuat…";
     try {
-      await loadView(root, { force: true, preserveAttendance: snapshot });
+      await loadView(root, { force: true, preserveAttendance: snapshot,
+        discardAdjustmentSnapshot: resolveConflict ? formValues(workspace.querySelector("#payroll-adjustment-form")) : undefined
+      });
     } finally {
       refreshButton.disabled = false;
       refreshButton.classList.remove("loading");
@@ -264,6 +268,7 @@ function clearPayrollCache() {
 }
 
 function renderCurrentView(workspace) {
+  delete workspace.dataset.attendanceConflict;
   if (view === "employees") showEmployees(workspace);
   else {
     showAttendance(workspace);
@@ -371,7 +376,8 @@ async function loadView(root, options = {}) {
   // A manual refresh supersedes an automatic read. Same-week navigation
   // shares the active read, but only the latest caller may render it.
   const manual = Boolean(options.force && !options.afterSave);
-  const reuse = pending && (!manual || pending.manual || pending.afterSave);
+  const resolving = options.discardAdjustmentSnapshot !== undefined;
+  const reuse = !resolving && pending && (!manual || pending.manual || pending.afterSave);
   const keepView = options.afterSave || (options.force && cached?.stale);
   workspace.inert = Boolean(cached?.locked);
   const preserve = options.preserveAttendance !== undefined && options.preserveAttendance !== null;
@@ -406,7 +412,9 @@ async function loadView(root, options = {}) {
     payrollViewCache.set(key, { data, updatedAt });
     if (payrollCacheKey() !== key) return;
     if (!workspace.dataset.writing) workspace.inert = false;
-    if (workspace.dataset.writing || hasPayrollEdits(workspace)) {
+    const confirmed = resolving && workspace.dataset.attendanceConflict &&
+      formValues(workspace.querySelector("#payroll-adjustment-form")) === options.discardAdjustmentSnapshot;
+    if (workspace.dataset.writing || (!confirmed && hasPayrollEdits(workspace))) {
       setPayrollCacheStatus("Tampilan dipertahankan · perubahan belum disimpan");
       return;
     }
@@ -418,6 +426,7 @@ async function loadView(root, options = {}) {
     currentData = data;
     renderCurrentView(workspace);
     if (restore) restore();
+    if (confirmed) say("Absensi terbaru dimuat. Periksa kembali sebelum menyimpan.", "info");
     setPayrollCacheStatus("Data terbaru", updatedAt);
   } catch (error) {
     if (!active()) return;
@@ -428,6 +437,11 @@ async function loadView(root, options = {}) {
       return;
     }
     if (payrollCacheKey() !== key) return;
+    if (resolving) {
+      setPayrollCacheStatus("Refresh gagal · isian dipertahankan");
+      say("Data belum dimuat ulang. Isian tetap tersedia. Coba Refresh data lagi.", "error");
+      return;
+    }
     if (read.afterSave || cached?.stale) {
       setPayrollCacheStatus("Sinkronisasi gagal · klik Refresh data");
       say((read.afterSave ? "Data tersimpan. " : "") + "Tampilan belum sinkron. Klik Refresh data.", "error");
@@ -730,6 +744,8 @@ function showAttendance(workspace) {
   const save = workspace.querySelector("#save-attendance");
   const scope = workspace.querySelector("#attendance-scope");
   const allRows = [...workspace.querySelectorAll("[data-att-row]")];
+  const originals = new Map(attRows.map(({ employeeId, status, lateHours, overtimeHours, savedAt }) =>
+    [String(employeeId), { status, lateHours, overtimeHours, savedAt }]));
   function updateScope() {
     const query = search.value.trim().toLocaleLowerCase("id");
     const visible = allRows.filter(row => {
@@ -741,12 +757,12 @@ function showAttendance(workspace) {
     if (!save.classList.contains("is-saving")) {
       save.disabled = mark.disabled;
       save.querySelector("[data-save-attendance-label]").textContent =
-        query && visible.length ? "Simpan semua (" + allRows.length + ")" : "Simpan absensi";
+        "Simpan absensi";
     }
     scope.hidden = !query;
     scope.textContent = !query ? "" : !visible.length ? "Tidak ada hasil. Ubah atau kosongkan pencarian." :
       visible.length + " dari " + allRows.length + " karyawan tampil." +
-      (attendance.editable ? " Tandai hanya berlaku untuk hasil pencarian. Simpan mencakup seluruh daftar." : "");
+      (attendance.editable ? " Tandai hanya berlaku untuk hasil pencarian. Simpan mencakup perubahan dan absensi baru di seluruh daftar." : "");
     return visible;
   }
   bindPayrollEvent(search, "input", updateScope);
@@ -774,14 +790,11 @@ function showAttendance(workspace) {
     if (save.disabled || !attendance.editable) return;
     const visible = updateScope();
     if (!visible.length) return;
-    const attendanceRows = allRows;
-    const hiddenCount = allRows.length - visible.length;
-    const firstTimeAbsentCount = attendanceRows.filter(row => row.dataset.originalStatus === "UNRECORDED" && !row.querySelector(".att-full").checked && !row.querySelector(".att-half").checked).length;
-    const warnings = [];
-    if (hiddenCount) warnings.push("Simpan seluruh " + allRows.length + " karyawan, termasuk " + hiddenCount + " yang tersembunyi oleh pencarian?");
-    if (firstTimeAbsentCount) warnings.push(firstTimeAbsentCount + " karyawan belum ditandai hadir. Baris tanpa centang akan dicatat sebagai tidak hadir.");
-    if (warnings.length && !confirm(warnings.join("\n") + "\nLanjutkan?")) return;
-    const entries = attendanceRows.map(row => {
+    if (allRows.some(row => !row.querySelector(".att-late").validity.valid ||
+        !row.querySelector(".att-overtime").validity.valid)) {
+      return say("Periksa jam terlambat dan lembur seluruh karyawan. Gunakan kelipatan 0,25 jam.", "error");
+    }
+    const entries = allRows.map(row => {
       const full = row.querySelector(".att-full").checked;
       const half = row.querySelector(".att-half").checked;
       return {
@@ -789,9 +802,21 @@ function showAttendance(workspace) {
         status: full ? "FULL_DAY" : half ? "HALF_DAY" : "ABSENT",
         lateHours: Number(row.querySelector(".att-late").value || 0),
         overtimeHours: Number(row.querySelector(".att-overtime").value || 0),
-        note: row.querySelector(".att-note") ? row.querySelector(".att-note").value : ""
+        original: originals.get(row.dataset.attRow)
       };
-    });
+    }).filter(entry => entry.status !== entry.original.status ||
+      entry.lateHours !== entry.original.lateHours || entry.overtimeHours !== entry.original.overtimeHours);
+    if (!entries.length) {
+      workspace.dataset.attendanceBaseline = attendanceFormSnapshot(workspace);
+      return say("Tidak ada perubahan absensi.", "info");
+    }
+    const shown = new Set(visible.map(row => row.dataset.attRow));
+    const hiddenCount = entries.filter(entry => !shown.has(entry.employeeId)).length;
+    const firstTimeAbsentCount = entries.filter(entry => entry.original.status === "UNRECORDED" && entry.status === "ABSENT").length;
+    const warnings = [];
+    if (hiddenCount) warnings.push("Simpan " + entries.length + " baris, termasuk " + hiddenCount + " yang tersembunyi oleh pencarian?");
+    if (firstTimeAbsentCount) warnings.push(firstTimeAbsentCount + " karyawan belum ditandai hadir. Baris tanpa centang akan dicatat sebagai tidak hadir.");
+    if (warnings.length && !confirm(warnings.join("\n") + "\nLanjutkan?")) return;
     const button = workspace.querySelector("#save-attendance");
     const label = button.querySelector("[data-save-attendance-label]");
     const key = payrollCacheKey();
@@ -804,7 +829,21 @@ function showAttendance(workspace) {
     window.clearTimeout(attendanceSaveNoticeTimer);
     attendanceSaveNoticeTimer = null;
     try {
-      await withPayrollWrite(workspace, () => payrollApi.saveAttendance(savedDate, entries));
+      const result = await withPayrollWrite(workspace, () => payrollApi.saveAttendance(savedDate, entries));
+      if (result?.date !== savedDate || result.savedRows !== entries.length || !result.savedAt) {
+        throw new Error("Konfirmasi simpan tidak lengkap. Periksa data sebelum mencoba kembali.");
+      }
+      delete workspace.dataset.attendanceConflict;
+      const saved = new Map();
+      for (const { employeeId, status, lateHours, overtimeHours } of entries) {
+        const values = { status, lateHours, overtimeHours, savedAt: result.savedAt };
+        originals.set(employeeId, values);
+        saved.set(employeeId, values);
+      }
+      for (const row of allRows) {
+        const values = saved.get(row.dataset.attRow);
+        if (values) row.dataset.originalStatus = values.status;
+      }
       if (button.isConnected) workspace.dataset.attendanceBaseline = snapshot;
       if (workspace.isConnected && payrollCacheKey() === key) {
         sayAttendanceSaveNotice("Data absensi berhasil diperbarui.", "success");
@@ -815,13 +854,21 @@ function showAttendance(workspace) {
         label.textContent = "Simpan absensi";
         const day = payrollViewCache.get(key)?.data.attendanceByDate[savedDate];
         if (day) {
-          const saved = new Map(entries.map(entry => [entry.employeeId, entry]));
           day.rows = day.rows.map(row => ({ ...row, ...saved.get(String(row.employeeId)) }));
         }
         syncSavedPayroll(workspace, true);
       }
     } catch (error) {
-      if (workspace.isConnected) sayAttendanceSaveNotice(error.message || "Penyimpanan absensi gagal.", "error");
+      if (workspace.isConnected && error.code === "ATTENDANCE_CONFLICT") {
+        workspace.dataset.attendanceConflict = "1";
+        payrollReads.delete(key);
+        const cached = payrollViewCache.get(key);
+        if (cached) cached.stale = true;
+        setPayrollCacheStatus("Konflik absensi · klik Refresh data");
+      }
+      if (workspace.isConnected) sayAttendanceSaveNotice(error.code === "ACTION_NOT_ALLOWED"
+        ? "Perbarui deployment GAS Payroll ke payroll-attendance-v6d."
+        : error.message || "Penyimpanan absensi gagal.", "error");
     } finally {
       if (button.isConnected) {
         button.disabled = false;
