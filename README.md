@@ -1003,7 +1003,18 @@ Tabel di bawah merekam kondisi awal. Centang setiap tahap hanya setelah review p
 - [x] 7B. Optimasi Spreadsheet dan tanggal — deployment dan review pengguna normal.
 
 - [x] 8A. Konsistensi PDF, slip dan WhatsApp — review pengguna normal.
-- [ ] 8B. Perapihan kode dan konsistensi tarif.
+- [ ] 8B. Perapihan kode dan konsistensi tarif — implementasi selesai, menunggu review pengguna.
+
+#### Tahap 8B — estimasi upah dan tabel penyesuaian
+
+Frontend menggunakan `summary.rates` dari GAS untuk tarif draf, interval jam, label dan estimasi harian. Tarif draf yang tidak lengkap ditolak sebelum cache diganti. Untuk periode final, estimasi menggunakan upah harian tersimpan dan rasio nominal terhadap jumlah jam final per karyawan. Jika riwayat tidak mendukung estimasi, tampil tanda pisah. Nilai final dan rumus GAS tetap. Renderer lokal `showSummary` yang tidak lagi dipanggil sudah dihapus. Jalur cetak dan WhatsApp tahap 8A tetap.
+
+Pada browser dengan dukungan container queries, panel bonus/kasbon di bawah 710 px menata isian per karyawan, dengan satu kolom pada lebar paling banyak 300 px. Aturan dibatasi ke media layar.
+
+- [x] Simulasi 360 kombinasi tarif standar, upah, hadir penuh atau setengah hari dan jam pecahan cocok dengan versi sebelumnya. Uji tarif draf alternatif, pencarian dengan perubahan tersembunyi dan tombol simpan serta regresi keluaran 8A lulus dengan data tiruan.
+- [ ] Review desktop dan layar sempit. Cocokkan upah saat mengubah jam, cari karyawan, periksa total dan tombol simpan, lalu cek pratinjau dan cetak TM-U220B dari periode final. Chrome lokal belum berhasil merender uji visual dan printer fisik belum diuji.
+
+Persetujuan 8A `c2ea0f8`. Kode `7b9a5e4`, CSS `0a68588`, cache `8efa185` dan `ece5ec2`. GAS tetap `payroll-calendar-v7b`.
 
 #### Tahap 8A — pemeriksaan sebelum cetak dan berbagi
 
