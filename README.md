@@ -39,7 +39,7 @@
 
 **B. Audit performa dan keandalan**
 
-[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B7 termasuk B6A disetujui. [Audit penutup B](docs/AUDIT_PENUTUP_B.md) mencatat satu temuan tampilan Invoice.
+[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B7 termasuk B6A disetujui. [Audit penutup B](docs/AUDIT_PENUTUP_B.md) mencatat satu temuan Invoice. B7A menunggu review pemilik.
 
 - [x] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
 - [x] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
@@ -154,7 +154,13 @@ Ringkasan memakai satu SELECT agregat. Pembanding memanggil laporan penuh setela
 - [x] Satu pemeriksaan berjalan per layanan. Interval normal 30 detik, jeda kegagalan bertambah sampai 5 menit. Tab tersembunyi menghentikan penjadwalan. Hasil lama diabaikan. Reconnect hanya memeriksa koneksi dan tidak mengirim ulang transaksi.
 - [x] 56 tes lokal lulus. Chrome memeriksa 11 halaman pada tiga ukuran dengan simulasi kegagalan. Uji terpisah pada frontend lokal dengan endpoint aktif menunjukkan Invoice, Payroll dan SID online. Tanpa perubahan GAS.
 - [x] Pemilik meninjau B7 dan menyatakan hasil normal.
-- [x] Audit penutup tahap B selesai. 56 tes lulus dan saldo situs aktif cocok. [Temuan status Invoice setelah Reconnect](docs/AUDIT_PENUTUP_B.md) masih terbuka.
+- [x] Audit penutup tahap B selesai. 56 tes lulus dan saldo situs aktif cocok. [Temuan status Invoice setelah Reconnect](docs/AUDIT_PENUTUP_B.md) ditangani di B7A.
+
+#### B7A — Sinkronisasi koneksi Invoice
+
+- [x] [4c224a2](https://github.com/klungdingbrag/siddev/commit/4c224a2cf3a20eb01091a0d79b977a9bc95f67c8) — indikator formulir mengikuti hasil pemeriksaan layanan Invoice pada halaman aktif. Status penyimpanan draf tetap diprioritaskan. Tidak ada perubahan GAS.
+- [x] 58 tes lulus. Di Chrome dengan GAS simulasi, Reconnect memulihkan kedua indikator tanpa POST dan tanpa mengubah nama penerima atau deskripsi barang. Setelah konfirmasi simpan hilang, pemulihan jaringan mempertahankan peringatan tanpa pengiriman ulang.
+- [ ] Review pemilik sebelum C. Buka Invoice saat online, isi nama tanpa menyimpan, putus jaringan lalu sambungkan lagi. Periksa sidebar, indikator formulir dan isian. Gunakan Reconnect jika belum pulih otomatis.
 
 #### Urutan perbaikan yang diusulkan
 

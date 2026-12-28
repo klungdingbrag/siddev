@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## B7A — Sinkronisasi indikator Invoice
+
+[4c224a2](https://github.com/klungdingbrag/siddev/commit/4c224a2cf3a20eb01091a0d79b977a9bc95f67c8) memakai aset `invoice-sync-b7a`. Formulir mengikuti hasil pemeriksaan layanan yang masih berlaku untuk Invoice. Pesan draf termasuk hasil simpan belum pasti tidak ditimpa pemeriksaan berkala. Review pemilik masih terbuka. Tahap C belum dimulai.
+
 ## Penutupan audit B
 
 Pemilik menyetujui B7. [Audit penutup B](AUDIT_PENUTUP_B.md) atas f8b4fd4 mencatat 56 tes lulus, rekonsiliasi situs aktif dan satu masalah tampilan Invoice setelah Reconnect. Hanya dokumentasi berubah. Tahap C menunggu tindak lanjut.
