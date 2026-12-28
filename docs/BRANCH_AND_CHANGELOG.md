@@ -1,5 +1,13 @@
 # Alur Branch dan Catatan Perubahan
 
+## B2 — Pergantian periode Dashboard dan Bonus Tukang
+
+B1 telah disetujui pemilik setelah deployment GAS Invoice. B2 hanya menyentuh frontend dan tes. Branch pengembangan memakai `app.js?v=period-b2`.
+
+- Dashboard [15ea824](https://github.com/klungdingbrag/siddev/commit/15ea8244983538f9ba0ce393ede8f504cba4d0fe). Pergantian periode membangun ulang tampilan dengan fokus kembali ke pemilih. Respons panel, saldo Piutang susulan, pesan gagal dan pemulihan tombol diperiksa terhadap urutan permintaan. Kunci cache Dashboard naik ke v2 untuk menghindari pembacaan entri lama yang mungkin salah periode. Masa segar tetap lima menit.
+- Bonus Tukang [fce9fe8](https://github.com/klungdingbrag/siddev/commit/fce9fe809bdac5d6d798e46ad59f772045284427). Pemuatan awal, Refresh dan pilihan periode memakai pemeriksaan urutan yang sama, termasuk saat cache langsung tersedia. Tolak data dengan ID periode berbeda. Sembunyikan angka serta baris lama selama periode baru belum tersedia. Cocokkan periode formulir realisasi bonus sebelum mengirim.
+- `node --test` lulus 28/28. [Tes B2](../tests/period-selection.test.cjs) memakai DOM dan API tiruan, termasuk A → B → A, gagal lalu coba lagi, saldo terlambat, cache salah, periode kosong dan penolakan dialog lama. Pemeriksaan Chrome dengan API gagal mencakup 33 kombinasi halaman dan lebar layar. Tidak ada pengujian transaksi produksi. Permintaan yang sudah dikirim tetap dapat berjalan di server. B3 tentang kesegaran tiap panel tetap terpisah.
+
 ## B1 — Pembayaran nota Bonus Tukang
 
 Implementasi [d93337d](https://github.com/klungdingbrag/siddev/commit/d93337db73af2df4da8c4d95086b44a70edb66d2) pada `ui/ux-polish-v3`. Cakupan terbatas pada pencatatan cicilan nota konsumen. Formula bonus, realisasi bonus tukang, Payroll dan POS tetap.

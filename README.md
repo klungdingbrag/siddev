@@ -39,7 +39,7 @@
 
 **B. Audit performa dan keandalan**
 
-[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · Menunggu review sebelum perbaikan.
+[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1 disetujui, B2 menunggu review.
 
 - [ ] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
 - [ ] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
@@ -59,7 +59,7 @@
 
 ### Audit B — performa dan keandalan v1.2.1
 
-**Status** — audit dan urutan tindakan disetujui pemilik. B1 telah diimplementasikan di branch pengembangan dan menunggu deployment GAS serta review. B2–B7 belum dikerjakan.
+**Status** — audit dan urutan tindakan disetujui pemilik. B1 selesai. B2 diimplementasikan pada frontend dan menunggu review pemilik. B3–B7 belum dikerjakan.
 
 **Acuan** — [deployment 65049c6](https://github.com/klungdingbrag/siddev/actions/runs/52213816353) berhasil dari `ui/ux-polish-v3` / `(root)`. [Perbandingan dengan v1.2.0](https://github.com/klungdingbrag/siddev/compare/04f4808...65049c6) hanya mengubah README. Kode yang diuji berasal dari 04f4808.
 
@@ -84,14 +84,22 @@ Waktu berikut adalah masa cache yang dianggap segar. Periksa usia saat membuka k
 #### B1 — verifikasi pembayaran nota Bonus Tukang
 
 - [x] Implementasi [d93337d](https://github.com/klungdingbrag/siddev/commit/d93337db73af2df4da8c4d95086b44a70edb66d2) dan tujuh tes B1. Seluruh 20 tes Node lulus dengan layanan tiruan.
-- [ ] Pemilik memperbarui [Code.gs GAS Invoice](code-invoice/Code.gs) di deployment yang sama. GET /exec harus melaporkan `invoice-bonus-payment-b1`. Tidak perlu menjalankan setup atau mengubah skema.
-- [ ] Muat ulang tab, tinjau hasil pada data uji terpisah dan konfirmasi sebelum B2. Lihat [prosedur dan batas perlindungan](docs/BRANCH_AND_CHANGELOG.md#b1--pembayaran-nota-bonus-tukang).
+- [x] Deployment GAS Invoice terkonfirmasi melalui health check `invoice-bonus-payment-b1` dengan `saveBonusPaymentChecked`.
+- [x] Pemilik menyatakan hasil review B1 normal. [Prosedur dan batas perlindungan](docs/BRANCH_AND_CHANGELOG.md#b1--pembayaran-nota-bonus-tukang).
+
+#### B2 — review pergantian periode
+
+- [x] Dashboard [15ea824](https://github.com/klungdingbrag/siddev/commit/15ea8244983538f9ba0ce393ede8f504cba4d0fe) dan Bonus Tukang [fce9fe8](https://github.com/klungdingbrag/siddev/commit/fce9fe809bdac5d6d798e46ad59f772045284427). Aset frontend `period-b2`, tanpa perubahan GAS.
+- [x] Delapan tes periode dan 20 tes sebelumnya lulus. Pemeriksaan awal 11 halaman pada 390, 768 dan 1440 px dengan simulasi API gagal tidak menemukan halaman utama kosong.
+- [ ] Dashboard — ganti bulan dan tahun dengan cepat, lalu kembali ke periode awal. Pastikan label, omzet, kalender dan grafik mengikuti pilihan terakhir, termasuk setelah pindah menu dan kembali.
+- [ ] Bonus Tukang — bila tersedia dua periode, pilih A → B → A. Periksa status, ringkasan, daftar, lalu Refresh. Cukup buka dan batalkan dialog bonus tanpa mencatat pembayaran.
+- [ ] Persetujuan pemilik sebelum B3.
 
 #### Urutan perbaikan yang diusulkan
 
 Kotak dicentang setelah implementasi, pengujian dan persetujuan pemilik. Rujukan baris mengacu pada kode saat audit.
 
-- [ ] **B1 · Tinggi · Pembayaran nota konsumen Bonus Tukang.** Simulasi [saveBonusPayment](code-invoice/Code.gs#L928) dengan nota Rp100.000 dan dua pengiriman identik Rp20.000 menghasilkan dua baris dengan ID berbeda. Kunci menserialkan penulisan dan mencegah kelebihan bayar, tetapi belum mengenali pengiriman ulang transaksi yang sama. Ini berbeda dari pembayaran bonus ke tukang. Gunakan ID operasi yang tetap saat mencoba ulang dan validasi di GAS dalam kunci. Uji respons hilang setelah tersimpan, pengiriman ulang harus menghasilkan satu baris. Dua pembayaran sah bernominal sama dengan ID berbeda harus tetap diterima. Gunakan Spreadsheet uji.
+- [x] **B1 · Tinggi · Pembayaran nota konsumen Bonus Tukang.** Simulasi [saveBonusPayment](code-invoice/Code.gs#L928) dengan nota Rp100.000 dan dua pengiriman identik Rp20.000 menghasilkan dua baris dengan ID berbeda. Kunci menserialkan penulisan dan mencegah kelebihan bayar, tetapi belum mengenali pengiriman ulang transaksi yang sama. Ini berbeda dari pembayaran bonus ke tukang. Gunakan ID operasi yang tetap saat mencoba ulang dan validasi di GAS dalam kunci. Uji respons hilang setelah tersimpan, pengiriman ulang harus menghasilkan satu baris. Dua pembayaran sah bernominal sama dengan ID berbeda harus tetap diterima. Gunakan Spreadsheet uji.
 - [ ] **B2 · Tinggi · Respons salah periode.** Pada simulasi [Dashboard](assets/js/pages/dashboard.js#L408), pilih Februari saat Januari masih dimuat. Permintaan baru dilewati karena loading, lalu hasil Januari ditulis ke kunci Februari. Pada [Bonus Tukang](assets/js/pages/bonus-tukang.js#L84), pilihan B dapat tersimpan bersama data A. Pisahkan pengerjaan kedua halaman. Kaitkan hasil ke periode dan urutan permintaan asal, pastikan pilihan terbaru dimuat. Uji A → B → A, kegagalan dan kunjungan ulang. Jangan izinkan aksi atas periode yang tidak sesuai.
 - [ ] **B3 · Tinggi · Kesegaran angka Dashboard.** Dalam simulasi dua pemuatan paksa pada periode sama, [piutang](assets/js/pages/dashboard.js#L615) hanya diminta sekali. Simulasi gagal laba harian mempertahankan nilai lama dengan usia cache gabungan kembali nol. Permintaan piutang yang gagal juga dapat meninggalkan kartu kosong hingga pengambilan berikutnya. Pisahkan waktu sukses per panel, pertahankan peringatan setelah navigasi dan uji refresh manual ketika saldo berubah. Jangan menyamakan waktu sukses panel lain dengan waktu pembaruan saldo.
 - [ ] **B4 · Sedang · Koneksi GAS Invoice.** [Invoice](assets/js/pages/invoice.js#L53) memakai kembali hasil health pertama yang gagal sampai halaman dibuka ulang. Fetch Invoice, Nippon dan Bonus tidak memiliki batas waktu aplikasi untuk menunggu respons dan isi. Usulkan pemulihan koneksi tanpa kehilangan formulir, batas waktu dan status hasil simpan belum pasti. Dilarang mengulang tulisan otomatis saat hasil belum diketahui. Uji koneksi putus, pulih dan respons menggantung.
