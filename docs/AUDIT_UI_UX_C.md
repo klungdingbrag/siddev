@@ -1,6 +1,6 @@
 # Tahap C · Audit konsistensi UI/UX
 
-Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1 disetujui. C2 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1 dan C2 disetujui. C3 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
 
 ## Cara pemeriksaan
 
@@ -41,9 +41,15 @@ Saat flex berubah menjadi kolom, basis 360 px bekerja pada tinggi. Lihat [Tabung
 
 ### C3 · Refresh, ikon dan status sibuk
 
+**Implementasi [8eddbcc](https://github.com/klungdingbrag/siddev/commit/8eddbcc9a13e48bdf1ac6b7d2248b32a285b70af)** — Delapan halaman menggunakan ikon panah SVG saat siap, label Refresh dan Memuat…, serta aria-busy. [Komponen bersama](../assets/js/pages/refresh-control.js) mengatur tampilan tujuh tombol biru 136 × 44 px dengan animasi infinity. Payroll mempertahankan rotasi SVG dan tombol putih 114 × 30 px. Lebar minimum mencegah perubahan ukuran saat memuat. Pengunci permintaan dan alur data tetap dikelola masing-masing halaman.
+
+[Uji Chrome](../tools/check-refresh-c3.cjs) dengan respons simulasi lulus untuk 8 halaman × 3 lebar (390, 768, 1440 px). Jalankan `node tools/check-refresh-c3.cjs` dengan Chrome dan playwright-core. Uji memeriksa ukuran dan ikon, tombol nonaktif saat sibuk, pemulihan setelah sukses dan gagal, serta pengurangan gerakan. 58 tes regresi dan pengujian C1 serta C2 lulus.
+
+**Kondisi awal**
+
 Dashboard, Pelanggan, Tabungan, Piutang, Supplier, Nippon dan Bonus sudah seragam pada ukuran 136 × 44, latar #2563eb dan huruf 14 px berbobot 650. [Payroll](../assets/css/payroll.css#L210) memakai tombol putih lebih ringkas sekitar 114 × 30 dengan huruf 12 px pada toolbar status. Perbedaan ini tidak otomatis memerlukan penggantian ukuran atau warna.
 
-Dashboard menampilkan Refresh, beberapa halaman memakai simbol ↻, Payroll memakai SVG dan Refresh data. Saat sibuk terdapat variasi Memuat dan Memperbarui. [Animasi umum](../assets/css/app.css#L1935) berbentuk infinity dan [Payroll](../assets/css/payroll.css#L70) memakai rotasi. Dashboard dan Payroll memiliki aria-busy. Atribut ini tidak ada pada enam tombol lainnya saat diperiksa. Usulan awal adalah menyamakan label dan pemberitahuan status sibuk, mempertahankan pengunci klik, cache, reduced motion dan tata letak yang sudah stabil. Putuskan gaya animasi sebelum perubahan visual.
+Dashboard menampilkan Refresh, beberapa halaman memakai simbol ↻, Payroll memakai SVG dan Refresh data. Saat sibuk terdapat variasi Memuat dan Memperbarui. [Animasi umum](../assets/css/app.css#L1935) berbentuk infinity dan [Payroll](../assets/css/payroll.css#L70) memakai rotasi. Dashboard dan Payroll memiliki aria-busy. Tabungan juga mengaturnya saat pemuatan, tetapi belum pada markup awal. Lima tombol lainnya belum konsisten. Usulan awal adalah menyamakan label dan pemberitahuan status sibuk, mempertahankan pengunci klik, cache, reduced motion dan tata letak yang sudah stabil. Putuskan gaya animasi sebelum perubahan visual.
 
 ### C4 · Simpan dan notifikasi
 

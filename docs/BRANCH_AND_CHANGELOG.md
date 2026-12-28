@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## C3 — Konsistensi Refresh
+
+Pemilik menyetujui C2. [8eddbcc](https://github.com/klungdingbrag/siddev/commit/8eddbcc9a13e48bdf1ac6b7d2248b32a285b70af) memakai aset `refresh-c3`. Tujuh halaman berbagi ikon dan tampilan status sibuk. Payroll mempertahankan tombol ringkas dengan lebar minimum 114 px. Tidak ada perubahan GAS, cache data atau alur penyimpanan. C3 menunggu review sebelum C4.
+
 ## C2 — Pencarian tablet dan jarak vertikal Bonus Tukang
 
-Pemilik menyetujui C1. [5c7d3c9](https://github.com/klungdingbrag/siddev/commit/5c7d3c9398f6e6e7745d5250b49867528b75199b) memakai aset `toolbar-c2` pada tiga stylesheet khusus halaman. Perbaikan terbatas pada layar hingga 800 px, termasuk bagian Atur Periode hingga 640 px. Tidak ada perubahan JavaScript aplikasi, GAS atau CSS cetak. C2 menunggu review pemilik sebelum C3.
+Pemilik menyetujui C1. [5c7d3c9](https://github.com/klungdingbrag/siddev/commit/5c7d3c9398f6e6e7745d5250b49867528b75199b) memakai aset `toolbar-c2` pada tiga stylesheet khusus halaman. Perbaikan terbatas pada layar hingga 800 px, termasuk bagian Atur Periode hingga 640 px. Tidak ada perubahan JavaScript aplikasi, GAS atau CSS cetak. C2 disetujui pemilik.
 
 ## C1 — Escape pada detail Piutang
 
