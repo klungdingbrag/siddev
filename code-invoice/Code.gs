@@ -14,7 +14,7 @@ const INV_SPREADSHEET_PROPERTY = "INVOICE_SPREADSHEET_ID";
 const INV_PPH_RATE = 0.015;
 const INV_VAT_INCLUDED_RATE = 0.11;
 const INV_ALLOWED_PARENT_ORIGIN = "https://admin.tbnusantara.com";
-const INV_BUILD_TAG = "2026-12-09-invoice-payable-visibility-v1";
+const INV_BUILD_TAG = "invoice-bonus-payment-b1";
 
 /** JSON API for the standalone Invoice frontend. GET is read-only; POST saves drafts. */
 function doGet(e) {
@@ -72,6 +72,10 @@ function doPost(e) {
     if (action === "saveBonusWorker") return invoiceApiSuccess_(saveBonusWorker(body));
     if (action === "saveBonusProject") return invoiceApiSuccess_(saveBonusProject(body));
     if (action === "saveBonusNote") return invoiceApiSuccess_(saveBonusNote(body));
+    if (action === "saveBonusPaymentChecked") {
+      if (!body.operationId) throw new Error("ID operasi pembayaran wajib diisi.");
+      return invoiceApiSuccess_(saveBonusPayment(body));
+    }
     if (action === "saveBonusPayment") return invoiceApiSuccess_(saveBonusPayment(body));
     if (action === "saveBonusPeriod") return invoiceApiSuccess_(saveBonusPeriod(body));
     if (action === "payBonusWorker") return invoiceApiSuccess_(payBonusWorker(body));
@@ -146,7 +150,7 @@ function invoiceHealthResponse_() {
     bonusTukangReady: bonusTukangReady,
     api: {
       get: ["health", "listInvoices", "getInvoice", "listNipponPrices", "listBonusPeriods", "getBonusDashboard"],
-      post: ["saveInvoice", "saveNipponPrice", "saveBonusWorker", "saveBonusProject", "saveBonusNote", "saveBonusPayment", "saveBonusPeriod", "payBonusWorker"]
+      post: ["saveInvoice", "saveNipponPrice", "saveBonusWorker", "saveBonusProject", "saveBonusNote", "saveBonusPayment", "saveBonusPaymentChecked", "saveBonusPeriod", "payBonusWorker"]
     },
     message: "Health check tidak membaca isi invoice dan tidak mengubah data."
   });
@@ -931,19 +935,42 @@ function saveBonusPayment(payload) {
   const paymentDate = bonusDate_(payload.paymentDate, "Tanggal pembayaran");
   const amount = bonusMoney_(payload.amount, "Jumlah pembayaran", false);
   const reference = bonusText_(payload.reference, "Referensi pembayaran", 180, false);
+  // Older clients omit operationId. New clients use one UUID per intended payment.
+  const operation = payload.operationId;
+  if (operation !== undefined && (typeof operation !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operation))) {
+    throw new Error("ID operasi pembayaran tidak valid.");
+  }
+  const paymentId = operation ? "BYR-B1-" + operation.toLowerCase() : "";
   return invoiceWithLock_(function () {
     const sheets = bonusTukangSheets_();
+    const payments = bonusRows_("payments", sheets.payments);
+    // Check before balance or realization: a lost response can follow the final installment.
+    const previous = paymentId && payments.find(function (row) { return row.payment_id === paymentId; });
+    if (previous) {
+      const date = previous.payment_date;
+      const day = date instanceof Date
+        ? Utilities.formatDate(date, sheets.payments.getParent().getSpreadsheetTimeZone(), "yyyy-MM-dd")
+        : String(date);
+      if (String(previous.note_id) !== noteId || Number(previous.amount) !== amount ||
+          day !== paymentDate || String(previous.reference == null ? "" : previous.reference) !== reference) {
+        throw new Error("ID pembayaran sudah digunakan untuk data berbeda. Periksa riwayat nota.");
+      }
+      return { paymentId: paymentId, noteId: noteId, paymentDate: paymentDate,
+        amount: amount, reference: reference, replayed: true };
+    }
     const note = bonusFindById_(bonusRows_("notes", sheets.notes), "note_id", noteId);
     if (!note) throw new Error("Nota tidak ditemukan.");
     if (String(note.bonus_realization_id || "").trim()) throw new Error("Nota sudah menerima realisasi bonus.");
-    const paid = bonusRows_("payments", sheets.payments)
+    const paid = payments
       .filter(function (row) { return String(row.note_id) === noteId; })
       .reduce(function (sum, row) { return sum + Number(row.amount || 0); }, 0);
     if (paid + amount > Number(note.total_purchase || 0)) {
       throw new Error("Pembayaran melebihi sisa nota sebesar " + Math.max(0, Number(note.total_purchase || 0) - paid) + ".");
     }
-    const id = bonusId_("BYR"), now = new Date();
+    const id = paymentId || bonusId_("BYR"), now = new Date();
     sheets.payments.appendRow([id, noteId, paymentDate, amount, reference, now]);
+    if (paymentId) SpreadsheetApp.flush();
     return { paymentId: id, noteId: noteId, paymentDate: paymentDate, amount: amount, reference: reference };
   });
 }

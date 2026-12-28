@@ -8,7 +8,7 @@ import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=20261015-
 import { renderInvoicePage } from "./pages/invoice.js?v=20261209-invoice-payable-visibility-v1";
 import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=20261108-nippon-cache-v2";
 import { renderCalculatorPage } from "./pages/calculator.js?v=20261202-calculator-localized-input-v1";
-import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=20261108-bonus-tukang-cache-v7";
+import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=bonus-payment-b1";
 import { renderPayrollPage, canLeavePayroll } from "./pages/payroll.js?v=payroll-finalize-v9a";
 
 const sidebar = document.querySelector("#sidebar");

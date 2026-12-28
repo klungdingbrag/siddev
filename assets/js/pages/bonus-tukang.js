@@ -481,6 +481,59 @@ function formatDate(value) {
   if (isNaN(date.getTime())) return String(value);
   return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(date);
 }
+// Keep the operation through a lost response, dialog reopen or reload in this tab.
+const paymentInFlight = new Set();
+async function saveNotePayment(data) {
+  const noteId = data.noteId;
+  const amount = Number(data.amount);
+  if (!noteId || !Number.isSafeInteger(amount) || amount <= 0) {
+    throw new Error("Pilih nota dan masukkan rupiah bulat tanpa pemisah, misalnya 20000.");
+  }
+  if (paymentInFlight.has(noteId)) throw new Error("Pembayaran nota ini sedang diproses.");
+  paymentInFlight.add(noteId);
+  try {
+    const key = "sidretail:bonus-payment:b1:" + noteId;
+    const payload = { noteId, paymentDate: data.paymentDate, amount, reference: (data.reference || "").trim() };
+    const signature = JSON.stringify(payload);
+    let pending;
+    try {
+      pending = JSON.parse(sessionStorage.getItem(key) || "null");
+    } catch {
+      throw new Error("Sesi pembayaran tidak terbaca. Periksa saldo nota sebelum mencoba kembali.");
+    }
+    if (pending && pending.signature !== signature &&
+        !window.confirm("Hasil pembayaran sebelumnya belum terkonfirmasi. Periksa saldo nota terlebih dahulu. Lanjutkan sebagai pembayaran baru dengan rincian berbeda?")) {
+      throw new Error("Pembayaran baru dibatalkan. Periksa saldo nota.");
+    }
+    if (!pending || pending.signature !== signature) {
+      try {
+        pending = { signature, operationId: crypto.randomUUID() };
+        sessionStorage.setItem(key, JSON.stringify(pending));
+      } catch {
+        throw new Error("ID pembayaran tidak dapat disimpan di browser. Pembayaran belum dikirim.");
+      }
+    }
+    const operationId = pending.operationId;
+    let saved;
+    try {
+      saved = await request("saveBonusPaymentChecked", {}, "POST", { ...payload, operationId });
+      if (saved?.paymentId !== "BYR-B1-" + operationId) throw new Error("Konfirmasi pembayaran tidak cocok.");
+    } catch (error) {
+      invalidateBonusCache();
+      if (/Action POST tidak dikenal: saveBonusPaymentChecked/i.test(error.message)) {
+        throw new Error("GAS Invoice belum mendukung pembayaran B1. Perbarui deployment sebelum mencatat pembayaran.");
+      }
+      throw new Error((error.message || "Hasil belum diketahui.") +
+        " Periksa saldo. Untuk mencoba ulang, gunakan rincian yang sama di tab ini.");
+    }
+    try { sessionStorage.removeItem(key); }
+    catch { throw new Error("Pembayaran sudah tercatat. Periksa saldo dan buka tab baru sebelum pembayaran berikutnya."); }
+    return saved;
+  } finally {
+    paymentInFlight.delete(noteId);
+  }
+}
+
 async function onFormSubmit(event) {
   const form = event.target.closest("[data-bonus-form]");
   if (!form) return;
@@ -488,6 +541,7 @@ async function onFormSubmit(event) {
   const data = Object.fromEntries(new FormData(form).entries());
   const button = form.querySelector('[type="submit"]');
   const errorEl = form.querySelector(".bonus-form-error");
+  if (form.dataset.bonusForm === "payment" && button?.disabled) return;
   if (button) { button.disabled = true; button.textContent = "Menyimpan..."; }
   if (errorEl) { errorEl.textContent = ""; errorEl.classList.add("hidden"); }
   try {
@@ -495,7 +549,7 @@ async function onFormSubmit(event) {
     if (kind === "worker") await request("saveBonusWorker", {}, "POST", { workerId: form.dataset.workerId || undefined, ...data });
     if (kind === "project") await request("saveBonusProject", {}, "POST", { projectId: form.dataset.projectId || undefined, ...data });
     if (kind === "note") await request("saveBonusNote", {}, "POST", { ...data, noteId: form.dataset.noteId || undefined, totalPurchase: parseMoney(data.totalPurchase) });
-    if (kind === "payment") await request("saveBonusPayment", {}, "POST", { amount: parseMoney(data.amount), ...data });
+    const payment = kind === "payment" ? await saveNotePayment(data) : null;
     if (kind === "period") {
       const saved = await request("saveBonusPeriod", {}, "POST", { ...data, eidYear: Number(data.eidYear), payoutDaysBefore: Number(data.payoutDaysBefore), bonusRatePercent: Number(data.bonusRatePercent) });
       state.selectedPeriodId = saved.periodId;
@@ -510,9 +564,11 @@ async function onFormSubmit(event) {
       });
     }
     invalidateBonusCache();
+    if (kind === "payment" && !form.isConnected) return;
     closeDialog();
     await loadPage(true);
     if (kind === "payout") showFeedback("Realisasi bonus berhasil dicatat.");
+    else if (payment?.replayed) showFeedback("Pembayaran sudah tercatat sebelumnya. Saldo tidak dipotong lagi.");
     else showFeedback("Data Bonus Tukang berhasil disimpan.");
   } catch (error) {
     if (errorEl) {
