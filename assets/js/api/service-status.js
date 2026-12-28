@@ -36,7 +36,7 @@ export function monitorServices(checks, display, reconnect) {
     const id = ++revision;
     if (hidden()) return;
     if (navigator.onLine === false) {
-      display(service + " · jaringan terputus", "error");
+      display(service + " · jaringan terputus", "error", key);
       return;
     }
     display(service + " · memeriksa…", "checking");
@@ -54,7 +54,7 @@ export function monitorServices(checks, display, reconnect) {
         running.delete(name);
         if (id !== revision || hidden()) return;
         const ok = label === "online";
-        display(name + " · " + label, ok ? "online" : "error");
+        display(name + " · " + label, ok ? "online" : "error", key);
         delay = ok ? 30000 : Math.min(delay * 2, 300000);
         timer = window.setTimeout(refresh, delay);
       });

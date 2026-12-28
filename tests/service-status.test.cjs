@@ -82,3 +82,39 @@ test("Payroll health uses only the public health GET, without a token",async()=>
   vm.runInContext(source("api/payroll-client").replace(/^export /gm,""),ctx);
   assert.equal((await ctx.payrollHealth()).service,"payroll-api");
 });
+
+test("B7A reconnect updates only the active invoice connection without repeating writes",async()=>{
+  const slot={dataset:{},textContent:""};
+  const app=source("app");
+  const ctx=vm.createContext({
+    document:{querySelector:id=>id==="#inv-storage-status"?slot:null},
+    window:{location:{hash:"#invoice"}}
+  });
+  const invoiceSource=source("pages/invoice");
+  vm.runInContext(invoiceSource.slice(invoiceSource.indexOf("function showInvoiceConnection"),invoiceSource.indexOf("let pendingInvoiceHealth"))+
+    app.slice(app.indexOf("function setApiStatus"),app.indexOf('window.addEventListener("sid-api-success"')),ctx);
+  ctx.setApiStatus("error","error","storageReady");
+  assert.match(slot.textContent,/GAS belum terhubung/);
+  for(const field of ["bonusTukangReady","priceListReady","payroll","sid",undefined])
+    ctx.setApiStatus("online","online",field);
+  assert.match(slot.textContent,/GAS belum terhubung/);
+  ctx.setApiStatus("online","online","storageReady");
+  assert.equal(slot.textContent,"Penyimpanan invoice siap");
+  for(const message of ["Menyimpan draft...","Hasil belum pasti.","Draft A tersimpan","Draft B dibuka"]){
+    ctx.showDraftStatus(slot,message);
+    for(const state of ["error","online"]){
+      ctx.setApiStatus(state,state,"storageReady");
+      ctx.showInvoiceConnection(slot,state==="online");
+      assert.equal(slot.textContent,message);
+    }
+  }
+});
+
+test("B7A a late Invoice check cannot publish on another page",async()=>{
+  const f=setup();
+  f.select("#invoice");await tick();
+  f.select("#payroll");await tick();
+  f.calls[1].resolve({status:"ok",service:"payroll-api"});await tick();
+  f.calls[0].resolve(invoice);await tick();
+  assert.equal(f.last()[0],"Payroll · online");
+});

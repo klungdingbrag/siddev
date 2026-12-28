@@ -5,13 +5,13 @@ import { renderDashboardPage } from "./pages/dashboard.js?v=balance-b6a";
 import { renderPelangganPage } from "./pages/pelanggan.js?v=list-b5";
 import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=list-b5";
 import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=list-b5";
-import { renderInvoicePage, invoiceHealth } from "./pages/invoice.js?v=service-b7";
+import { renderInvoicePage, invoiceHealth, showInvoiceConnection } from "./pages/invoice.js?v=invoice-sync-b7a";
 import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=list-b5";
 import { renderCalculatorPage } from "./pages/calculator.js?v=20261202-calculator-localized-input-v1";
 import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=invoice-b4";
 import { renderPayrollPage, canLeavePayroll } from "./pages/payroll.js?v=service-b7";
 
-import { monitorServices } from "./api/service-status.js?v=service-b7";
+import { monitorServices } from "./api/service-status.js?v=invoice-sync-b7a";
 import { payrollHealth } from "./api/payroll-client.js?v=service-b7";
 
 const sidebar = document.querySelector("#sidebar");
@@ -231,7 +231,10 @@ const selectService = monitorServices(
 initMobileNavigation();
 route();
 
-function setApiStatus(label, state = "checking") {
+function setApiStatus(label, state = "checking", field) {
+  if (field === "storageReady" && window.location.hash === "#invoice") {
+    showInvoiceConnection(document.querySelector("#inv-storage-status"), state === "online");
+  }
   const status = document.querySelector("#api-status");
   const dot = document.querySelector("#api-status-dot");
   const reconnect = document.querySelector("#api-reconnect");

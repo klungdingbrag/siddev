@@ -7,6 +7,17 @@ const INVOICE_GAS_URL="https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF
 async function invoiceApiRequest(url,options={}){
  return invoiceTransport(url,{cache:"no-store",...options},"Invoice");
 }
+// The status slot belongs to the draft once a user action has supplied a message.
+function showInvoiceConnection(status, online){
+ if(!status || status.dataset?.draftStatus)return;
+ const message=online?"Penyimpanan invoice siap":"GAS belum terhubung. Buka atau simpan draf untuk memeriksa ulang koneksi.";
+ if(status.textContent!==message)status.textContent=message;
+}
+function showDraftStatus(status, message){
+ if(!status)return;
+ status.dataset.draftStatus="true";
+ status.textContent=message;
+}
 let pendingInvoiceHealth;
 function invoiceHealth(){
  if(!pendingInvoiceHealth){
@@ -58,11 +69,11 @@ export function renderInvoicePage(){
   if(storageReady)return storageReady;
   storageReady=invoiceHealth().then(health=>{
    if(!health||health.status!=="ok"||health.storageReady!==true)throw new Error("Spreadsheet Invoice belum siap.");
-   if(storageStatus)storageStatus.textContent="Penyimpanan invoice siap";
+   showInvoiceConnection(storageStatus,true);
    return true;
   }).catch(error=>{
    console.error("[Invoice API] health check gagal:",error);
-   if(storageStatus)storageStatus.textContent="GAS belum terhubung. Buka atau simpan draf untuk memeriksa ulang koneksi.";
+   showInvoiceConnection(storageStatus,false);
    storageReady=null;
    return false;
   });
@@ -139,13 +150,13 @@ export function renderInvoicePage(){
    signerName:val("inv-signer")
   };
   const button=root.querySelector("#inv-save");button.disabled=true;
-  if(storageStatus)storageStatus.textContent="Menyimpan draft...";
+  showDraftStatus(storageStatus,"Menyimpan draft...");
   try{
    const result=await storageRequest("saveInvoice",payload);
    currentInvoiceId=result.invoiceId;
    button.textContent="Perbarui Draft";
-   if(storageStatus)storageStatus.textContent="Draft "+result.invoiceNumber+" tersimpan";
-  }catch(error){if(storageStatus)storageStatus.textContent=error.saveUncertain?"Hasil belum pasti. Periksa daftar draf sebelum menyimpan ulang.":"Gagal menyimpan draft";alert(error.message)}
+   showDraftStatus(storageStatus,"Draft "+result.invoiceNumber+" tersimpan");
+  }catch(error){showDraftStatus(storageStatus,error.saveUncertain?"Hasil belum pasti. Periksa daftar draf sebelum menyimpan ulang.":"Gagal menyimpan draft");alert(error.message)}
   finally{button.disabled=false}
  }
  function loadInvoice(invoice){
@@ -157,7 +168,7 @@ export function renderInvoicePage(){
   if(!lines.length)lines.push(newLine());
   root.querySelector("#inv-save").textContent="Perbarui Draft";
   renderRows();
-  if(storageStatus)storageStatus.textContent="Draft "+invoice.invoiceNumber+" dibuka";
+  showDraftStatus(storageStatus,"Draft "+invoice.invoiceNumber+" dibuka");
  }
  const draftsDialog=root.querySelector("#inv-drafts-dialog"),draftsList=root.querySelector("#inv-drafts-list"),draftsSearch=root.querySelector("#inv-drafts-search");
  let draftResults=[],searchTimer=null,searchSequence=0;
@@ -207,4 +218,4 @@ export function renderInvoicePage(){
  renderRows();
 }
 
-export { invoiceHealth };
+export { invoiceHealth, showInvoiceConnection };
