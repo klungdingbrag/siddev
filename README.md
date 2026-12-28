@@ -39,11 +39,11 @@
 
 **B. Audit performa dan keandalan**
 
-[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B6 disetujui. B6A disetujui. B7 menunggu review.
+[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B7 termasuk B6A disetujui. [Audit penutup B](docs/AUDIT_PENUTUP_B.md) mencatat satu temuan tampilan Invoice.
 
-- [ ] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
-- [ ] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
-- [ ] Uji SID Retail offline dan timeout. Pertahankan data terakhir yang valid dengan penanda waktu dan cegah halaman kosong.
+- [x] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
+- [x] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
+- [x] Uji SID Retail offline dan timeout. Pertahankan data terakhir yang valid dengan penanda waktu dan cegah halaman kosong.
 
 **C. Konsistensi UI/UX**
 
@@ -59,9 +59,9 @@
 
 ### Audit B — performa dan keandalan v1.2.1
 
-**Status** — audit dan urutan tindakan disetujui pemilik. B1–B6 selesai. B6A disetujui. B7 menunggu review.
+**Status** — audit dan urutan tindakan disetujui pemilik. B1–B7 termasuk B6A disetujui pemilik. Lihat [audit penutup](docs/AUDIT_PENUTUP_B.md) untuk hasil terbaru dan tindak lanjut.
 
-**Acuan** — [deployment 65049c6](https://github.com/klungdingbrag/siddev/actions/runs/52213816353) berhasil dari `ui/ux-polish-v3` / `(root)`. [Perbandingan dengan v1.2.0](https://github.com/klungdingbrag/siddev/compare/04f4808...65049c6) hanya mengubah README. Kode yang diuji berasal dari 04f4808.
+**Acuan audit awal** — [deployment 65049c6](https://github.com/klungdingbrag/siddev/actions/runs/52213816353) berhasil dari `ui/ux-polish-v3` / `(root)`. [Perbandingan dengan v1.2.0](https://github.com/klungdingbrag/siddev/compare/04f4808...65049c6) hanya mengubah README. Kode yang diuji berasal dari 04f4808.
 
 #### Peta 11 halaman
 
@@ -153,8 +153,8 @@ Ringkasan memakai satu SELECT agregat. Pembanding memanggil laporan penuh setela
 - [x] [1bb931d](https://github.com/klungdingbrag/siddev/commit/1bb931d5b3772e3e0cda5bc8cca48242a62fd1b4) — [Pemantau koneksi](assets/js/api/service-status.js) memeriksa layanan halaman aktif. Invoice, Nippon dan Bonus Tukang memakai GAS Invoice dengan pemeriksaan kesiapan masing-masing. Payroll memakai GET health tanpa token. Halaman lainnya menampilkan status SID. Status online menunjukkan kesehatan layanan, bukan keberhasilan suatu transaksi atau validitas sesi.
 - [x] Satu pemeriksaan berjalan per layanan. Interval normal 30 detik, jeda kegagalan bertambah sampai 5 menit. Tab tersembunyi menghentikan penjadwalan. Hasil lama diabaikan. Reconnect hanya memeriksa koneksi dan tidak mengirim ulang transaksi.
 - [x] 56 tes lokal lulus. Chrome memeriksa 11 halaman pada tiga ukuran dengan simulasi kegagalan. Uji terpisah pada frontend lokal dengan endpoint aktif menunjukkan Invoice, Payroll dan SID online. Tanpa perubahan GAS.
-- [ ] Tinjau label sidebar saat berpindah dari Dashboard ke Invoice, Nippon, Bonus Tukang dan Payroll. Uji kembali ke tab setelah berpindah, lalu putus dan pulihkan jaringan saat tidak ada penyimpanan berlangsung. Periksa Reconnect.
-- [ ] Persetujuan pemilik untuk menutup B7.
+- [x] Pemilik meninjau B7 dan menyatakan hasil normal.
+- [x] Audit penutup tahap B selesai. 56 tes lulus dan saldo situs aktif cocok. [Temuan status Invoice setelah Reconnect](docs/AUDIT_PENUTUP_B.md) masih terbuka.
 
 #### Urutan perbaikan yang diusulkan
 
@@ -166,7 +166,7 @@ Kotak dicentang setelah implementasi, pengujian dan persetujuan pemilik. Rujukan
 - [x] **B4 · Sedang · Koneksi GAS Invoice.** [Invoice](assets/js/pages/invoice.js#L53) memakai kembali hasil health pertama yang gagal sampai halaman dibuka ulang. Fetch Invoice, Nippon dan Bonus tidak memiliki batas waktu aplikasi untuk menunggu respons dan isi. Usulkan pemulihan koneksi tanpa kehilangan formulir, batas waktu dan status hasil simpan belum pasti. Dilarang mengulang tulisan otomatis saat hasil belum diketahui. Uji koneksi putus, pulih dan respons menggantung.
 - [x] **B5 · Sedang · Permintaan baca berulang.** Dua panggilan serentak pelanggan pada [klien](assets/js/api/client.js#L177) menghasilkan dua fetch tiruan. Cache bersama baru membantu setelah respons tersedia. [Supplier](assets/js/pages/supplier-hutang.js#L93) memulai pembaruan cache lama tanpa pengunci yang sama dengan refresh manual. [Nippon](assets/js/pages/nippon-price-list.js#L218) memeriksa keberadaan halaman tanpa membedakan kunjungan lama dan baru. Uji navigasi cepat dengan respons terbalik. Gabungkan hanya pembacaan identik yang sedang berjalan dan abaikan hasil usang.
 - [x] **B6 · Sedang · Beban dan waktu tunggu.** [Dashboard](assets/js/pages/dashboard.js#L618) menggunakan laporan piutang penuh untuk satu angka, halaman Piutang memakai jalur bertahap. Empat panel Dashboard menunggu panel terlama. Batas permintaan piutang penuh 45 detik, per halaman 35 detik. Ukur durasi, ukuran respons dan jumlah permintaan saat cache kosong, segar dan kedaluwarsa sebelum mempertimbangkan ringkasan khusus. Cocokkan nominal terhadap laporan lengkap.
-- [ ] **B7 · Sedang · Status koneksi.** [Pemeriksaan global](assets/js/app.js#L249) berjalan setiap 30 detik saat aktif, mundur hingga 5 menit setelah gagal dan dilewati saat tab tersembunyi. Pemulihan fokus dan Reconnect bisa beririsan dengan pemeriksaan berjalan. Timeout dan kegagalan jaringan juga menjadi Server Offline. Bedakan koneksi SID, Invoice dan Payroll. Uji perpindahan tab, putus dan pulih tanpa status lama menimpa hasil baru.
+- [x] **B7 · Sedang · Status koneksi.** [Pemeriksaan global](assets/js/app.js#L249) berjalan setiap 30 detik saat aktif, mundur hingga 5 menit setelah gagal dan dilewati saat tab tersembunyi. Pemulihan fokus dan Reconnect bisa beririsan dengan pemeriksaan berjalan. Timeout dan kegagalan jaringan juga menjadi Server Offline. Bedakan koneksi SID, Invoice dan Payroll. Uji perpindahan tab, putus dan pulih tanpa status lama menimpa hasil baru.
 
 #### Bukti dan batas audit
 

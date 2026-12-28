@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## Penutupan audit B
+
+Pemilik menyetujui B7. [Audit penutup B](AUDIT_PENUTUP_B.md) atas f8b4fd4 mencatat 56 tes lulus, rekonsiliasi situs aktif dan satu masalah tampilan Invoice setelah Reconnect. Hanya dokumentasi berubah. Tahap C menunggu tindak lanjut.
+
 ## B7 — Status koneksi per layanan
 
 B6A telah di-deploy dan dinyatakan normal oleh pemilik. [1bb931d](https://github.com/klungdingbrag/siddev/commit/1bb931d5b3772e3e0cda5bc8cca48242a62fd1b4) memakai aset `service-b7` pada branch pengembangan. Pemeriksaan sidebar mengikuti layanan aktif. Kondisi jaringan, timeout, layanan belum siap dan server SID offline dibedakan. Pemeriksaan awal Invoice digunakan bersama formulir dan sidebar. Sesi Payroll dan alur transaksi tidak diubah. B7 menunggu review.
