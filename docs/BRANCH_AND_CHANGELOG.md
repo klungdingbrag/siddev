@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## B6A — Pembanding saldo Piutang
+
+Pemilik menyetujui audit B6. [e45706f](https://github.com/klungdingbrag/siddev/commit/e45706f31abc2613f14b9517bdb8c8894f582c56) menambahkan fungsi manual `diagnoseDashboardPiutangB6A` di GAS SID Retail. Tidak ada rute baru, perubahan UI, deployment atau pengalihan sumber saldo. Uji SID dan review pemilik masih terbuka. Lihat README untuk langkah pengukuran.
+
 ## B6 — Pengukuran Dashboard dan Piutang
 
 Pemilik menyetujui B5. [353e0a2](https://github.com/klungdingbrag/siddev/commit/353e0a2cf3c97a7459c6d924d578e7b744239de0) menambahkan alat ukur baca saja di luar suite tes rutin. Lihat tabel B6 di README untuk satu putaran Chrome terhadap layanan aktif. Ketiga pencocokan saldo berhasil dan 45 tes lokal lulus. Tidak ada perubahan aplikasi, GAS, durasi cache atau batas waktu. B6 menunggu review.

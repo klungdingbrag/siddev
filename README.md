@@ -39,7 +39,7 @@
 
 **B. Audit performa dan keandalan**
 
-[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B5 disetujui. B6 menunggu review.
+[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B6 disetujui. B6A menunggu pengukuran GAS.
 
 - [ ] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
 - [ ] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
@@ -59,7 +59,7 @@
 
 ### Audit B — performa dan keandalan v1.2.1
 
-**Status** — audit dan urutan tindakan disetujui pemilik. B1–B5 selesai. B6 menunggu review pemilik. B7 belum dikerjakan.
+**Status** — audit dan urutan tindakan disetujui pemilik. B1–B6 selesai. B6A menunggu pengukuran GAS. B7 belum dikerjakan.
 
 **Acuan** — [deployment 65049c6](https://github.com/klungdingbrag/siddev/actions/runs/52213816353) berhasil dari `ui/ux-polish-v3` / `(root)`. [Perbandingan dengan v1.2.0](https://github.com/klungdingbrag/siddev/compare/04f4808...65049c6) hanya mengubah README. Kode yang diuji berasal dari 04f4808.
 
@@ -128,7 +128,17 @@ Dashboard memulai permintaan piutang setelah empat panel selesai. Respons piutan
 
 Untuk mengulang secara manual, sediakan Chrome dan `playwright-core` untuk Node, lalu jalankan `node tools/measure-dashboard-b6.cjs`. Ini membaca layanan aktif. Saat transaksi berubah di antara dua pembacaan, cek kembali pada periode tenang.
 
-- [ ] Persetujuan pemilik sebelum B7.
+- [x] Pemilik menyetujui hasil audit B6 dan pengujian B6A.
+
+#### B6A — Uji ringkasan saldo Dashboard
+
+- [x] [e45706f](https://github.com/klungdingbrag/siddev/commit/e45706f31abc2613f14b9517bdb8c8894f582c56) menambahkan [Dashboard_Piutang_B6A.gs](code/Dashboard_Piutang_B6A.gs) dan tes terpisah. Dashboard, doGet, Code.gs dan laporan Piutang lama tetap dipakai seperti semula.
+- [x] 49 tes lokal lulus, termasuk empat tes pembanding dengan fungsi laporan asli dan respons tiruan. SQL diuji terpisah di SQLite dengan data contoh. Kompatibilitas SID perlu diuji di GAS.
+- [ ] Tambahkan satu file di editor GAS SID Retail, salin file di atas, simpan dan jalankan `diagnoseDashboardPiutangB6A` saat transaksi tenang. Tidak perlu deploy. Bagikan hanya baris `B6A RESULT` atau `B6A ERROR`.
+- [ ] Periksa beberapa pengukuran terpisah. MATCH mensyaratkan saldo sampai dua desimal, jumlah nota dan penjumlahan saldo per pelanggan cocok. MISMATCH atau ERROR perlu diselidiki sebelum integrasi. Transaksi di antara pembacaan dan perbedaan TRIM SQL dengan trim JavaScript bisa memengaruhi hasil.
+- [ ] Tinjau hasil bersama pemilik sebelum mengubah jalur Dashboard atau melanjutkan B7.
+
+Ringkasan memakai satu SELECT agregat. Pembanding memanggil laporan penuh setelah ringkasan. Durasi mencakup pemanggilan backend dari GAS, tanpa waktu browser. Ukuran adalah byte JSON objek hasil sebelum dibungkus respons web. Nilai saved_ms positif berarti ringkasan lebih cepat pada percobaan itu. Angka ini tidak langsung sebanding dengan waktu browser di B6.
 
 #### Urutan perbaikan yang diusulkan
 
@@ -139,7 +149,7 @@ Kotak dicentang setelah implementasi, pengujian dan persetujuan pemilik. Rujukan
 - [x] **B3 · Tinggi · Kesegaran angka Dashboard.** Dalam simulasi dua pemuatan paksa pada periode sama, [piutang](assets/js/pages/dashboard.js#L615) hanya diminta sekali. Simulasi gagal laba harian mempertahankan nilai lama dengan usia cache gabungan kembali nol. Permintaan piutang yang gagal juga dapat meninggalkan kartu kosong hingga pengambilan berikutnya. Pisahkan waktu sukses per panel, pertahankan peringatan setelah navigasi dan uji refresh manual ketika saldo berubah. Jangan menyamakan waktu sukses panel lain dengan waktu pembaruan saldo.
 - [x] **B4 · Sedang · Koneksi GAS Invoice.** [Invoice](assets/js/pages/invoice.js#L53) memakai kembali hasil health pertama yang gagal sampai halaman dibuka ulang. Fetch Invoice, Nippon dan Bonus tidak memiliki batas waktu aplikasi untuk menunggu respons dan isi. Usulkan pemulihan koneksi tanpa kehilangan formulir, batas waktu dan status hasil simpan belum pasti. Dilarang mengulang tulisan otomatis saat hasil belum diketahui. Uji koneksi putus, pulih dan respons menggantung.
 - [x] **B5 · Sedang · Permintaan baca berulang.** Dua panggilan serentak pelanggan pada [klien](assets/js/api/client.js#L177) menghasilkan dua fetch tiruan. Cache bersama baru membantu setelah respons tersedia. [Supplier](assets/js/pages/supplier-hutang.js#L93) memulai pembaruan cache lama tanpa pengunci yang sama dengan refresh manual. [Nippon](assets/js/pages/nippon-price-list.js#L218) memeriksa keberadaan halaman tanpa membedakan kunjungan lama dan baru. Uji navigasi cepat dengan respons terbalik. Gabungkan hanya pembacaan identik yang sedang berjalan dan abaikan hasil usang.
-- [ ] **B6 · Sedang · Beban dan waktu tunggu.** [Dashboard](assets/js/pages/dashboard.js#L618) menggunakan laporan piutang penuh untuk satu angka, halaman Piutang memakai jalur bertahap. Empat panel Dashboard menunggu panel terlama. Batas permintaan piutang penuh 45 detik, per halaman 35 detik. Ukur durasi, ukuran respons dan jumlah permintaan saat cache kosong, segar dan kedaluwarsa sebelum mempertimbangkan ringkasan khusus. Cocokkan nominal terhadap laporan lengkap.
+- [x] **B6 · Sedang · Beban dan waktu tunggu.** [Dashboard](assets/js/pages/dashboard.js#L618) menggunakan laporan piutang penuh untuk satu angka, halaman Piutang memakai jalur bertahap. Empat panel Dashboard menunggu panel terlama. Batas permintaan piutang penuh 45 detik, per halaman 35 detik. Ukur durasi, ukuran respons dan jumlah permintaan saat cache kosong, segar dan kedaluwarsa sebelum mempertimbangkan ringkasan khusus. Cocokkan nominal terhadap laporan lengkap.
 - [ ] **B7 · Sedang · Status koneksi.** [Pemeriksaan global](assets/js/app.js#L249) berjalan setiap 30 detik saat aktif, mundur hingga 5 menit setelah gagal dan dilewati saat tab tersembunyi. Pemulihan fokus dan Reconnect bisa beririsan dengan pemeriksaan berjalan. Timeout dan kegagalan jaringan juga menjadi Server Offline. Bedakan koneksi SID, Invoice dan Payroll. Uji perpindahan tab, putus dan pulih tanpa status lama menimpa hasil baru.
 
 #### Bukti dan batas audit
