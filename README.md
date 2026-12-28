@@ -39,7 +39,7 @@
 
 **B. Audit performa dan keandalan**
 
-[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B6 disetujui. B6A menunggu deployment GAS dan review.
+[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B6 disetujui. B6A disetujui. B7 menunggu review.
 
 - [ ] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
 - [ ] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
@@ -59,7 +59,7 @@
 
 ### Audit B — performa dan keandalan v1.2.1
 
-**Status** — audit dan urutan tindakan disetujui pemilik. B1–B6 selesai. B6A menunggu deployment GAS dan review. B7 belum dikerjakan.
+**Status** — audit dan urutan tindakan disetujui pemilik. B1–B6 selesai. B6A disetujui. B7 menunggu review.
 
 **Acuan** — [deployment 65049c6](https://github.com/klungdingbrag/siddev/actions/runs/52213816353) berhasil dari `ui/ux-polish-v3` / `(root)`. [Perbandingan dengan v1.2.0](https://github.com/klungdingbrag/siddev/compare/04f4808...65049c6) hanya mengubah README. Kode yang diuji berasal dari 04f4808.
 
@@ -136,8 +136,7 @@ Untuk mengulang secara manual, sediakan Chrome dan `playwright-core` untuk Node,
 - [x] 49 tes lokal lulus, termasuk empat tes pembanding dengan fungsi laporan asli dan respons tiruan. SQL diuji terpisah di SQLite dengan data contoh. Kompatibilitas SID perlu diuji di GAS.
 - [x] Tiga eksekusi GAS oleh pemilik menghasilkan MATCH untuk saldo, akumulasi per pelanggan dan jumlah nota. Ketiganya memakai saldo serta jumlah nota yang sama dalam rentang sekitar dua menit.
 - [x] Integrasi [3de283b](https://github.com/klungdingbrag/siddev/commit/3de283be71af801d4248267ddd48bebe6275ad72) pada `ui/ux-polish-v3`. 51 tes lokal lulus. Hanya Dashboard yang meminta `action=piutang&view=dashboardPiutangSummary`. GAS lama mengabaikan view. GAS baru memanggil fungsi ringkasan. Kegagalan memakai penanganan B3. Cache tetap lima menit.
-- [ ] Di GAS SID Retail pertahankan Dashboard_Piutang_B6A.gs yang sudah diuji. Perubahan file itu hanya komentar. Salin [Code.gs](code/Code.gs) dan perbarui deployment yang sama ke versi baru tanpa mengganti URL.
-- [ ] Refresh Dashboard, periksa respons ringkasan tanpa daftar pelanggan dan cocokkan saldo dengan Piutang setelah transaksi berubah. Tunggu review sebelum B7. Untuk pemulihan, deployment GAS lama tetap kompatibel.
+- [x] Pemilik telah memperbarui deployment GAS SID Retail dan meninjau B6A. Hasil dinyatakan normal. Deployment GAS lama tetap kompatibel.
 
 | Uji | Ringkasan (ms) | Laporan (ms) | Selisih (ms) |
 | --- | ---: | ---: | ---: |
@@ -148,6 +147,14 @@ Untuk mengulang secara manual, sediakan Chrome dan `playwright-core` untuk Node,
 JSON hasil GAS berukuran 64 byte dibanding 79.769 byte di setiap uji. Durasi rata-rata turun dari 5,948 menjadi 2,042 detik. Ini pengukuran di GAS, bukan waktu muat seluruh Dashboard.
 
 Ringkasan memakai satu SELECT agregat. Pembanding memanggil laporan penuh setelah ringkasan. Durasi mencakup pemanggilan backend dari GAS, tanpa waktu browser. Ukuran adalah byte JSON objek hasil sebelum dibungkus respons web. Nilai saved_ms positif berarti ringkasan lebih cepat pada percobaan itu. Angka ini tidak langsung sebanding dengan waktu browser di B6.
+
+#### B7 — Status koneksi per layanan
+
+- [x] [1bb931d](https://github.com/klungdingbrag/siddev/commit/1bb931d5b3772e3e0cda5bc8cca48242a62fd1b4) — [Pemantau koneksi](assets/js/api/service-status.js) memeriksa layanan halaman aktif. Invoice, Nippon dan Bonus Tukang memakai GAS Invoice dengan pemeriksaan kesiapan masing-masing. Payroll memakai GET health tanpa token. Halaman lainnya menampilkan status SID. Status online menunjukkan kesehatan layanan, bukan keberhasilan suatu transaksi atau validitas sesi.
+- [x] Satu pemeriksaan berjalan per layanan. Interval normal 30 detik, jeda kegagalan bertambah sampai 5 menit. Tab tersembunyi menghentikan penjadwalan. Hasil lama diabaikan. Reconnect hanya memeriksa koneksi dan tidak mengirim ulang transaksi.
+- [x] 56 tes lokal lulus. Chrome memeriksa 11 halaman pada tiga ukuran dengan simulasi kegagalan. Uji terpisah pada frontend lokal dengan endpoint aktif menunjukkan Invoice, Payroll dan SID online. Tanpa perubahan GAS.
+- [ ] Tinjau label sidebar saat berpindah dari Dashboard ke Invoice, Nippon, Bonus Tukang dan Payroll. Uji kembali ke tab setelah berpindah, lalu putus dan pulihkan jaringan saat tidak ada penyimpanan berlangsung. Periksa Reconnect.
+- [ ] Persetujuan pemilik untuk menutup B7.
 
 #### Urutan perbaikan yang diusulkan
 

@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## B7 — Status koneksi per layanan
+
+B6A telah di-deploy dan dinyatakan normal oleh pemilik. [1bb931d](https://github.com/klungdingbrag/siddev/commit/1bb931d5b3772e3e0cda5bc8cca48242a62fd1b4) memakai aset `service-b7` pada branch pengembangan. Pemeriksaan sidebar mengikuti layanan aktif. Kondisi jaringan, timeout, layanan belum siap dan server SID offline dibedakan. Pemeriksaan awal Invoice digunakan bersama formulir dan sidebar. Sesi Payroll dan alur transaksi tidak diubah. B7 menunggu review.
+
 ## B6A — Integrasi saldo Dashboard
 
 [3de283b](https://github.com/klungdingbrag/siddev/commit/3de283be71af801d4248267ddd48bebe6275ad72) setelah tiga hasil MATCH. Aset `balance-b6a` menggunakan opsi view pada GET piutang agar tetap kompatibel dengan deployment lama. Laporan standar, piutangPage dan PDF tetap pada jalur lama. Perlu deployment Code.gs SID Retail dan review pemilik. Lihat README untuk langkah dan hasil.
