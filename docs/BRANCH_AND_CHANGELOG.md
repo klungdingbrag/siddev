@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## B4 — Koneksi GAS Invoice
+
+Pemilik menyetujui B3. [4dd7976](https://github.com/klungdingbrag/siddev/commit/4dd79768f2d7f6b94689c38d7263169dbe47cf8d) memakai aset `invoice-b4` pada `ui/ux-polish-v3`. Tanpa perubahan GAS. Pemeriksaan awal Invoice yang gagal dapat diulang saat tindakan berikutnya. Invoice, Nippon dan Bonus berbagi batas waktu 30 detik untuk GET dan 60 detik untuk POST sampai isi respons terbaca. Pembatalan di browser tidak membatalkan penulisan di server. Jika hasil tidak pasti, cek draf atau Refresh daftar sebelum mengulang. Mekanisme ID pembayaran B1 tetap berlaku. Review B4 masih terbuka.
+
 ## B3 — Kesegaran Dashboard
 
 Pemilik menyetujui B2. Implementasi B3 [b361b11](https://github.com/klungdingbrag/siddev/commit/b361b1127701f71328f04cc563b32fb67d8180a4) menunggu review di `ui/ux-polish-v3`. Aset `dashboard-freshness-b3`. Tanpa perubahan GAS.

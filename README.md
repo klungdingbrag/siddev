@@ -39,7 +39,7 @@
 
 **B. Audit performa dan keandalan**
 
-[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1 dan B2 disetujui. B3 menunggu review.
+[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B3 disetujui. B4 menunggu review.
 
 - [ ] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
 - [ ] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
@@ -59,7 +59,7 @@
 
 ### Audit B — performa dan keandalan v1.2.1
 
-**Status** — audit dan urutan tindakan disetujui pemilik. B1 dan B2 selesai. B3 menunggu review pemilik. B4–B7 belum dikerjakan.
+**Status** — audit dan urutan tindakan disetujui pemilik. B1–B3 selesai. B4 menunggu review pemilik. B5–B7 belum dikerjakan.
 
 **Acuan** — [deployment 65049c6](https://github.com/klungdingbrag/siddev/actions/runs/52213816353) berhasil dari `ui/ux-polish-v3` / `(root)`. [Perbandingan dengan v1.2.0](https://github.com/klungdingbrag/siddev/compare/04f4808...65049c6) hanya mengubah README. Kode yang diuji berasal dari 04f4808.
 
@@ -97,9 +97,15 @@ Waktu berikut adalah masa cache yang dianggap segar. Periksa usia saat membuka k
 
 - [x] [b361b11](https://github.com/klungdingbrag/siddev/commit/b361b1127701f71328f04cc563b32fb67d8180a4) — Refresh memperbarui saldo Piutang dan empat panel periode. Setiap panel menyimpan waktu sukses sendiri. Kegagalan mempertahankan nilai dan waktu terakhir dengan penanda gagal. Cache baru diisi saat pertama kali dibuka. GAS tetap sama.
 - [x] 33 tes lulus. Simulasi API gagal pada 11 halaman di tiga lebar layar tidak menemukan halaman utama kosong.
-- [ ] Klik Refresh dan periksa waktu pembaruan setiap panel termasuk Piutang. Pindah menu dan kembali dalam lima menit. Panel yang masih segar seharusnya tidak dimuat ulang.
-- [ ] Jika satu panel gagal, periksa penanda dan waktu data terakhir lalu gunakan Coba lagi. Panel lain yang masih segar tetap tampil.
-- [ ] Persetujuan pemilik sebelum B4.
+- [x] Pemilik meninjau B3 dan menyatakan hasil normal. Saat uji regresi, cek waktu tiap panel setelah Refresh, navigasi dalam lima menit dan Coba lagi saat satu panel gagal.
+
+#### B4 — Koneksi GAS Invoice
+
+- [x] [4dd7976](https://github.com/klungdingbrag/siddev/commit/4dd79768f2d7f6b94689c38d7263169dbe47cf8d) — Invoice memeriksa ulang koneksi yang gagal saat tindakan berikutnya tanpa mereset formulir. Batas waktu Invoice, Price List Nippon dan Bonus Tukang mencakup isi respons. Baca 30 detik, simpan 60 detik. Tidak ada pengiriman ulang otomatis.
+- [x] 39 tes lokal lulus termasuk simulasi putus, pulih dan respons menggantung. Pemeriksaan Chrome dengan API simulasi mencakup 11 halaman pada tiga lebar layar.
+- [ ] Invoice — isi formulir dan buka daftar draf, lalu tutup tanpa memilih draf. Pastikan isian tetap ada. Jika pemeriksaan awal gagal, coba buka daftar lagi setelah koneksi pulih.
+- [ ] Nippon dan Bonus Tukang — periksa Refresh serta formulir. Bila konfirmasi simpan tidak diterima, periksa data terbaru sebelum mengulang. Tidak perlu membuat transaksi percobaan.
+- [ ] Persetujuan pemilik sebelum B5.
 
 #### Urutan perbaikan yang diusulkan
 
@@ -107,7 +113,7 @@ Kotak dicentang setelah implementasi, pengujian dan persetujuan pemilik. Rujukan
 
 - [x] **B1 · Tinggi · Pembayaran nota konsumen Bonus Tukang.** Simulasi [saveBonusPayment](code-invoice/Code.gs#L928) dengan nota Rp100.000 dan dua pengiriman identik Rp20.000 menghasilkan dua baris dengan ID berbeda. Kunci menserialkan penulisan dan mencegah kelebihan bayar, tetapi belum mengenali pengiriman ulang transaksi yang sama. Ini berbeda dari pembayaran bonus ke tukang. Gunakan ID operasi yang tetap saat mencoba ulang dan validasi di GAS dalam kunci. Uji respons hilang setelah tersimpan, pengiriman ulang harus menghasilkan satu baris. Dua pembayaran sah bernominal sama dengan ID berbeda harus tetap diterima. Gunakan Spreadsheet uji.
 - [x] **B2 · Tinggi · Respons salah periode.** Pada simulasi [Dashboard](assets/js/pages/dashboard.js#L408), pilih Februari saat Januari masih dimuat. Permintaan baru dilewati karena loading, lalu hasil Januari ditulis ke kunci Februari. Pada [Bonus Tukang](assets/js/pages/bonus-tukang.js#L84), pilihan B dapat tersimpan bersama data A. Pisahkan pengerjaan kedua halaman. Kaitkan hasil ke periode dan urutan permintaan asal, pastikan pilihan terbaru dimuat. Uji A → B → A, kegagalan dan kunjungan ulang. Jangan izinkan aksi atas periode yang tidak sesuai.
-- [ ] **B3 · Tinggi · Kesegaran angka Dashboard.** Dalam simulasi dua pemuatan paksa pada periode sama, [piutang](assets/js/pages/dashboard.js#L615) hanya diminta sekali. Simulasi gagal laba harian mempertahankan nilai lama dengan usia cache gabungan kembali nol. Permintaan piutang yang gagal juga dapat meninggalkan kartu kosong hingga pengambilan berikutnya. Pisahkan waktu sukses per panel, pertahankan peringatan setelah navigasi dan uji refresh manual ketika saldo berubah. Jangan menyamakan waktu sukses panel lain dengan waktu pembaruan saldo.
+- [x] **B3 · Tinggi · Kesegaran angka Dashboard.** Dalam simulasi dua pemuatan paksa pada periode sama, [piutang](assets/js/pages/dashboard.js#L615) hanya diminta sekali. Simulasi gagal laba harian mempertahankan nilai lama dengan usia cache gabungan kembali nol. Permintaan piutang yang gagal juga dapat meninggalkan kartu kosong hingga pengambilan berikutnya. Pisahkan waktu sukses per panel, pertahankan peringatan setelah navigasi dan uji refresh manual ketika saldo berubah. Jangan menyamakan waktu sukses panel lain dengan waktu pembaruan saldo.
 - [ ] **B4 · Sedang · Koneksi GAS Invoice.** [Invoice](assets/js/pages/invoice.js#L53) memakai kembali hasil health pertama yang gagal sampai halaman dibuka ulang. Fetch Invoice, Nippon dan Bonus tidak memiliki batas waktu aplikasi untuk menunggu respons dan isi. Usulkan pemulihan koneksi tanpa kehilangan formulir, batas waktu dan status hasil simpan belum pasti. Dilarang mengulang tulisan otomatis saat hasil belum diketahui. Uji koneksi putus, pulih dan respons menggantung.
 - [ ] **B5 · Sedang · Permintaan baca berulang.** Dua panggilan serentak pelanggan pada [klien](assets/js/api/client.js#L177) menghasilkan dua fetch tiruan. Cache bersama baru membantu setelah respons tersedia. [Supplier](assets/js/pages/supplier-hutang.js#L93) memulai pembaruan cache lama tanpa pengunci yang sama dengan refresh manual. [Nippon](assets/js/pages/nippon-price-list.js#L218) memeriksa keberadaan halaman tanpa membedakan kunjungan lama dan baru. Uji navigasi cepat dengan respons terbalik. Gabungkan hanya pembacaan identik yang sedang berjalan dan abaikan hasil usang.
 - [ ] **B6 · Sedang · Beban dan waktu tunggu.** [Dashboard](assets/js/pages/dashboard.js#L618) menggunakan laporan piutang penuh untuk satu angka, halaman Piutang memakai jalur bertahap. Empat panel Dashboard menunggu panel terlama. Batas permintaan piutang penuh 45 detik, per halaman 35 detik. Ukur durasi, ukuran respons dan jumlah permintaan saat cache kosong, segar dan kedaluwarsa sebelum mempertimbangkan ringkasan khusus. Cocokkan nominal terhadap laporan lengkap.
