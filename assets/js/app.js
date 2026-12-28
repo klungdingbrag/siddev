@@ -1,14 +1,14 @@
 import { APP_CONFIG } from "./config.js?v=release-v1.2.0";
 import { apiServerHealth } from "./api/client.js";
 import { renderPiutangPage } from "./pages/piutang.js?v=20261210-pdf-actions-v1";
-import { renderDashboardPage } from "./pages/dashboard.js?v=20261210-dashboard-axis-labels-v1";
+import { renderDashboardPage } from "./pages/dashboard.js?v=dashboard-period-b2";
 import { renderPelangganPage } from "./pages/pelanggan.js?v=20261210-customer-cache-status-v1";
 import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=20261210-savings-cache-ttl-v1";
 import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=20261015-supplier-uiux-v1";
 import { renderInvoicePage } from "./pages/invoice.js?v=20261209-invoice-payable-visibility-v1";
 import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=20261108-nippon-cache-v2";
 import { renderCalculatorPage } from "./pages/calculator.js?v=20261202-calculator-localized-input-v1";
-import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=bonus-payment-b1";
+import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=bonus-period-b2";
 import { renderPayrollPage, canLeavePayroll } from "./pages/payroll.js?v=payroll-finalize-v9a";
 
 const sidebar = document.querySelector("#sidebar");

@@ -1,5 +1,9 @@
 const BONUS_GAS_URL = "https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF1P1-CIbZ27QFsSajqeFDHwcCAK578WJ32MI30Uujxtj9FYnqFf/exec";
 const state = { periods: [], selectedPeriodId: "", dashboard: null, query: "", escapeHandler: null, focusBeforeDialog: null, loaded: false, loading: false, dataSavedAt: null };
+let bonusRevision = 0;
+function matchesBonusPeriod(dashboard, periodId) {
+  return Boolean(dashboard) && (dashboard.period?.periodId || "") === periodId;
+}
 const BONUS_CACHE_KEY = "sidretail:bonus-tukang:v1";
 const BONUS_CACHE_TTL_MS = 2 * 60 * 1000;
 const moneyFormat = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
@@ -78,12 +82,12 @@ export function renderBonusTukangPage() {
 }
 
 function bindEvents() {
-  document.querySelector("#bonus-refresh").addEventListener("click", () => loadPage(true));
+  document.querySelector("#bonus-refresh").addEventListener("click", () => { if (!state.loading) loadPage(true); });
   document.querySelector("#bonus-add-worker").addEventListener("click", () => showWorkerForm());
   document.querySelector("#bonus-period-edit").addEventListener("click", () => showPeriodForm());
   document.querySelector("#bonus-period-select").addEventListener("change", async (event) => {
     state.selectedPeriodId = event.target.value;
-    await loadDashboard();
+    await loadPage(false, true);
   });
   document.querySelector("#bonus-search").addEventListener("input", (event) => {
     state.query = event.target.value.trim().toLocaleLowerCase("id-ID");
@@ -124,7 +128,7 @@ function readBonusCache() {
     const raw = sessionStorage.getItem(BONUS_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed?.version !== 1 || !Array.isArray(parsed.periods) || !parsed.dashboard || typeof parsed.dashboard !== "object") {
+    if (!matchesBonusPeriod(parsed?.dashboard, parsed?.selectedPeriodId || "") || parsed?.version !== 1 || !Array.isArray(parsed.periods) || !parsed.dashboard || typeof parsed.dashboard !== "object") {
       sessionStorage.removeItem(BONUS_CACHE_KEY);
       return null;
     }
@@ -169,13 +173,32 @@ function setBonusLoading(message = "Mengambil data Bonus Tukang...") {
   const tableState = document.querySelector("#bonus-table-state");
   if (tableState) { tableState.className = "table-state loading"; tableState.textContent = message; }
 }
-async function loadPage(force = false) {
-  if (state.loading || !bonusMounted()) return;
+async function loadPage(force = false, periodChange = false) {
+  if (!bonusMounted()) return;
+  // Every read (including a cache hit) supersedes all previous period reads.
+  const revision = ++bonusRevision;
+  const current = () => revision === bonusRevision && bonusMounted();
+  state.loading = false;
   const button = document.querySelector("#bonus-refresh");
+  if (periodChange && button) {
+    button.disabled = false;
+    button.classList.remove("ui-busy");
+    button.textContent = "↻ Refresh";
+  }
+  if (!matchesBonusPeriod(state.dashboard, state.selectedPeriodId)) {
+    state.dashboard = null;
+    state.loaded = false;
+    state.dataSavedAt = null;
+    for (const id of ["worker-count", "eligible-total", "pending-total", "outstanding-total"]) {
+      const value = document.querySelector("#bonus-" + id);
+      if (value) value.textContent = "—";
+    }
+    if (periodChange) renderPeriodSelector();
+  }
   let cached = null;
   if (!force) {
     cached = readBonusCache();
-    if (cached) {
+    if (cached && (!periodChange || cached.selectedPeriodId === state.selectedPeriodId)) {
       applyBonusCache(cached);
       const detail = "Data " + formatBonusCacheAge(cached.ageMs) + " · diperbarui " + formatBonusUpdatedAt(cached.savedAt);
       if (cached.ageMs < BONUS_CACHE_TTL_MS) {
@@ -194,12 +217,18 @@ async function loadPage(force = false) {
   state.loading = true;
   if (button) { button.disabled = true; button.classList.add("ui-busy"); button.textContent = "↻ Memuat..."; }
   try {
-    const periods = await request("listBonusPeriods");
-    state.periods = Array.isArray(periods) ? periods : [];
-    if (!state.periods.some((item) => item.periodId === state.selectedPeriodId)) {
-      state.selectedPeriodId = state.periods.find((item) => item.status === "OPEN")?.periodId || state.periods[0]?.periodId || "";
+    const periods = periodChange ? state.periods : await request("listBonusPeriods");
+    if (!current()) return;
+    if (!Array.isArray(periods)) throw new Error("Daftar periode tidak valid.");
+    const periodId = state.selectedPeriodId || periods.find((item) => item.status === "OPEN")?.periodId ||
+      periods[0]?.periodId || "";
+    const dashboard = await request("getBonusDashboard", { periodId });
+    if (!current()) return;
+    if (!matchesBonusPeriod(dashboard, periodId)) {
+      throw new Error("Periode dari server berbeda. Periksa pilihan periode lalu klik Refresh.");
     }
-    const dashboard = await request("getBonusDashboard", { periodId: state.selectedPeriodId });
+    state.periods = periods;
+    state.selectedPeriodId = periodId;
     state.dashboard = dashboard;
     if (dashboard?.period && !state.periods.some((item) => item.periodId === dashboard.period.periodId)) state.periods.unshift(dashboard.period);
     state.loaded = true;
@@ -209,6 +238,7 @@ async function loadPage(force = false) {
     writeBonusCache(state.dataSavedAt);
     setBonusDataStatus("current", "Diperbarui " + formatBonusUpdatedAt(state.dataSavedAt));
   } catch (error) {
+    if (!current()) return;
     if (state.loaded) {
       const age = Date.now() - Number(state.dataSavedAt || cached?.savedAt || 0);
       setBonusDataStatus("cache", "Cache · diperbarui " + formatBonusCacheAge(age) + " · refresh gagal");
@@ -220,8 +250,10 @@ async function loadPage(force = false) {
       showFeedback(error?.message || "Periksa tab Bonus Tukang di Spreadsheet Invoice.", true);
     }
   } finally {
-    state.loading = false;
-    if (button) { button.disabled = false; button.classList.remove("ui-busy"); button.textContent = "↻ Refresh"; }
+    if (current()) {
+      state.loading = false;
+      if (button) { button.disabled = false; button.classList.remove("ui-busy"); button.textContent = "↻ Refresh"; }
+    }
   }
 }
 function renderPeriodSelector() {
@@ -252,46 +284,6 @@ function renderPeriodInfo() {
     <div><span>Rencana Pembagian</span><strong>${esc(formatDate(period.payoutDate))}</strong><small>${period.payoutDaysBefore} hari sebelum Lebaran</small></div>
     <div><span>Tarif Periode</span><strong>${esc(String(period.bonusRatePercent))}%</strong></div>
     <div><span>Status Periode</span><strong class="bonus-period-status ${period.status === "OPEN" ? "is-open" : "is-closed"}">${period.status === "OPEN" ? "Aktif" : "Ditutup"}</strong></div>`;
-}
-async function loadDashboard() {
-  if (state.loading) return;
-  const cached = readBonusCache();
-  if (cached && cached.selectedPeriodId === state.selectedPeriodId) {
-    applyBonusCache(cached);
-    const detail = "Data " + formatBonusCacheAge(cached.ageMs) + " · diperbarui " + formatBonusUpdatedAt(cached.savedAt);
-    if (cached.ageMs < BONUS_CACHE_TTL_MS) {
-      setBonusDataStatus("cache", detail);
-      return;
-    }
-    setBonusDataStatus("refreshing", "Cache · " + detail + " · memperbarui periode dari server");
-  } else {
-    state.dashboard = null;
-    setBonusLoading("Memuat data periode...");
-    setBonusDataStatus("refreshing", "Mengambil data periode dari server...");
-  }
-  state.loading = true;
-  try {
-    const data = await request("getBonusDashboard", { periodId: state.selectedPeriodId });
-    state.dashboard = data;
-    if (data?.period && !state.periods.some((item) => item.periodId === data.period.periodId)) state.periods.unshift(data.period);
-    state.loaded = true;
-    state.dataSavedAt = Date.now();
-    renderPeriodInfo();
-    renderWorkers();
-    writeBonusCache(state.dataSavedAt);
-    setBonusDataStatus("current", "Diperbarui " + formatBonusUpdatedAt(state.dataSavedAt));
-  } catch (error) {
-    if (!state.dashboard) {
-      const tableState = document.querySelector("#bonus-table-state");
-      if (tableState) { tableState.className = "table-state error"; tableState.textContent = "Data periode gagal dimuat. " + (error?.message || "Periksa koneksi GAS."); }
-      setBonusDataStatus("error", error?.message || "Periode belum tersedia.");
-    } else {
-      setBonusDataStatus("cache", "Cache · refresh gagal");
-    }
-    showFeedback(error?.message || "Periode bonus gagal dimuat.", true);
-  } finally {
-    state.loading = false;
-  }
 }
 function showFeedback(message, isError = false) {
   const el = document.querySelector("#bonus-feedback");
@@ -338,7 +330,7 @@ function workerRow(worker, card, period) {
 }
 async function onAction(event) {
   const button = event.target.closest("[data-bonus-action]");
-  if (!button) return;
+  if (!button || !matchesBonusPeriod(state.dashboard, state.selectedPeriodId)) return;
   const action = button.dataset.bonusAction;
   const worker = state.dashboard?.workers?.find((item) => item.workerId === button.dataset.workerId);
   if (action === "detail" && worker) showWorkerDetail(worker);
@@ -429,10 +421,11 @@ function showPeriodForm() {
 }
 function showPayWorkerForm(worker) {
   const period = state.dashboard?.period;
+  if (!period || period.periodId !== state.selectedPeriodId) return;
   const projects = worker.projects.filter((item) => item.status === "ELIGIBLE");
   const html = `<div class="bonus-pay-confirm"><p>Catat pembayaran bonus untuk <strong>${esc(worker.name)}</strong> pada periode ${esc(String(period?.eidYear || ""))}.</p><div class="bonus-pay-total"><span>Total bonus layak dibayar</span><strong>${esc(money(worker.eligibleBonus))}</strong></div><ul>${projects.map((project) => `<li>${esc(project.customerName)}${project.projectName ? " · " + esc(project.projectName) : ""}: ${esc(money(project.eligibleBonus))}</li>`).join("")}</ul>${textField("Tanggal pembayaran aktual", "payoutDate", today(), { type: "date", required: true })}${textField("Referensi / catatan", "reference", "", { max: 180 })}<p class="bonus-soft-note">Tombol ini mencatat bonus yang sudah diserahkan. Aplikasi tidak mengirim transfer.</p></div>`;
   openDialog("Konfirmasi Pembayaran Bonus", formShell("payout", html, "Catat Bonus Dibayar")
-    .replace('<form class="bonus-form" data-bonus-form="payout">','<form class="bonus-form" data-bonus-form="payout" data-worker-id="' + esc(worker.workerId) + '">'));
+    .replace('<form class="bonus-form" data-bonus-form="payout">','<form class="bonus-form" data-bonus-form="payout" data-period-id="' + esc(period.periodId) + '" data-worker-id="' + esc(worker.workerId) + '">'));
 }
 function showWorkerDetail(worker) {
   const projects = worker.projects || [];
@@ -541,6 +534,7 @@ async function onFormSubmit(event) {
   const data = Object.fromEntries(new FormData(form).entries());
   const button = form.querySelector('[type="submit"]');
   const errorEl = form.querySelector(".bonus-form-error");
+  const submittingRevision = bonusRevision;
   if (form.dataset.bonusForm === "payment" && button?.disabled) return;
   if (button) { button.disabled = true; button.textContent = "Menyimpan..."; }
   if (errorEl) { errorEl.textContent = ""; errorEl.classList.add("hidden"); }
@@ -552,10 +546,13 @@ async function onFormSubmit(event) {
     const payment = kind === "payment" ? await saveNotePayment(data) : null;
     if (kind === "period") {
       const saved = await request("saveBonusPeriod", {}, "POST", { ...data, eidYear: Number(data.eidYear), payoutDaysBefore: Number(data.payoutDaysBefore), bonusRatePercent: Number(data.bonusRatePercent) });
-      state.selectedPeriodId = saved.periodId;
+      if (submittingRevision === bonusRevision && form.isConnected) state.selectedPeriodId = saved.periodId;
     }
     if (kind === "payout") {
       const period = state.dashboard?.period;
+      if (!period || period.periodId !== form.dataset.periodId || period.periodId !== state.selectedPeriodId) {
+        throw new Error("Periode berubah. Buka ulang konfirmasi bonus pada periode yang dipilih.");
+      }
       await request("payBonusWorker", {}, "POST", {
         periodId: period?.periodId,
         workerId: form.dataset.workerId,
@@ -564,8 +561,12 @@ async function onFormSubmit(event) {
       });
     }
     invalidateBonusCache();
-    if (kind === "payment" && !form.isConnected) return;
+    if (!form.isConnected) return;
     closeDialog();
+    if (submittingRevision !== bonusRevision) {
+      showFeedback("Data tersimpan. Periode berubah, klik Refresh untuk memeriksa data terbaru.");
+      return;
+    }
     await loadPage(true);
     if (kind === "payout") showFeedback("Realisasi bonus berhasil dicatat.");
     else if (payment?.replayed) showFeedback("Pembayaran sudah tercatat sebelumnya. Saldo tidak dipotong lagi.");
