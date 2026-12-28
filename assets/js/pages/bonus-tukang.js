@@ -1,3 +1,4 @@
+import { invoiceTransport } from "./invoice-transport.js?v=invoice-b4";
 const BONUS_GAS_URL = "https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF1P1-CIbZ27QFsSajqeFDHwcCAK578WJ32MI30Uujxtj9FYnqFf/exec";
 const state = { periods: [], selectedPeriodId: "", dashboard: null, query: "", escapeHandler: null, focusBeforeDialog: null, loaded: false, loading: false, dataSavedAt: null };
 let bonusRevision = 0;
@@ -26,15 +27,10 @@ function buildUrl(action, params = {}) {
   return url.toString();
 }
 async function request(action, params = {}, method = "GET", payload = {}) {
-  const response = await fetch(buildUrl(action, params), {
+  return invoiceTransport(buildUrl(action, params), {
     method, cache: "no-store",
     ...(method === "POST" ? { headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action, ...payload }) } : {})
-  });
-  const body = await response.text();
-  let result;
-  try { result = JSON.parse(body); } catch { throw new Error("Respons GAS Bonus Tukang bukan JSON valid."); }
-  if (!response.ok || result?.success === false) throw new Error(result?.message || "Permintaan Bonus Tukang gagal.");
-  return result?.data;
+  }, "Bonus Tukang");
 }
 
 export function renderBonusTukangPage() {
@@ -572,6 +568,7 @@ async function onFormSubmit(event) {
     else if (payment?.replayed) showFeedback("Pembayaran sudah tercatat sebelumnya. Saldo tidak dipotong lagi.");
     else showFeedback("Data Bonus Tukang berhasil disimpan.");
   } catch (error) {
+    if (error.saveUncertain) invalidateBonusCache();
     if (errorEl) {
       errorEl.textContent = error?.message || "Data gagal disimpan.";
       errorEl.classList.remove("hidden");

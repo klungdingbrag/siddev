@@ -1,15 +1,11 @@
+import { invoiceTransport } from "./invoice-transport.js?v=invoice-b4";
 import { openDeliveryNote } from "./delivery-note.js?v=20261023-surat-jalan-a4-two-up-v3";
 const BRAND={company:"CV NUSANTARA BUILDING MATERIAL",store:"TB NUSANTARA",addressLines:["Jalan Lintas Selatan, Dk. Gudang RT 001/RW 001,","Ds. Surorejan, Kec. Puring, Kab. Kebumen, Jawa Tengah 54383"],phone:"0823-4250-9336",wa:"0812-3456-3843",email:"cvnbmgroup@gmail.com",site:"tbnusantara.com",logo:"assets/img/cvnbm-stempel-hd.png"};
 const BANK={bank:"Bank Jateng",name:"NUSANTARA BUILDING MATERIAL",number:"1100001507"};
 const INVOICE_GAS_URL="https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF1P1-CIbZ27QFsSajqeFDHwcCAK578WJ32MI30Uujxtj9FYnqFf/exec";
 
 async function invoiceApiRequest(url,options={}){
- const response=await fetch(url,{cache:"no-store",...options});
- const text=await response.text();
- let data;
- try{data=JSON.parse(text)}catch(error){throw new Error("Respons GAS Invoice bukan JSON valid.")}
- if(!response.ok||data.success===false)throw new Error(data.message||"Permintaan GAS Invoice gagal.");
- return data.data!==undefined?data.data:data;
+ return invoiceTransport(url,{cache:"no-store",...options},"Invoice");
 }
 function invoiceApiGet(action,params={}){
  const query=new URLSearchParams({action,...params});
@@ -50,17 +46,24 @@ export function renderInvoicePage(){
  const host=root.querySelector("#inv-lines"),paper=root.querySelector("#inv-paper"),val=id=>root.querySelector("#"+id)?.value?.trim()||"";
  let currentInvoiceId="";
  const storageStatus=root.querySelector("#inv-storage-status");
- const storageReady=invoiceApiGet("health").then(health=>{
-  if(!health||health.status!=="ok"||health.storageReady!==true)throw new Error("Spreadsheet Invoice belum siap.");
-  if(storageStatus)storageStatus.textContent="Penyimpanan invoice siap";
-  return true;
- }).catch(error=>{
-  console.error("[Invoice API] health check gagal:",error);
-  if(storageStatus)storageStatus.textContent="GAS belum terhubung. Periksa endpoint dan izin akses.";
-  return false;
- });
+ let storageReady;
+ function checkStorage(){
+  if(storageReady)return storageReady;
+  storageReady=invoiceApiGet("health").then(health=>{
+   if(!health||health.status!=="ok"||health.storageReady!==true)throw new Error("Spreadsheet Invoice belum siap.");
+   if(storageStatus)storageStatus.textContent="Penyimpanan invoice siap";
+   return true;
+  }).catch(error=>{
+   console.error("[Invoice API] health check gagal:",error);
+   if(storageStatus)storageStatus.textContent="GAS belum terhubung. Buka atau simpan draf untuk memeriksa ulang koneksi.";
+   storageReady=null;
+   return false;
+  });
+  return storageReady;
+ }
+ checkStorage();
  async function storageRequest(action,payload={}){
-  if(!await storageReady)throw new Error("Koneksi GAS Invoice belum siap.");
+  if(!await checkStorage())throw new Error("Koneksi GAS Invoice belum siap.");
   if(action==="saveInvoice")return invoiceApiPost(action,payload);
   if(action==="getInvoice"||action==="listInvoices")return invoiceApiGet(action,payload);
   throw new Error("Aksi Invoice tidak dikenal.");
@@ -135,7 +138,7 @@ export function renderInvoicePage(){
    currentInvoiceId=result.invoiceId;
    button.textContent="Perbarui Draft";
    if(storageStatus)storageStatus.textContent="Draft "+result.invoiceNumber+" tersimpan";
-  }catch(error){if(storageStatus)storageStatus.textContent="Gagal menyimpan draft";alert(error.message)}
+  }catch(error){if(storageStatus)storageStatus.textContent=error.saveUncertain?"Hasil belum pasti. Periksa daftar draf sebelum menyimpan ulang.":"Gagal menyimpan draft";alert(error.message)}
   finally{button.disabled=false}
  }
  function loadInvoice(invoice){

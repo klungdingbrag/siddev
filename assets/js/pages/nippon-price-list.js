@@ -1,3 +1,4 @@
+import { invoiceTransport } from "./invoice-transport.js?v=invoice-b4";
 const NIPPON_GAS_URL = "https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF1P1-CIbZ27QFsSajqeFDHwcCAK578WJ32MI30Uujxtj9FYnqFf/exec";
 const state = { products: [], filtered: [], search: "", editingId: "", escapeHandler: null, focusBeforeModal: null, loaded: false, loading: false, dataSavedAt: null };
 const NIPPON_CACHE_KEY = "sidretail:nippon-price-list:v1";
@@ -27,20 +28,14 @@ function buildUrl(action, params = {}) {
   return url.toString();
 }
 async function request(action, params = {}, method = "GET", payload = {}) {
-  const response = await fetch(buildUrl(action, params), {
+  return invoiceTransport(buildUrl(action, params), {
     method,
     cache: "no-store",
     ...(method === "POST" ? {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action, ...payload })
     } : {})
-  });
-  const text = await response.text();
-  let result;
-  try { result = JSON.parse(text); }
-  catch { throw new Error("Respons GAS Price List bukan JSON valid."); }
-  if (!response.ok || result?.success === false) throw new Error(result?.message || "Permintaan Price List gagal.");
-  return result?.data;
+  }, "Price List");
 }
 
 export function renderNipponPriceListPage() {
@@ -351,6 +346,7 @@ async function saveProduct(event) {
     closeEditor();
     await loadProducts(true);
   } catch (error) {
+    if (error.saveUncertain) invalidateNipponCache();
     errorEl.textContent = error?.message || "Produk gagal disimpan.";
     errorEl.classList.remove("hidden");
   } finally {

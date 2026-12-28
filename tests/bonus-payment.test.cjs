@@ -36,14 +36,15 @@ function fixture() {
   const storage = new Map();
   function browser() {
     const client = vm.createContext({
-      crypto, URL, window: { confirm: () => false },
+      crypto, URL, AbortController, setTimeout, clearTimeout, window: { confirm: () => false },
       sessionStorage: {getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k)},
       fetch: async (_, opts) => {
         const result = send(JSON.parse(opts.body));
         return {ok: true, text: async () => JSON.stringify(result)};
       }
     });
-    vm.runInContext(fs.readFileSync("assets/js/pages/bonus-tukang.js","utf8").replace("export function renderBonusTukangPage","function renderBonusTukangPage"), client);
+    vm.runInContext(fs.readFileSync("assets/js/pages/invoice-transport.js","utf8").replace("export ",""), client);
+    vm.runInContext(fs.readFileSync("assets/js/pages/bonus-tukang.js","utf8").replace(/^import .*$/gm,"").replace("export function renderBonusTukangPage","function renderBonusTukangPage"), client);
     return client;
   }
   return {rows, note, send, data, browser};
