@@ -1,4 +1,4 @@
-// B6A: manual comparison only. No doGet route or Dashboard changes.
+// B6A: Dashboard summary. Only diagnoseDashboardPiutangB6A runs the full comparison.
 function dashboardBalanceB6A_() {
   const sql = "SELECT COALESCE(SUM(piutang),0) AS total_piutang," +
     "COUNT(*) AS total_processed_transactions FROM penjualan " +

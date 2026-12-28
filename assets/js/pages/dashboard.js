@@ -1,6 +1,6 @@
 import { renderDashboardCalendar } from "./dashboard/calendar.js?v=20261206-calendar-sales-total-v1";
 import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261210-dashboard-axis-labels-v1";
-import { api } from "../api/endpoints.js";
+import { api } from "../api/endpoints.js?v=balance-b6a";
 
 const DASHBOARD_NOW = new Date();
 const DASHBOARD_DEFAULT_YEAR = DASHBOARD_NOW.getFullYear();
@@ -615,7 +615,7 @@ async function loadDashboard({ force = false, manual = false } = {}) {
     salesLast7: () => api.dashboardSalesDaily(week.start, week.end),
     profit: () => api.dashboardProfitMonthly(year.start, year.end),
     profitDaily: () => api.dashboardProfitDaily(month.start, month.end),
-    piutang: () => api.piutang()
+    piutang: () => api.dashboardPiutangSummary()
   };
 
   async function readPanel(key) {

@@ -5537,6 +5537,14 @@ function apiV1Dispatch_(action, request) {
       return apiV1ValidateConfig_();
 
     case 'piutang':
+      // Only the Dashboard opts in. Legacy clients still receive the full report.
+      if (request && request.view === 'dashboardPiutangSummary') {
+        try {
+          return dashboardBalanceB6A_();
+        } catch (error) {
+          throw new Error('Ringkasan saldo piutang tidak tersedia. Silakan coba lagi.');
+        }
+      }
       return getPiutangPelangganLaporan();
 
     case 'piutangPage':

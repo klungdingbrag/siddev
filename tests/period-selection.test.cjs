@@ -22,7 +22,7 @@ function fixture(name) {
     URL, console, window: {clearTimeout:noop, setTimeout:noop},
     document: {querySelector:el, addEventListener:noop, removeEventListener:noop},
     sessionStorage: {getItem:k=>storage.get(k), setItem:(k,v)=>storage.set(k,v), removeItem:k=>storage.delete(k)},
-    api: {dashboardSalesDaily:defer, dashboardProfitMonthly:defer, dashboardProfitDaily:defer, piutang:defer},
+    api: {dashboardSalesDaily:defer, dashboardProfitMonthly:defer, dashboardProfitDaily:defer, dashboardPiutangSummary:defer},
     renderDashboardCalendar:noop, renderLineChart:noop, renderProfitChart:noop, renderProfitDailyChart:noop
   });
   const src = fs.readFileSync("assets/js/pages/" + name + ".js","utf8");

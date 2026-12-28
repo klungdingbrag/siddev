@@ -4,6 +4,7 @@ export const api = Object.freeze({
   health: () => apiRequest("health"),
   serverHealth: () => apiRequest("serverHealth"),
   validateConfig: () => apiRequest("validateConfig"),
+  dashboardPiutangSummary: () => apiRequest("piutang", { view: "dashboardPiutangSummary" }),
   piutang: (params = {}) => apiRequest("piutang", params),
   piutangPage: (cursor = "", limit = 1000) =>
     apiRequest("piutangPage", { cursor, limit }),
