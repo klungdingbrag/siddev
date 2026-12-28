@@ -59,7 +59,7 @@
 
 ### Audit B — performa dan keandalan v1.2.1
 
-**Status** — audit awal selesai, menunggu review pemilik. Semua tindakan B1–B7 masih usulan. Tidak ada perubahan perilaku aplikasi.
+**Status** — audit dan urutan tindakan disetujui pemilik. B1 telah diimplementasikan di branch pengembangan dan menunggu deployment GAS serta review. B2–B7 belum dikerjakan.
 
 **Acuan** — [deployment 65049c6](https://github.com/klungdingbrag/siddev/actions/runs/52213816353) berhasil dari `ui/ux-polish-v3` / `(root)`. [Perbandingan dengan v1.2.0](https://github.com/klungdingbrag/siddev/compare/04f4808...65049c6) hanya mengubah README. Kode yang diuji berasal dari 04f4808.
 
@@ -80,6 +80,12 @@ Waktu berikut adalah masa cache yang dianggap segar. Periksa usia saat membuka k
 | Payroll | 2 menit dalam memori per tampilan, sesi 10 menit. Permintaan yang cocok dapat digunakan bersama. Finalisasi memeriksa kesegaran dan versi rekap. Pengujian sesi nyata belum dilakukan. |
 | Data Barang | Halaman informasi, modul belum aktif. Tidak ada permintaan daftar barang. |
 | Kalkulator | Perhitungan lokal tanpa permintaan data bisnis. Pemeriksaan koneksi global tetap berjalan. |
+
+#### B1 — verifikasi pembayaran nota Bonus Tukang
+
+- [x] Implementasi [d93337d](https://github.com/klungdingbrag/siddev/commit/d93337db73af2df4da8c4d95086b44a70edb66d2) dan tujuh tes B1. Seluruh 20 tes Node lulus dengan layanan tiruan.
+- [ ] Pemilik memperbarui [Code.gs GAS Invoice](code-invoice/Code.gs) di deployment yang sama. GET /exec harus melaporkan `invoice-bonus-payment-b1`. Tidak perlu menjalankan setup atau mengubah skema.
+- [ ] Muat ulang tab, tinjau hasil pada data uji terpisah dan konfirmasi sebelum B2. Lihat [prosedur dan batas perlindungan](docs/BRANCH_AND_CHANGELOG.md#b1--pembayaran-nota-bonus-tukang).
 
 #### Urutan perbaikan yang diusulkan
 

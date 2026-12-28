@@ -1,5 +1,16 @@
 # Alur Branch dan Catatan Perubahan
 
+## B1 — Pembayaran nota Bonus Tukang
+
+Implementasi [d93337d](https://github.com/klungdingbrag/siddev/commit/d93337db73af2df4da8c4d95086b44a70edb66d2) pada `ui/ux-polish-v3`. Cakupan terbatas pada pencatatan cicilan nota konsumen. Formula bonus, realisasi bonus tukang, Payroll dan POS tetap.
+
+- Formulir menyimpan UUID dan rincian sementara di sessionStorage per nota sampai ada konfirmasi. Dua pengiriman serentak dari tab yang sama dibatasi. Saat respons hilang, periksa saldo terlebih dahulu. Percobaan ulang dengan rincian identik di tab yang sama menggunakan ID sebelumnya, termasuk setelah muat ulang. Jangan hapus penyimpanan sesi sebelum pemeriksaan.
+- `saveBonusPaymentChecked` mewajibkan UUID dan memeriksa `payment_id` di BonusPembayaran dalam kunci skrip sebelum memeriksa sisa atau realisasi. Pengulangan yang cocok mengembalikan hasil lama. Konflik rincian ditolak. Pembayaran baru setelah sukses menggunakan UUID baru walau nominal sama.
+- Batas perlindungan adalah ID operasi yang sama. Tab atau perangkat terpisah, sesi hilang, perubahan rincian yang dikonfirmasi sebagai transaksi baru dan klien lama dapat menghasilkan ID berbeda. Periksa saldo dan riwayat sebelum memasukkan ulang. Jalur lama `saveBonusPayment` tetap tersedia untuk kompatibilitas. Tidak ada perubahan histori maupun kolom.
+- Salin hanya `code-invoice/Code.gs` ke proyek GAS Invoice, perbarui versi pada deployment yang sama dan cek build `invoice-bonus-payment-b1`. Frontend baru tidak mengirim ulang lewat aksi lama bila GAS belum diperbarui. Muat ulang semua tab. Untuk rollback, pulihkan frontend dulu karena GAS B1 tetap menerima klien lama.
+- Jalankan `node --test`. Tujuh tes B1 mencakup respons hilang, dua cicilan identik yang sah, klik bersamaan, pelunasan, konflik ID, batas saldo lama, deployment lama dan kegagalan penyimpanan sesi. Lock dan Spreadsheet disimulasikan. Tidak ada uji tulis produksi.
+- Review hanya dengan backend dan data uji. Gunakan nota Rp100.000, isi 20000 tanpa pemisah. Simulasikan respons hilang sesudah append, lalu ulang di tab yang sama dengan data identik. Harus tetap satu baris, sisa Rp80.000. Setelah konfirmasi, buat pembayaran baru Rp20.000. Harus dua ID dan sisa Rp60.000. Periksa kembali setelah refresh. Jangan membuat cicilan fiktif pada nota asli.
+
 ## Rilis v1.2.0 — Payroll
 
 - Pengguna menyetujui regresi 9C pada `0b929f1`. Rilis mencakup absensi, penyesuaian, finalisasi tervalidasi, pencatatan pembayaran dan slip. Build GAS Payroll yang diuji adalah `payroll-finalize-v9a`.
