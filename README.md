@@ -12,6 +12,64 @@
 
 ---
 
+## Roadmap setelah v1.2.0
+
+- [x] Rilis [v1.2.0](https://github.com/klungdingbrag/siddev/tree/v1.2.0) dan tahap 9D selesai. [Deployment produksi](https://github.com/klungdingbrag/siddev/actions/runs/52208803059) berhasil dari `main` pada folder `/ (root)`.
+- [x] Pemilik menyetujui urutan pengembangan berikut. Target versi dapat ditinjau kembali sesuai hasil audit.
+
+| Target | Fokus | Prioritas |
+|---|---|---|
+| v1.2.1 | Stabilitas, performa dan konsistensi UI/UX | Tinggi |
+| v1.3.0 | Dashboard pemantauan bisnis | Tinggi |
+| v1.4.0 | Manajemen piutang dan penagihan | Tinggi |
+| v1.5.0 | Payroll dan operasional karyawan | Menengah |
+| v1.6.0 | Manajemen stok dan pembelian | Menengah |
+| v2.0.0 | Autentikasi dan hak akses terintegrasi | Jangka panjang |
+
+### v1.2.1 — urutan kerja
+
+**A. Pisahkan lingkungan pengembangan**
+
+- [ ] Siapkan hosting pratinjau untuk `ui/ux-polish-v3`. Alamat `dev-admin.tbnusantara.com` masih usulan. Pertahankan `admin.tbnusantara.com` pada `main`.
+- [ ] Pastikan perubahan pratinjau tidak terbit di produksi. Pisahkan GAS dan Spreadsheet pengujian sebelum menguji penulisan data.
+- [ ] Siapkan label `v1.2.1-dev` saat implementasi dimulai. Label aplikasi saat penyusunan rencana tetap `v1.2.0`.
+
+**B. Audit performa dan keandalan**
+
+- [ ] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
+- [ ] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
+- [ ] Uji SID Retail offline dan timeout. Pertahankan data terakhir yang valid dengan penanda waktu dan cegah halaman kosong.
+
+**C. Konsistensi UI/UX**
+
+- [ ] Bandingkan Refresh dengan pola Payroll, animasi tombol simpan serta notifikasi sukses, gagal dan peringatan.
+- [ ] Audit font, ikon, kartu, tabel, jarak, indikator pemuatan dan tampilan ketika data kosong.
+- [ ] Tinjau desktop, tablet, ponsel, modal dan cetak. Pertahankan Vanilla CSS dan perilaku yang sudah disetujui.
+
+**D. Arsitektur dan pemeliharaan**
+
+- [ ] Petakan duplikasi JavaScript dan CSS serta tanggung jawab modul besar sebelum mengusulkan perubahan.
+- [ ] Periksa versi aset, pembaruan cache, berkas GAS, diagnostik, perlindungan kredensial dan akses data.
+- [ ] Tambahkan pengujian otomatis untuk fungsi penting dan jalankan [checklist regresi](docs/REGRESSION_CHECKLIST.md).
+
+### v1.3.0 — kandidat widget Dashboard
+
+- [ ] Bandingkan omzet dan laba bulan berjalan dengan bulan sebelumnya.
+- [ ] Tampilkan piutang dan hutang supplier yang jatuh tempo hari ini.
+- [ ] Tinjau estimasi beban gaji mingguan dengan memperhatikan izin akses Payroll.
+- [ ] Tinjau 10 pelanggan dengan penjualan terbesar, produk terlaris dan status server.
+
+Periksa ketersediaan data dan beban API setiap widget. Tinjau rancangan visual bersama pemilik sebelum implementasi. Rincian v1.4.0 sampai v2.0.0 ditentukan menjelang setiap tahap.
+
+### Cara menutup setiap tahap
+
+1. Audit kode aktual dan catat temuan, prioritas, risiko serta kriteria penerimaan dalam Markdown.
+2. Kerjakan satu tahap di `ui/ux-polish-v3`. Catat tautan commit, hasil uji dan batas verifikasi di [riwayat perubahan](docs/BRANCH_AND_CHANGELOG.md).
+3. Tunggu review pemilik. Centang tahap yang disetujui di README sebelum melanjutkan.
+4. Jalankan audit penutup dan regresi. Setelah persetujuan rilis, gabungkan ke `main`, buat tag dan verifikasi deployment.
+
+---
+
 ## 1. Tentang Proyek
 
 Repository ini adalah bagian dari pengembangan sistem internal **TB Nusantara SID Retail**.
