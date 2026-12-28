@@ -41,7 +41,7 @@ Saat flex berubah menjadi kolom, basis 360 px bekerja pada tinggi. Lihat [Tabung
 
 ### C3A — Animasi tiga titik
 
-Pemilik menyetujui C3 dan memilih opsi 3. [f6affcd](https://github.com/klungdingbrag/siddev/commit/f6affcdc2a65a2b886b886cc7830b17115c6debf) memakai CSS `refresh-c3a`. Tiga titik bergerak bergantian selama tombol Refresh menampilkan Memuat… di Dashboard, Pelanggan, Tabungan, Piutang, Hutang Supplier, Price List Nippon, Bonus Tukang dan Payroll. Saat pengurangan gerakan aktif, tiga titik tetap diam. Ukuran, warna, JavaScript aplikasi, cache data dan GAS tetap. Uji simulasi Chrome lulus pada lebar 390, 768 dan 1440 px untuk kondisi sukses dan gagal. Semua 58 tes regresi lulus. Menunggu review pemilik sebelum C4.
+Pemilik menyetujui C3 dan memilih opsi 3. [f6affcd](https://github.com/klungdingbrag/siddev/commit/f6affcdc2a65a2b886b886cc7830b17115c6debf) memakai CSS `refresh-c3a`. Tiga titik bergerak bergantian selama tombol Refresh menampilkan Memuat… di Dashboard, Pelanggan, Tabungan, Piutang, Hutang Supplier, Price List Nippon, Bonus Tukang dan Payroll. [735107f](https://github.com/klungdingbrag/siddev/commit/735107f5d66dd6d916bccfc62968e24921a0cb9e) memperbaiki titik diam pada mode pengurangan gerakan. CSS `refresh-c3a-v2` mengurangi jarak gerak dari 6 menjadi 3 px dan memperpanjang siklus dari 0,9 menjadi 1,2 detik pada mode tersebut. Ukuran, warna, JavaScript aplikasi, cache data dan GAS tetap. Uji simulasi Chrome lulus pada lebar 390, 768 dan 1440 px untuk kondisi sukses dan gagal. Semua 58 tes regresi lulus. Menunggu review pemilik sebelum C4.
 
 ### C3 · Refresh, ikon dan status sibuk
 
