@@ -4,7 +4,7 @@ Acuan [f8b4fd4](https://github.com/klungdingbrag/siddev/commit/f8b4fd4290f0671a3
 
 ## Tindak lanjut B7A
 
-[4c224a2](https://github.com/klungdingbrag/siddev/commit/4c224a2cf3a20eb01091a0d79b977a9bc95f67c8) telah memperbaiki indikator. Simulasi Chrome mengonfirmasi Reconnect memulihkan status tanpa POST, kehilangan isian atau penghapusan peringatan simpan. Menunggu review pemilik.
+[4c224a2](https://github.com/klungdingbrag/siddev/commit/4c224a2cf3a20eb01091a0d79b977a9bc95f67c8) telah memperbaiki indikator. Simulasi Chrome mengonfirmasi Reconnect memulihkan status tanpa POST, kehilangan isian atau penghapusan peringatan simpan. Pemilik menyetujui B7A setelah meninjau hasilnya.
 
 ## Temuan pada versi awal
 

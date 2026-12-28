@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## Audit awal C
+
+Pemilik menyetujui B7A. [Audit UI/UX](AUDIT_UI_UX_C.md) mengidentifikasi error Escape setelah keluar dari Piutang dan masalah tinggi komponen responsif. Tahap ini hanya mengubah dokumentasi. Urutan C1–C6 menunggu persetujuan.
+
 ## B7A — Sinkronisasi indikator Invoice
 
-[4c224a2](https://github.com/klungdingbrag/siddev/commit/4c224a2cf3a20eb01091a0d79b977a9bc95f67c8) memakai aset `invoice-sync-b7a`. Formulir mengikuti hasil pemeriksaan layanan yang masih berlaku untuk Invoice. Pesan draf termasuk hasil simpan belum pasti tidak ditimpa pemeriksaan berkala. Review pemilik masih terbuka. Tahap C belum dimulai.
+[4c224a2](https://github.com/klungdingbrag/siddev/commit/4c224a2cf3a20eb01091a0d79b977a9bc95f67c8) memakai aset `invoice-sync-b7a`. Formulir mengikuti hasil pemeriksaan layanan yang masih berlaku untuk Invoice. Pesan draf termasuk hasil simpan belum pasti tidak ditimpa pemeriksaan berkala. Pemilik meninjau B7A dan menyatakan hasil normal.
 
 ## Penutupan audit B
 

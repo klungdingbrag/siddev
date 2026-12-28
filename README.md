@@ -39,7 +39,7 @@
 
 **B. Audit performa dan keandalan**
 
-[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B7 termasuk B6A disetujui. [Audit penutup B](docs/AUDIT_PENUTUP_B.md) mencatat satu temuan Invoice. B7A menunggu review pemilik.
+[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · B1–B7 termasuk B6A disetujui. [Audit penutup B](docs/AUDIT_PENUTUP_B.md) mencatat satu temuan Invoice. B7A disetujui pemilik.
 
 - [x] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
 - [x] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
@@ -47,9 +47,20 @@
 
 **C. Konsistensi UI/UX**
 
-- [ ] Bandingkan Refresh dengan pola Payroll, animasi tombol simpan serta notifikasi sukses, gagal dan peringatan.
-- [ ] Audit font, ikon, kartu, tabel, jarak, indikator pemuatan dan tampilan ketika data kosong.
-- [ ] Tinjau desktop, tablet, ponsel, modal dan cetak. Pertahankan Vanilla CSS dan perilaku yang sudah disetujui.
+[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Belum ada perubahan aplikasi.
+
+- [x] Bandingkan Refresh dengan pola Payroll, animasi tombol simpan serta notifikasi sukses, gagal dan peringatan.
+- [x] Audit font, ikon, kartu, tabel, jarak, indikator pemuatan dan tampilan ketika data kosong.
+- [x] Tinjau desktop, tablet, ponsel, modal dan contoh cetak Invoice. Cetak fisik belum diuji. Pertahankan Vanilla CSS dan perilaku yang sudah disetujui.
+
+Usulan urutan perbaikan, dicentang setelah review pemilik
+
+- [ ] C1 — Escape setelah pindah dari Piutang.
+- [ ] C2 — Tinggi pencarian tablet dan ruang kosong Bonus Tukang.
+- [ ] C3 — Refresh, ikon dan status sibuk.
+- [ ] C4 — Tombol simpan dan notifikasi.
+- [ ] C5 — Hierarki visual, kartu dan tabel.
+- [ ] C6 — Regresi responsif, modal dan cetak.
 
 **D. Arsitektur dan pemeliharaan**
 
@@ -160,7 +171,7 @@ Ringkasan memakai satu SELECT agregat. Pembanding memanggil laporan penuh setela
 
 - [x] [4c224a2](https://github.com/klungdingbrag/siddev/commit/4c224a2cf3a20eb01091a0d79b977a9bc95f67c8) — indikator formulir mengikuti hasil pemeriksaan layanan Invoice pada halaman aktif. Status penyimpanan draf tetap diprioritaskan. Tidak ada perubahan GAS.
 - [x] 58 tes lulus. Di Chrome dengan GAS simulasi, Reconnect memulihkan kedua indikator tanpa POST dan tanpa mengubah nama penerima atau deskripsi barang. Setelah konfirmasi simpan hilang, pemulihan jaringan mempertahankan peringatan tanpa pengiriman ulang.
-- [ ] Review pemilik sebelum C. Buka Invoice saat online, isi nama tanpa menyimpan, putus jaringan lalu sambungkan lagi. Periksa sidebar, indikator formulir dan isian. Gunakan Reconnect jika belum pulih otomatis.
+- [x] Pemilik telah meninjau B7A dan menyatakan hasil normal.
 
 #### Urutan perbaikan yang diusulkan
 

@@ -1,0 +1,48 @@
+# Tahap C · Audit konsistensi UI/UX
+
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit selesai, perbaikan menunggu persetujuan. Urutan di bawah merupakan usulan. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+
+## Cara pemeriksaan
+
+Chrome menjalankan aset dari salinan bersih commit acuan dengan respons simulasi terisolasi. Sebelas halaman dibuka pada lebar 390, 768 dan 1440 px. Pemeriksaan khusus filter juga mencakup 640, 700, 820, 1024 dan 1100 px. Ukuran di bawah dalam piksel CSS. Sampel mencakup daftar kosong, produk bernama panjang, login dan minggu Payroll kosong, modal, animasi pemuatan, validasi serta cetak Invoice satu item. Tidak ada transaksi atau autentikasi produksi. Tidak ditemukan luapan horizontal seluruh dokumen pada tiga ukuran utama. Komponen yang terlalu tinggi dan error Escape tetap terjadi.
+
+## Masalah yang dapat diulang
+
+### C1 · Prioritas tinggi · Escape setelah keluar dari Piutang
+
+Buka Piutang → Invoice → Buka Draft → Escape. Ulangi dengan Nippon → Tambah Produk, atau tekan Escape pada Kalkulator. Di ketiga lebar utama, Chrome mencatat `Cannot read properties of null (reading 'classList')`. Dialog Invoice dan Nippon tetap tertutup dan fokus kembali ke pemicu. Tidak ada bukti halaman blank.
+
+[Piutang](../assets/js/pages/piutang.js#L165) memasang pendengar di document. [handleDetailEscape dan closeDetail](../assets/js/pages/piutang.js#L899) tetap dipanggil setelah elemen modal hilang. Baris 906 mengakses classList. Usulan pertama adalah membatasi penanganan Escape pada modal Piutang yang masih ada dan aktif, sebelum mengubah state atau kelas body. Uji juga modal aksi di atas detail, tutup dengan tombol, fokus, scroll dan pembukaan ulang. Pertahankan aturan backdrop dan alur PDF.
+
+### C2 · Prioritas tinggi · Pencarian dan jarak vertikal
+
+| Lebar | Tabungan | Nippon | Bonus Tukang | Pelanggan, Piutang, Supplier |
+| --- | ---: | ---: | ---: | ---: |
+| 390 dan 640 | 45 | 45 | 45 | 45 |
+| 700 | 45 | 45 | 360 | 45 |
+| 768 | 360 | 360 | 360 | 45 |
+| 820, 1024, 1100 dan 1440 | 45 | 45 | 45 | 45 |
+
+Tinggi diukur pada pembungkus pencarian. Di Bonus Tukang ada masalah terpisah. Jarak dari akhir deskripsi sampai awal blok tombol sekitar 283–287 px pada 390, 640, 700 dan 768 px. Tombol terdorong ke bawah sehingga isi utama perlu lebih banyak gulir.
+
+Saat flex berubah menjadi kolom, basis 360 px bekerja pada tinggi. Lihat [Tabungan](../assets/css/tabungan-pelanggan.css#L7), [Nippon](../assets/css/nippon-price-list.css#L7), [pencarian Bonus](../assets/css/bonus-tukang.css#L153) dan [judul Bonus](../assets/css/bonus-tukang.css#L18). Usulan berupa penyesuaian lokal flex-basis saat arah kolom, dengan tinggi menyesuaikan isi. Pertahankan tata letak desktop. Uji juga tepat di sekitar 760 dan 768 px, pencarian aktif, tombol dan daftar panjang.
+
+## Perbedaan desain untuk diputuskan
+
+### C3 · Refresh, ikon dan status sibuk
+
+Dashboard, Pelanggan, Tabungan, Piutang, Supplier, Nippon dan Bonus sudah seragam pada ukuran 136 × 44, latar #2563eb dan huruf 14 px berbobot 650. [Payroll](../assets/css/payroll.css#L210) memakai tombol putih lebih ringkas sekitar 114 × 30 dengan huruf 12 px pada toolbar status. Perbedaan ini tidak otomatis memerlukan penggantian ukuran atau warna.
+
+Dashboard menampilkan Refresh, beberapa halaman memakai simbol ↻, Payroll memakai SVG dan Refresh data. Saat sibuk terdapat variasi Memuat dan Memperbarui. [Animasi umum](../assets/css/app.css#L1935) berbentuk infinity dan [Payroll](../assets/css/payroll.css#L70) memakai rotasi. Dashboard dan Payroll memiliki aria-busy. Atribut ini tidak ada pada enam tombol lainnya saat diperiksa. Usulan awal adalah menyamakan label dan pemberitahuan status sibuk, mempertahankan pengunci klik, cache, reduced motion dan tata letak yang sudah stabil. Putuskan gaya animasi sebelum perubahan visual.
+
+### C4 · Simpan dan notifikasi
+
+[Payroll](../assets/js/pages/payroll.js#L863) menggunakan is-saving dan spinner. [Invoice](../assets/js/pages/invoice.js#L150) memakai indikator formulir dan alert pada kegagalan. [Nippon](../assets/js/pages/nippon-price-list.js#L350) memakai teks tombol dan kesalahan di editor. [Bonus](../assets/js/pages/bonus-tukang.js#L550) memakai pesan formulir dan umpan balik halaman. Usulan berupa satu pesan utama per aksi, kesalahan tetap dekat input, sukses setelah server mengonfirmasi. Bedakan gagal dan hasil simpan belum pasti. Jangan hilangkan perlindungan B1, B4 dan B7A.
+
+### C5 · Hierarki, kartu dan tabel
+
+Judul yang diukur pada 10 halaman menggunakan Inter 28 px berbobot 700 di desktop. Barang memakai 26 px. Pertahankan palet dan font dasar. Periksa apakah Barang memang perlu diselaraskan. Dashboard menampilkan label dan waktu panel, sedangkan kartu daftar menggunakan status dan ringkasan berbeda. Pertahankan pembedaan nilai nol, data kosong, data lama dan kegagalan. Pada sampel Nippon, nama panjang membungkus dalam kartu ponsel. Di tablet, tinggi pencarian menggeser tabel ke bawah. Tinjau kolom nominal rata kanan, lebar aksi, angka panjang dan pencarian tanpa hasil dengan data simulasi berisi sebelum mengubah CSS bersama.
+
+### C6 · Regresi akhir
+
+Ulangi 11 halaman, keyboard, modal, status kosong, lambat, gagal dan pemulihan. Di sampel awal, fokus Invoice masuk ke pencarian draf, Nippon ke tombol tutup. Periksa urutan fokus dan pengembalian fokus. PDF simulasi Invoice satu item menghasilkan satu halaman A4 potret. Kop, tabel, ringkasan dan area tanda tangan terlihat dalam mode cetak. Belum diuji cetak fisik, TM-U220B, Surat Jalan multipage, seluruh PDF GAS atau seluruh keadaan setelah login. Jangan mengubah CSS cetak sebagai bagian dari perapihan umum. Gunakan Vanilla CSS dan hindari perubahan aturan bisnis, GAS dan cache.
