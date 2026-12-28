@@ -31,13 +31,15 @@
 **A. Review melalui GitHub Pages pada domain yang sama**
 
 - [x] Pemilik memilih `admin.tbnusantara.com` untuk review tanpa subdomain baru atau localhost. Branch `main` tetap menjadi acuan stabil.
-- [ ] Saat siap, pemilik mengalihkan Settings → Pages ke `ui/ux-polish-v3` dan folder `/ (root)`. Verifikasi sumber dan commit deployment sebelum review.
+- [x] Settings → Pages terverifikasi pada `ui/ux-polish-v3` dan `/ (root)`. Deployment `65049c6` berhasil.
 - [ ] Selama review, setiap deployment yang berhasil dari branch pengembangan terlihat oleh seluruh pengguna situs. Periksa versi yang tampil sebelum menilai perubahan. Jika ada gangguan, kembalikan Pages ke `main` dan verifikasi pemulihan.
 - [ ] Pergantian branch tidak memisahkan GAS atau Spreadsheet. Gunakan data dan backend uji terpisah untuk simulasi penulisan.
 
 - [ ] Siapkan label `v1.2.1-dev` saat implementasi dimulai. Label aplikasi saat penyusunan rencana tetap `v1.2.0`.
 
 **B. Audit performa dan keandalan**
+
+[Hasil audit dan usulan B1–B7](#audit-b--performa-dan-keandalan-v121) · Menunggu review sebelum perbaikan.
 
 - [ ] Petakan cache segar, kedaluwarsa, refresh manual, kegagalan dan waktu pembaruan setiap halaman.
 - [ ] Periksa permintaan ganda, respons terlambat dan perpindahan halaman saat data dimuat.
@@ -54,6 +56,49 @@
 - [ ] Petakan duplikasi JavaScript dan CSS serta tanggung jawab modul besar sebelum mengusulkan perubahan.
 - [ ] Periksa versi aset, pembaruan cache, berkas GAS, diagnostik, perlindungan kredensial dan akses data.
 - [ ] Tambahkan pengujian otomatis untuk fungsi penting dan jalankan [checklist regresi](docs/REGRESSION_CHECKLIST.md).
+
+### Audit B — performa dan keandalan v1.2.1
+
+**Status** — audit awal selesai, menunggu review pemilik. Semua tindakan B1–B7 masih usulan. Tidak ada perubahan perilaku aplikasi.
+
+**Acuan** — [deployment 65049c6](https://github.com/klungdingbrag/siddev/actions/runs/52213816353) berhasil dari `ui/ux-polish-v3` / `(root)`. [Perbandingan dengan v1.2.0](https://github.com/klungdingbrag/siddev/compare/04f4808...65049c6) hanya mengubah README. Kode yang diuji berasal dari 04f4808.
+
+#### Peta 11 halaman
+
+Waktu berikut adalah masa cache yang dianggap segar. Periksa usia saat membuka kembali halaman. Kedaluwarsa tidak berarti data otomatis dihapus atau diambil setiap dua menit. Untuk daftar dengan cache, refresh manual meminta data terbaru.
+
+| Halaman | Penyimpanan dan perilaku penting |
+|---|---|
+| Dashboard | 5 menit per periode di sessionStorage dan cadangan memori. Empat permintaan paralel ditunggu bersama, termasuk dua rentang omzet berbeda. Piutang menyusul jika kosong. Cache lama tampil saat diperbarui. Lihat B2 dan B3. |
+| Pelanggan | 2 menit, kunci bersama Tabungan. Cache kedaluwarsa tampil sambil dimuat ulang. Ada pemeriksaan halaman aktif, status pembaruan dan penanganan gagal. |
+| Tabungan Pelanggan | 2 menit dari sumber Pelanggan. Filter saldo positif. Saat gagal mempertahankan baris yang ada dan waktu awal. Daftar kosong perlu dibedakan dari belum dimuat. |
+| Piutang | 2 menit. Ambil maksimal 1.000 transaksi per halaman, batas 100 halaman dan pemeriksaan cursor. Cache ditulis setelah hasil lengkap. Refresh gagal mempertahankan data, pemberitahuan sementara. |
+| Hutang Supplier | 2 menit. Data lama dan status gagal tersedia. Periksa tumpang tindih refresh otomatis dan manual di B5. |
+| Invoice dan Surat Jalan | Health saat halaman dibuka. Draf diambil sesuai kebutuhan, pencarian ditunda 250 ms dan hasil lama disaring berdasarkan urutan. Cetak dari data formulir. |
+| Price List Nippon | 2 menit di sessionStorage. Status cache dan kegagalan tersedia. Pengambilan daftar meminta batas 500. Periksa respons lama saat keluar dan kembali. |
+| Bonus Tukang | 2 menit di sessionStorage untuk periode terpilih. Data lama dapat bertahan jika refresh gagal. Periksa pembayaran nota serta pergantian periode secara terpisah. |
+| Payroll | 2 menit dalam memori per tampilan, sesi 10 menit. Permintaan yang cocok dapat digunakan bersama. Finalisasi memeriksa kesegaran dan versi rekap. Pengujian sesi nyata belum dilakukan. |
+| Data Barang | Halaman informasi, modul belum aktif. Tidak ada permintaan daftar barang. |
+| Kalkulator | Perhitungan lokal tanpa permintaan data bisnis. Pemeriksaan koneksi global tetap berjalan. |
+
+#### Urutan perbaikan yang diusulkan
+
+Kotak dicentang setelah implementasi, pengujian dan persetujuan pemilik. Rujukan baris mengacu pada kode saat audit.
+
+- [ ] **B1 · Tinggi · Pembayaran nota konsumen Bonus Tukang.** Simulasi [saveBonusPayment](code-invoice/Code.gs#L928) dengan nota Rp100.000 dan dua pengiriman identik Rp20.000 menghasilkan dua baris dengan ID berbeda. Kunci menserialkan penulisan dan mencegah kelebihan bayar, tetapi belum mengenali pengiriman ulang transaksi yang sama. Ini berbeda dari pembayaran bonus ke tukang. Gunakan ID operasi yang tetap saat mencoba ulang dan validasi di GAS dalam kunci. Uji respons hilang setelah tersimpan, pengiriman ulang harus menghasilkan satu baris. Dua pembayaran sah bernominal sama dengan ID berbeda harus tetap diterima. Gunakan Spreadsheet uji.
+- [ ] **B2 · Tinggi · Respons salah periode.** Pada simulasi [Dashboard](assets/js/pages/dashboard.js#L408), pilih Februari saat Januari masih dimuat. Permintaan baru dilewati karena loading, lalu hasil Januari ditulis ke kunci Februari. Pada [Bonus Tukang](assets/js/pages/bonus-tukang.js#L84), pilihan B dapat tersimpan bersama data A. Pisahkan pengerjaan kedua halaman. Kaitkan hasil ke periode dan urutan permintaan asal, pastikan pilihan terbaru dimuat. Uji A → B → A, kegagalan dan kunjungan ulang. Jangan izinkan aksi atas periode yang tidak sesuai.
+- [ ] **B3 · Tinggi · Kesegaran angka Dashboard.** Dalam simulasi dua pemuatan paksa pada periode sama, [piutang](assets/js/pages/dashboard.js#L615) hanya diminta sekali. Simulasi gagal laba harian mempertahankan nilai lama dengan usia cache gabungan kembali nol. Permintaan piutang yang gagal juga dapat meninggalkan kartu kosong hingga pengambilan berikutnya. Pisahkan waktu sukses per panel, pertahankan peringatan setelah navigasi dan uji refresh manual ketika saldo berubah. Jangan menyamakan waktu sukses panel lain dengan waktu pembaruan saldo.
+- [ ] **B4 · Sedang · Koneksi GAS Invoice.** [Invoice](assets/js/pages/invoice.js#L53) memakai kembali hasil health pertama yang gagal sampai halaman dibuka ulang. Fetch Invoice, Nippon dan Bonus tidak memiliki batas waktu aplikasi untuk menunggu respons dan isi. Usulkan pemulihan koneksi tanpa kehilangan formulir, batas waktu dan status hasil simpan belum pasti. Dilarang mengulang tulisan otomatis saat hasil belum diketahui. Uji koneksi putus, pulih dan respons menggantung.
+- [ ] **B5 · Sedang · Permintaan baca berulang.** Dua panggilan serentak pelanggan pada [klien](assets/js/api/client.js#L177) menghasilkan dua fetch tiruan. Cache bersama baru membantu setelah respons tersedia. [Supplier](assets/js/pages/supplier-hutang.js#L93) memulai pembaruan cache lama tanpa pengunci yang sama dengan refresh manual. [Nippon](assets/js/pages/nippon-price-list.js#L218) memeriksa keberadaan halaman tanpa membedakan kunjungan lama dan baru. Uji navigasi cepat dengan respons terbalik. Gabungkan hanya pembacaan identik yang sedang berjalan dan abaikan hasil usang.
+- [ ] **B6 · Sedang · Beban dan waktu tunggu.** [Dashboard](assets/js/pages/dashboard.js#L618) menggunakan laporan piutang penuh untuk satu angka, halaman Piutang memakai jalur bertahap. Empat panel Dashboard menunggu panel terlama. Batas permintaan piutang penuh 45 detik, per halaman 35 detik. Ukur durasi, ukuran respons dan jumlah permintaan saat cache kosong, segar dan kedaluwarsa sebelum mempertimbangkan ringkasan khusus. Cocokkan nominal terhadap laporan lengkap.
+- [ ] **B7 · Sedang · Status koneksi.** [Pemeriksaan global](assets/js/app.js#L249) berjalan setiap 30 detik saat aktif, mundur hingga 5 menit setelah gagal dan dilewati saat tab tersembunyi. Pemulihan fokus dan Reconnect bisa beririsan dengan pemeriksaan berjalan. Timeout dan kegagalan jaringan juga menjadi Server Offline. Bedakan koneksi SID, Invoice dan Payroll. Uji perpindahan tab, putus dan pulih tanpa status lama menimpa hasil baru.
+
+#### Bukti dan batas audit
+
+- Node menjalankan 13 tes, semuanya lulus. Tes tersebut mencakup normalisasi Dashboard dan finalisasi Payroll.
+- Chrome dengan API gagal tersimulasi pada lebar 390, 768 dan 1440 px. Sebelas menu menghasilkan 33 tampilan utama berisi, tanpa exception halaman yang tidak tertangani, aset lokal hilang atau luapan horizontal dokumen. Ini pemeriksaan awal tampilan, bukan bukti seluruh data benar.
+- Simulasi fungsi terisolasi memakai respons, DOM dan penyimpanan tiruan untuk B1–B3 dan dua pembacaan pelanggan. Batas waktu klien SID dipercepat menjadi 20 ms hanya dalam simulasi. Pembacaan isi respons menggantung dibatalkan setelah satu permintaan. Skenario lainnya merupakan temuan kode yang perlu diuji lebih lanjut.
+- Belum mengukur latensi jaringan nyata, kuota GAS, sesi admin aktif, pencetakan atau menyimulasikan gangguan pada server asli. Tidak ada pembayaran riil yang dinyatakan ganda. Jangan mengubah data historis berdasarkan simulasi ini.
 
 ### v1.3.0 — kandidat widget Dashboard
 
