@@ -1,6 +1,6 @@
 # Tahap C · Audit konsistensi UI/UX
 
-Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1 disetujui. C2 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
 
 ## Cara pemeriksaan
 
@@ -19,6 +19,12 @@ Chrome menjalankan aset dari salinan bersih commit acuan dengan respons simulasi
 [Piutang](../assets/js/pages/piutang.js#L165) memasang pendengar di document. [handleDetailEscape dan closeDetail](../assets/js/pages/piutang.js#L899) tetap dipanggil setelah elemen modal hilang. Baris 906 mengakses classList. Usulan pertama adalah membatasi penanganan Escape pada modal Piutang yang masih ada dan aktif, sebelum mengubah state atau kelas body. Uji juga modal aksi di atas detail, tutup dengan tombol, fokus, scroll dan pembukaan ulang. Pertahankan aturan backdrop dan alur PDF.
 
 ### C2 · Prioritas tinggi · Pencarian dan jarak vertikal
+
+**Implementasi [5c7d3c9](https://github.com/klungdingbrag/siddev/commit/5c7d3c9398f6e6e7745d5250b49867528b75199b)** — Pada layar hingga 800 px, tiga pembungkus pencarian dan blok judul Bonus memakai tinggi konten saat tersusun vertikal. Perbaikan serupa diterapkan pada judul periode Bonus hingga 640 px. Aturan khusus layar, tanpa perubahan cetak.
+
+[Uji Chrome](../tools/check-responsive-c2.cjs) memakai respons simulasi dan pencarian terisi. Jalankan `node tools/check-responsive-c2.cjs` dengan Chrome dan playwright-core. Sebelum perbaikan, tinggi 360 px muncul pada sampel 761–800 px untuk Tabungan dan Nippon serta 641–800 px untuk Bonus. Sesudahnya, 48 kombinasi (3 halaman × 16 lebar dari 390 hingga 1440 px) menghasilkan tinggi 45 px tanpa luapan horizontal dokumen. Jarak deskripsi ke tombol Bonus menjadi 12–16 px pada susunan vertikal. Jarak ke Atur Periode sekitar 14 px pada 390 dan 640 px. Semua 58 tes regresi serta uji Escape C1 pada tiga lebar lulus.
+
+**Pengukuran awal sebelum perbaikan**
 
 | Lebar | Tabungan | Nippon | Bonus Tukang | Pelanggan, Piutang, Supplier |
 | --- | ---: | ---: | ---: | ---: |

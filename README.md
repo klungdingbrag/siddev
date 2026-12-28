@@ -47,7 +47,7 @@
 
 **C. Konsistensi UI/UX**
 
-[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Urutan disetujui. C1 menunggu review pemilik.
+[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Urutan disetujui. C1 disetujui. C2 menunggu review pemilik.
 
 - [x] Bandingkan Refresh dengan pola Payroll, animasi tombol simpan serta notifikasi sukses, gagal dan peringatan.
 - [x] Audit font, ikon, kartu, tabel, jarak, indikator pemuatan dan tampilan ketika data kosong.
@@ -55,8 +55,8 @@
 
 Urutan perbaikan yang disetujui, dicentang setelah review pemilik
 
-- [ ] C1 — Escape setelah pindah dari Piutang. [3f6c96e](https://github.com/klungdingbrag/siddev/commit/3f6c96ec0ef2cd13630d9a00460d63caac2df8cc) diimplementasikan, menunggu review pemilik. Uji buka dan tutup detail lalu pindah ke Invoice atau Nippon, buka dialog dan tekan Escape. [Hasil tes](docs/AUDIT_UI_UX_C.md).
-- [ ] C2 — Tinggi pencarian tablet dan ruang kosong Bonus Tukang.
+- [x] C1 — Escape setelah pindah dari Piutang. [3f6c96e](https://github.com/klungdingbrag/siddev/commit/3f6c96ec0ef2cd13630d9a00460d63caac2df8cc) ditinjau pemilik dan dinyatakan normal. [Hasil tes](docs/AUDIT_UI_UX_C.md).
+- [ ] C2 — Tinggi pencarian tablet dan ruang kosong Bonus Tukang. [5c7d3c9](https://github.com/klungdingbrag/siddev/commit/5c7d3c9398f6e6e7745d5250b49867528b75199b) menunggu review. Periksa pencarian Tabungan, Nippon dan Bonus pada tablet serta jarak tombol Refresh dan Atur Periode pada ponsel.
 - [ ] C3 — Refresh, ikon dan status sibuk.
 - [ ] C4 — Tombol simpan dan notifikasi.
 - [ ] C5 — Hierarki visual, kartu dan tabel.

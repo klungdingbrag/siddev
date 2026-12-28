@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## C2 — Pencarian tablet dan jarak vertikal Bonus Tukang
+
+Pemilik menyetujui C1. [5c7d3c9](https://github.com/klungdingbrag/siddev/commit/5c7d3c9398f6e6e7745d5250b49867528b75199b) memakai aset `toolbar-c2` pada tiga stylesheet khusus halaman. Perbaikan terbatas pada layar hingga 800 px, termasuk bagian Atur Periode hingga 640 px. Tidak ada perubahan JavaScript aplikasi, GAS atau CSS cetak. C2 menunggu review pemilik sebelum C3.
+
 ## C1 — Escape pada detail Piutang
 
-[3f6c96e](https://github.com/klungdingbrag/siddev/commit/3f6c96ec0ef2cd13630d9a00460d63caac2df8cc) memakai aset `piutang-escape-c1`. Pendengar Escape hanya aktif saat detail terbuka. Perpindahan halaman melepaskan pendengar dan kunci scroll serta mengabaikan hasil detail yang terlambat. Saat menutup di halaman yang sama, fokus kembali ke tombol pemicu jika masih tersedia. Tidak ada perubahan API, GAS, PDF, WhatsApp atau CSS. C1 menunggu review pemilik sebelum C2.
+[3f6c96e](https://github.com/klungdingbrag/siddev/commit/3f6c96ec0ef2cd13630d9a00460d63caac2df8cc) memakai aset `piutang-escape-c1`. Pendengar Escape hanya aktif saat detail terbuka. Perpindahan halaman melepaskan pendengar dan kunci scroll serta mengabaikan hasil detail yang terlambat. Saat menutup di halaman yang sama, fokus kembali ke tombol pemicu jika masih tersedia. Tidak ada perubahan API, GAS, PDF, WhatsApp atau CSS. C1 disetujui pemilik.
 
 ## Audit awal C
 
