@@ -1,7 +1,7 @@
 import { APP_CONFIG } from "./config.js?v=release-v1.2.0";
 import { apiServerHealth } from "./api/client.js";
 import { renderPiutangPage } from "./pages/piutang.js?v=20261210-pdf-actions-v1";
-import { renderDashboardPage } from "./pages/dashboard.js?v=dashboard-period-b2";
+import { renderDashboardPage } from "./pages/dashboard.js?v=dashboard-freshness-b3";
 import { renderPelangganPage } from "./pages/pelanggan.js?v=20261210-customer-cache-status-v1";
 import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=20261210-savings-cache-ttl-v1";
 import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=20261015-supplier-uiux-v1";

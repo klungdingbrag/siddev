@@ -5,7 +5,7 @@ import { api } from "../api/endpoints.js";
 const DASHBOARD_NOW = new Date();
 const DASHBOARD_DEFAULT_YEAR = DASHBOARD_NOW.getFullYear();
 const DASHBOARD_DEFAULT_MONTH = DASHBOARD_NOW.getMonth() + 1;
-const DASHBOARD_CACHE_KEY = "sidretail:dashboard:v2";
+const DASHBOARD_CACHE_KEY = "sidretail:dashboard:v3";
 const DASHBOARD_CACHE_TTL_MS = 5 * 60 * 1000;
 
 // A new selection or mount invalidates every callback, including A → B → A.
@@ -19,8 +19,8 @@ let dashboardState = {
   profit: null,
   profitDaily: null,
   piutang: null,
-  error: null,
-  cacheSavedAt: 0,
+  updatedAt: {},
+  failed: {},
   dataPeriodKey: null
 };
 
@@ -70,56 +70,112 @@ function dashboardCacheKey() {
   return DASHBOARD_CACHE_KEY + ":" + dashboardState.year + "-" + pad2(dashboardState.month);
 }
 
-function readDashboardCache() {
+const panelNames = {
+  sales: "Omzet dan transaksi", salesLast7: "Aktivitas 7 hari",
+  profit: "Laba bulanan", profitDaily: "Laba harian", piutang: "Piutang"
+};
+const periodPanels = ["sales", "salesLast7", "profit", "profitDaily"];
+const balanceKey = DASHBOARD_CACHE_KEY + ":piutang";
+
+function needsUpdate(key) {
+  const stamp = dashboardState.updatedAt[key];
+  const age = Date.now() - stamp;
+  return !dashboardState[key] || !stamp || dashboardState.failed[key] ||
+    !Number.isFinite(age) || age < 0 || age >= DASHBOARD_CACHE_TTL_MS;
+}
+
+function validSeries(key, value) {
+  if (!Array.isArray(value?.data)) return false;
+  const fields = key === "sales" ? ["total_omzet", "total_transaksi"] :
+    key === "profit" ? ["total_laba"] : [];
+  return fields.every(field => {
+    const amount = value.summary?.[field];
+    return ["number", "string"].includes(typeof amount) &&
+      String(amount).trim() !== "" && Number.isFinite(Number(amount));
+  });
+}
+
+function readSnapshot(key) {
   try {
-    const raw = sessionStorage.getItem(dashboardCacheKey());
-    if (!raw) return null;
-    const cached = JSON.parse(raw);
-    if (!cached?.savedAt || !cached?.state) return null;
-    return { state: cached.state, ageMs: Date.now() - Number(cached.savedAt) };
-  } catch (error) {
-    console.warn("[Dashboard] cache read gagal:", error);
+    return JSON.parse(sessionStorage.getItem(key) || "null");
+  } catch {
     return null;
   }
 }
 
-function writeDashboardCache() {
-  const savedAt = Date.now();
-  dashboardState.cacheSavedAt = savedAt;
-  dashboardState.dataPeriodKey = dashboardCacheKey();
-
-  try {
-    sessionStorage.setItem(dashboardCacheKey(), JSON.stringify({
-      version: 1,
-      savedAt,
-      state: {
-        year: dashboardState.year,
-        month: dashboardState.month,
-        sales: dashboardState.sales,
-        salesLast7: dashboardState.salesLast7,
-        profit: dashboardState.profit,
-        profitDaily: dashboardState.profitDaily,
-        piutang: dashboardState.piutang
-      }
-    }));
-  } catch (error) {
-    // The in-memory snapshot still serves same-tab navigation if browser
-    // storage is unavailable or full.
-    console.warn("[Dashboard] cache write gagal; menggunakan cache memori:", error);
+function restoreDashboardCache() {
+  const key = dashboardCacheKey();
+  if (dashboardState.dataPeriodKey !== key) {
+    const cached = readSnapshot(key);
+    for (const panel of periodPanels) {
+      const entry = cached?.[panel];
+      dashboardState[panel] = validSeries(panel, entry?.value) ? entry.value : null;
+      dashboardState.updatedAt[panel] = dashboardState[panel] && Number.isFinite(entry.time) ? entry.time : 0;
+      dashboardState.failed[panel] = Boolean(entry?.failed);
+    }
+    dashboardState.dataPeriodKey = key;
+  }
+  // The outstanding balance belongs to the store, not the selected month.
+  if (!dashboardState.piutang) {
+    const balance = readSnapshot(balanceKey);
+    if (extractPiutangTotal(balance?.value) !== null) {
+      dashboardState.piutang = balance.value;
+      dashboardState.updatedAt.piutang = balance.time;
+      dashboardState.failed.piutang = Boolean(balance.failed);
+    }
   }
 }
 
-function restoreDashboardCache(cached) {
-  if (!cached?.state) return false;
-  dashboardState.sales = cached.state.sales || null;
-  dashboardState.salesLast7 = cached.state.salesLast7 || null;
-  dashboardState.profit = cached.state.profit || null;
-  dashboardState.profitDaily = cached.state.profitDaily || null;
-  dashboardState.piutang = cached.state.piutang || null;
-  dashboardState.cacheSavedAt = cached.savedAt || 0;
-  dashboardState.dataPeriodKey = dashboardCacheKey();
-  renderDashboardData();
-  return true;
+function writeDashboardCache(balanceOnly = false) {
+  const entry = key => ({
+    value: dashboardState[key], time: dashboardState.updatedAt[key] || 0,
+    failed: Boolean(dashboardState.failed[key])
+  });
+  try {
+    if (balanceOnly) {
+      sessionStorage.setItem(balanceKey, JSON.stringify(entry("piutang")));
+    } else {
+      const snapshot = Object.fromEntries(periodPanels.map(key => [key, entry(key)]));
+      sessionStorage.setItem(dashboardCacheKey(), JSON.stringify(snapshot));
+    }
+  } catch (error) {
+    console.warn("[Dashboard] Menggunakan cache memori:", error);
+  }
+}
+
+function renderPanelStatus(pending = []) {
+  const failed = [];
+  for (const key of Object.keys(panelNames)) {
+    const stamp = dashboardState.updatedAt[key];
+    let label = "Belum tersedia";
+    if (stamp) {
+      const date = new Date(stamp);
+      const day = date.toDateString() === new Date().toDateString() ? "" :
+        date.toLocaleDateString("id-ID") + " ";
+      label = day + date.toLocaleTimeString("id-ID", {hour12: false});
+    }
+    if (dashboardState.failed[key]) failed.push(panelNames[key]);
+    const prefix = pending.includes(key) ? "Memuat" :
+      dashboardState.failed[key] ? "Gagal" : needsUpdate(key) ? "Data lama" : "Diperbarui";
+    const message = stamp ? prefix + " · " + label : pending.includes(key) ? "Memuat…" : label;
+    setDashboardText("#dashboard-time-" + key, message);
+    if (key === "profit") setDashboardText("#dashboard-time-monthly", message);
+    if (key === "sales") setDashboardText("#dashboard-time-transactions", message);
+  }
+  const status = document.querySelector("#dashboard-state");
+  if (!status) return;
+  status.className = failed.length ? "dashboard-state is-error" : "dashboard-state";
+  status.innerHTML = failed.length
+    ? `<span>Gagal memperbarui ${escapeHtml(failed.join(", "))}. Waktu yang tertera menunjukkan pembaruan terakhir yang berhasil.</span>
+       <button class="btn btn-light" id="dashboard-retry" type="button" ${pending.length ? "disabled" : ""}>Coba lagi</button>`
+    : "";
+  if (failed.length) document.querySelector("#dashboard-retry")?.addEventListener("click", () => loadDashboard());
+}
+
+function renderBalance() {
+  const total = extractPiutangTotal(dashboardState.piutang);
+  setDashboardText("#dashboard-piutang", total === null ? "—" : formatCompactRupiah(total));
+  setDashboardText("#dashboard-piutang-meta", "Saldo piutang berjalan");
 }
 
 function escapeHtml(value) {
@@ -257,7 +313,7 @@ function extractPiutangTotal(result) {
   ];
 
   for (const value of candidates) {
-    if (value !== undefined && value !== null && Number.isFinite(Number(value))) {
+    if (["number", "string"].includes(typeof value) && String(value).trim() && Number.isFinite(Number(value))) {
       return Number(value);
     }
   }
@@ -298,6 +354,7 @@ function buildDashboardShell() {
             <span>Omzet Penjualan</span>
             <strong id="dashboard-omzet">—</strong>
             <small id="dashboard-omzet-meta">Memuat data...</small>
+            <small id="dashboard-time-sales"></small>
           </div>
         </article>
         <article class="dashboard-kpi dashboard-kpi-profit">
@@ -306,6 +363,7 @@ function buildDashboardShell() {
             <span>Laba Bulanan</span>
             <strong id="dashboard-laba">—</strong>
             <small id="dashboard-laba-meta">Memuat data...</small>
+            <small id="dashboard-time-profit"></small>
           </div>
         </article>
         <article class="dashboard-kpi">
@@ -314,6 +372,7 @@ function buildDashboardShell() {
             <span>Transaksi</span>
             <strong id="dashboard-transaksi">—</strong>
             <small id="dashboard-transaksi-meta">Periode terpilih</small>
+            <small id="dashboard-time-transactions"></small>
           </div>
         </article>
         <article class="dashboard-kpi">
@@ -322,6 +381,7 @@ function buildDashboardShell() {
             <span>Piutang Berjalan</span>
             <strong id="dashboard-piutang">—</strong>
             <small id="dashboard-piutang-meta">Menggunakan data Piutang V1</small>
+            <small id="dashboard-time-piutang"></small>
           </div>
         </article>
       </section>
@@ -332,6 +392,7 @@ function buildDashboardShell() {
             <div>
               <span class="dashboard-panel-eyebrow">Aktivitas Penjualan</span>
               <h3>Omzet · 7 Hari Terakhir</h3>
+              <small id="dashboard-time-salesLast7"></small>
             </div>
             <div class="dashboard-panel-value" id="dashboard-sales-total">—</div>
           </div>
@@ -349,6 +410,7 @@ function buildDashboardShell() {
             <div>
               <span class="dashboard-panel-eyebrow">Performa Keuangan</span>
               <h3>Laba Bulanan</h3>
+              <small id="dashboard-time-monthly"></small>
             </div>
             <div class="dashboard-panel-value" id="dashboard-profit-total">—</div>
           </div>
@@ -362,6 +424,7 @@ function buildDashboardShell() {
             <div>
               <span class="dashboard-panel-eyebrow">Performa Keuangan</span>
               <h3>Laba Harian</h3>
+              <small id="dashboard-time-profitDaily"></small>
             </div>
             <div class="dashboard-panel-value" id="dashboard-profit-daily-total">—</div>
           </div>
@@ -419,7 +482,7 @@ function populatePeriodControls() {
     document.querySelector("#dashboard-year")?.focus({ preventScroll: true });
   });
 
-  document.querySelector("#dashboard-refresh")?.addEventListener("click", () => loadDashboard({ force: true }));
+  document.querySelector("#dashboard-refresh")?.addEventListener("click", () => loadDashboard({ force: true, manual: true }));
 }
 
 function setDashboardLoading(isLoading, { background = false } = {}) {
@@ -461,27 +524,26 @@ function renderDashboardData() {
 
   const sales = dashboardState.sales;
   const profit = dashboardState.profit;
-  const piutang = dashboardState.piutang;
   const profitDaily = dashboardState.profitDaily;
 
   const salesSummary = sales?.summary || {};
   const profitSummary = profit?.summary || {};
 
-  setDashboardText("#dashboard-omzet", formatCompactRupiah(salesSummary.total_omzet));
+  setDashboardText("#dashboard-omzet", sales ? formatCompactRupiah(salesSummary.total_omzet) : "—");
   setDashboardText(
     "#dashboard-omzet-meta",
-    `${salesSummary.jumlah_hari_berdata || 0} hari · ${salesSummary.total_transaksi || 0} transaksi`
+    sales ? `${salesSummary.jumlah_hari_berdata || 0} hari · ${salesSummary.total_transaksi || 0} transaksi` : "Belum tersedia"
   );
 
-  setDashboardText("#dashboard-laba", formatCompactRupiah(profitSummary.total_laba));
+  setDashboardText("#dashboard-laba", profit ? formatCompactRupiah(profitSummary.total_laba) : "—");
   setDashboardText(
     "#dashboard-laba-meta",
-    `${profitSummary.jumlah_bulan_berdata || 0} bulan pada rentang laporan`
+    profit ? `${profitSummary.jumlah_bulan_berdata || 0} bulan pada rentang laporan` : "Belum tersedia"
   );
 
   setDashboardText(
     "#dashboard-transaksi",
-    new Intl.NumberFormat("id-ID").format(salesSummary.total_transaksi || 0)
+    sales ? new Intl.NumberFormat("id-ID").format(salesSummary.total_transaksi || 0) : "—"
   );
 
   setDashboardText(
@@ -489,15 +551,7 @@ function renderDashboardData() {
     `Bulan ${monthLabel(dashboardState.month)} ${dashboardState.year}`
   );
 
-  const piutangTotal = extractPiutangTotal(piutang);
-  setDashboardText(
-    "#dashboard-piutang",
-    piutangTotal === null ? "—" : formatCompactRupiah(piutangTotal)
-  );
-
-  if (piutangTotal !== null) {
-    setDashboardText("#dashboard-piutang-meta", "Saldo piutang berjalan");
-  }
+  renderBalance();
 
   const normalizedSalesRows = normalizeSalesRows(sales?.data);
   const recentRange = dashboardSalesWindow(dashboardState.year, dashboardState.month);
@@ -506,21 +560,21 @@ function renderDashboardData() {
     recentRange.start
   );
   const recentSalesTotal = recentSalesRows.reduce((sum, row) => sum + row.total_omzet, 0);
-  setDashboardText("#dashboard-sales-total", formatRupiah(recentSalesTotal));
-  setDashboardText("#dashboard-profit-total", formatRupiah(profitSummary.total_laba));
+  setDashboardText("#dashboard-sales-total", dashboardState.salesLast7 ? formatRupiah(recentSalesTotal) : "—");
+  setDashboardText("#dashboard-profit-total", profit ? formatRupiah(profitSummary.total_laba) : "—");
 
-  renderLineChart(
+  if (dashboardState.salesLast7) renderLineChart(
     document.querySelector("#dashboard-sales-chart"),
     recentSalesRows,
     dashboardChartHelpers
   );
-  renderDashboardCalendar(
+  if (sales) renderDashboardCalendar(
     normalizedSalesRows,
     { year: dashboardState.year, month: dashboardState.month, totalOmzet: salesSummary.total_omzet ?? null },
     dashboardCalendarHelpers
   );
   const profitRows = normalizeProfitRows(profit?.data);
-  renderProfitChart(
+  if (profit) renderProfitChart(
     document.querySelector("#dashboard-profit-chart"),
     profitRows,
     dashboardChartHelpers
@@ -529,129 +583,90 @@ function renderDashboardData() {
   const selectedMonthKey = dashboardState.year + "-" + pad2(dashboardState.month);
   const selectedMonthProfit = profitRows.find((row) => row.bulan === selectedMonthKey)?.total_laba || 0;
 
-  renderProfitDailyChart(
+  if (profitDaily) renderProfitDailyChart(
     document.querySelector("#dashboard-profit-daily-chart"),
     normalizeProfitDailyRows(profitDaily?.data),
     normalizedSalesRows,
     selectedMonthProfit,
     dashboardChartHelpers
   );
+  if (!profit || !profitDaily || dashboardState.failed.profit || dashboardState.failed.profitDaily) {
+    const reconciliation = document.querySelector("#dashboard-profit-reconciliation");
+    if (reconciliation) reconciliation.className = "dashboard-reconciliation";
+    setDashboardText("#dashboard-profit-reconciliation", "Rekonsiliasi menunggu data laba terbaru.");
+  }
 }
 
-async function loadDashboard({ force = false, background = false } = {}) {
-  if (dashboardState.loading) return;
+async function loadDashboard({ force = false, manual = false } = {}) {
+  if (dashboardState.loading || !dashboardIsMounted()) return;
+  const panels = periodPanels.filter(key => force || needsUpdate(key));
+  const fetchBalance = manual || needsUpdate("piutang");
+  if (!panels.length && !fetchBalance) return;
 
-  if (!force) {
-    const cache = readDashboardCache();
-    if (cache && cache.ageMs < DASHBOARD_CACHE_TTL_MS) {
-      restoreDashboardCache(cache);
-      setDashboardLoading(false);
-      return;
+  const periodKey = dashboardCacheKey();
+  const revision = ++dashboardRevision;
+  const current = () => revision === dashboardRevision &&
+    periodKey === dashboardCacheKey() && dashboardIsMounted();
+  const month = monthRange(dashboardState.year, dashboardState.month);
+  const week = dashboardSalesWindow(dashboardState.year, dashboardState.month);
+  const year = yearRange(dashboardState.year, dashboardState.month);
+  const readers = {
+    sales: () => api.dashboardSalesDaily(month.start, month.end),
+    salesLast7: () => api.dashboardSalesDaily(week.start, week.end),
+    profit: () => api.dashboardProfitMonthly(year.start, year.end),
+    profitDaily: () => api.dashboardProfitDaily(month.start, month.end),
+    piutang: () => api.piutang()
+  };
+
+  async function readPanel(key) {
+    try {
+      let value = await readers[key]();
+      if (!current()) return;
+      if (key === "piutang") {
+        const total = extractPiutangTotal(value);
+        if (total === null) throw new Error("Saldo piutang tidak valid");
+        value = { total_piutang: total };
+      } else if (!validSeries(key, value)) {
+        throw new Error("Rincian panel tidak valid");
+      }
+      dashboardState[key] = value;
+      dashboardState.updatedAt[key] = Date.now();
+      dashboardState.failed[key] = false;
+    } catch (error) {
+      if (!current()) return;
+      dashboardState.failed[key] = true;
+      console.warn("[Dashboard] Gagal memperbarui " + panelNames[key]);
     }
   }
 
-  if (!dashboardIsMounted()) return;
-  setDashboardLoading(true, { background });
-  dashboardState.error = null;
-
-  const selectedRange = monthRange(dashboardState.year, dashboardState.month);
-  const recentSalesRange = dashboardSalesWindow(dashboardState.year, dashboardState.month);
-  const profitRange = yearRange(dashboardState.year, dashboardState.month);
-  const requestedPeriodKey = dashboardCacheKey();
-  const revision = ++dashboardRevision;
-  const current = () => revision === dashboardRevision &&
-    requestedPeriodKey === dashboardCacheKey() && dashboardIsMounted();
-
+  const pending = fetchBalance ? [...panels, "piutang"] : panels;
+  const hasHistory = Object.keys(panelNames).some(key => dashboardState[key] || dashboardState.failed[key]);
+  setDashboardLoading(true, { background: hasHistory });
   try {
-    const results = await Promise.allSettled([
-      api.dashboardSalesDaily(selectedRange.start, selectedRange.end),
-      api.dashboardSalesDaily(recentSalesRange.start, recentSalesRange.end),
-      api.dashboardProfitMonthly(profitRange.start, profitRange.end),
-      api.dashboardProfitDaily(selectedRange.start, selectedRange.end)
-    ]);
-    if (!current()) return;
-    const hasCurrentPeriodSnapshot = dashboardState.dataPeriodKey === requestedPeriodKey;
-    const panelNames = ["Omzet bulanan", "Aktivitas 7 hari", "Laba bulanan", "Laba harian"];
-    const failures = [];
-
-    if (!hasCurrentPeriodSnapshot) {
-      dashboardState.sales = null;
-      dashboardState.salesLast7 = null;
-      dashboardState.profit = null;
-      dashboardState.profitDaily = null;
+    if (hasHistory) renderPanelStatus(pending);
+    if (panels.length) {
+      await Promise.all(panels.map(readPanel));
+      if (!current()) return;
+      writeDashboardCache();
+      renderDashboardData();
+      renderPanelStatus(fetchBalance ? ["piutang"] : []);
     }
-
-    results.forEach((result, index) => {
-      if (result.status === "fulfilled") {
-        if (index === 0) dashboardState.sales = result.value;
-        if (index === 1) dashboardState.salesLast7 = result.value;
-        if (index === 2) dashboardState.profit = result.value;
-        if (index === 3) dashboardState.profitDaily = result.value;
-      } else {
-        failures.push({
-          panel: panelNames[index],
-          message: result.reason?.message || String(result.reason || "Gagal dimuat")
-        });
-      }
-    });
-
-    if (failures.length === results.length) {
-      throw new Error(failures.map((item) => item.panel + ": " + item.message).join(" · "));
+    if (fetchBalance) {
+      await readPanel("piutang");
+      if (!current()) return;
+      writeDashboardCache(true);
+      renderBalance();
+      renderPanelStatus();
     }
-
-    dashboardState.dataPeriodKey = requestedPeriodKey;
-
-    if (!dashboardIsMounted()) return;
-
-    renderDashboardData();
-    writeDashboardCache();
-    setDashboardLoading(false);
-
-    if (failures.length) {
-      const state = document.querySelector("#dashboard-state");
-      if (state) {
-        state.className = "dashboard-state is-error";
-        state.innerHTML = `
-          <strong>Beberapa data Dashboard belum diperbarui.</strong>
-          <span>${escapeHtml(failures.map((item) => item.panel).join(", "))} gagal dimuat. Data terakhir pada periode ini tetap ditampilkan bila tersedia.</span>
-          <button class="btn btn-light" id="dashboard-retry" type="button">Coba lagi</button>
-        `;
-        document.querySelector("#dashboard-retry")?.addEventListener("click", () => loadDashboard({ force: true }));
-      }
-    }
-
-    const cachedPiutang = dashboardState.piutang;
-    if (cachedPiutang) return;
-
-    api.piutang()
-      .then((piutangResult) => {
-        if (!current()) return;
-        dashboardState.piutang = piutangResult;
-        writeDashboardCache();
-        if (!dashboardIsMounted()) return;
-        const piutangTotal = extractPiutangTotal(piutangResult);
-        const value = document.querySelector("#dashboard-piutang");
-        const meta = document.querySelector("#dashboard-piutang-meta");
-        if (value && piutangTotal !== null) value.textContent = formatCompactRupiah(piutangTotal);
-        if (meta && piutangTotal !== null) meta.textContent = "Saldo piutang berjalan";
-      })
-      .catch((error) => console.warn("[Dashboard] piutang KPI gagal dimuat:", error));
   } catch (error) {
     if (!current()) return;
-    dashboardState.error = error;
-    if (!dashboardIsMounted()) return;
-    const state = document.querySelector("#dashboard-state");
-    if (state) {
-      state.className = "dashboard-state is-error";
-      state.innerHTML = `
-        <strong>${background ? "Data tersimpan tetap ditampilkan." : "Dashboard belum dapat dimuat."}</strong>
-        <span>${background ? "Pembaruan otomatis gagal. " : ""}${escapeHtml(error?.message || String(error))}</span>
-        <button class="btn btn-light" id="dashboard-retry" type="button">Coba lagi</button>
-      `;
-      document.querySelector("#dashboard-retry")?.addEventListener("click", () => loadDashboard({ force: true }));
+    console.warn("[Dashboard] Gagal menampilkan panel", error);
+    const status = document.querySelector("#dashboard-state");
+    if (status) {
+      status.className = "dashboard-state is-error";
+      status.textContent = "Dashboard belum dapat ditampilkan. Klik Refresh untuk mencoba lagi.";
     }
   } finally {
-    // Keep success/error status rendered above; this call only clears the spinner and disabled state.
     if (revision === dashboardRevision) setDashboardLoading(false, { background: true });
   }
 }
@@ -659,39 +674,13 @@ async function loadDashboard({ force = false, background = false } = {}) {
 export function renderDashboardPage(force = false) {
   const root = document.querySelector("#page-content");
   if (!root) return;
-
-  // Reset the previous period's cards while retaining matching cached data.
   dashboardRevision++;
   dashboardState.loading = false;
   root.innerHTML = buildDashboardShell();
   populatePeriodControls();
-  const cache = readDashboardCache();
-  if (cache) {
-    restoreDashboardCache(cache);
-    if (force || cache.ageMs >= DASHBOARD_CACHE_TTL_MS || !dashboardState.salesLast7) {
-      loadDashboard({ force: true, background: true });
-    }
-    return;
-  }
-
-  // Fall back to the module snapshot for same-tab navigation when storage
-  // is unavailable, cleared, or over quota.
-  const hasMemorySnapshot =
-    dashboardState.dataPeriodKey === dashboardCacheKey() &&
-    dashboardState.sales &&
-    dashboardState.salesLast7 &&
-    dashboardState.profit &&
-    dashboardState.profitDaily;
-
-  if (hasMemorySnapshot) {
-    const ageMs = Math.max(0, Date.now() - dashboardState.cacheSavedAt);
-    renderDashboardData();
-    if (force || ageMs >= DASHBOARD_CACHE_TTL_MS) {
-      loadDashboard({ force: true, background: true });
-    }
-    return;
-  }
-
-  loadDashboard();
+  restoreDashboardCache();
+  if (periodPanels.some(key => dashboardState[key] || dashboardState.failed[key])) renderDashboardData();
+  else renderBalance();
+  renderPanelStatus();
+  loadDashboard({ force });
 }
-

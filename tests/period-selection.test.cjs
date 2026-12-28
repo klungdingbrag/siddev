@@ -37,10 +37,14 @@ function fixture(name) {
   return {ctx,el,choose,requests,run,defer,cached};
 }
 
+function series(label) {
+  return {label,data:[],summary:{total_omzet:10,total_transaksi:1,total_laba:4}};
+}
+
 function dashboard() {
   const f = fixture("dashboard");
   f.run("dashboardState.year = 2026; dashboardState.month = 1; renderDashboardPage()");
-  f.finish = (start,label) => f.requests.slice(start,start+4).forEach(r=>r.resolve({label,data:[]}));
+  f.finish = (start,label) => f.requests.slice(start,start+4).forEach(r=>r.resolve(series(label)));
   return f;
 }
 
@@ -56,8 +60,11 @@ test("Dashboard A-B-A ignores old success and failure without unlocking latest r
   assert.equal(f.el("#dashboard-refresh").disabled,true);
   f.finish(8,"new");
   await settle();
-  assert.equal(f.cached()[0].state.sales.label,"new");
-  assert.equal(f.cached()[0].state.month,1);
+  assert.equal(f.cached()[0].sales.value.label,"new");
+  assert.equal(f.run("dashboardState.month"),1);
+  assert.equal(f.el("#dashboard-refresh").disabled,true);
+  f.requests[12].resolve({total_piutang:10});
+  await settle();
   assert.equal(f.el("#dashboard-refresh").disabled,false);
 });
 
@@ -75,7 +82,7 @@ test("Dashboard late piutang cannot overwrite next year or cache after remount",
   await settle();
   assert.equal(f.requests.length,10);
   assert.equal(f.run("dashboardState.piutang.total_piutang"),42);
-  assert.equal(f.cached().find(x=>x.state.year===2025).state.piutang.total_piutang,42);
+  assert.equal(f.cached().find(x=>x.value).value.total_piutang,42);
 });
 
 test("Dashboard failed month leaves no wrong-period cache, retry succeeds",async()=>{
@@ -85,12 +92,15 @@ test("Dashboard failed month leaves no wrong-period cache, retry succeeds",async
   await settle();
   f.finish(0,"old");
   await settle();
-  assert.equal(f.cached().length,0);
+  assert.equal(f.cached()[0].sales.value,null);
+  f.requests[8].reject(Error("offline"));
+  await settle();
   assert.match(f.el("#dashboard-state").innerHTML,/Coba lagi/);
   f.el("#dashboard-retry").click();
-  f.finish(8,"retry");
+  f.finish(9,"retry");
   await settle();
-  assert.equal(f.cached()[0].state.month,2);
+  assert.equal(f.run("dashboardState.month"),2);
+  assert.equal(f.cached()[0].sales.value.label,"retry");
 });
 
 function bonus() {
@@ -175,4 +185,111 @@ test("Bonus empty configuration remains usable and old invalid cache is discarde
   assert.equal(f.run("state.selectedPeriodId"),"");
   assert.equal(f.cached()[0].dashboard.period,null);
   assert.equal(f.el("#bonus-data-status").dataset.state,"current");
+});
+
+async function warmDashboard() {
+  const f = dashboard();
+  f.run("Date.now = () => 1700000000000");
+  f.finish(0,"original");
+  await settle();
+  f.requests[4].resolve({total_piutang:42000});
+  await settle();
+  f.run("Date.now = () => 1700000060000");
+  return f;
+}
+
+test("B3 manual refresh reads balance again, keeps legitimate zero and prevents double refresh",async()=>{
+  const f = await warmDashboard();
+  f.ctx.renderDashboardPage();
+  assert.equal(f.requests.length,5);
+  f.el("#dashboard-refresh").click();
+  f.el("#dashboard-refresh").click();
+  f.finish(5,"updated");
+  await settle();
+  assert.equal(f.requests.length,10);
+  f.requests[9].resolve({total_piutang:0});
+  await settle();
+  assert.equal(f.run("dashboardState.piutang.total_piutang"),0);
+  assert.equal(f.run("dashboardState.updatedAt.piutang"),1700000060000);
+  assert.match(f.el("#dashboard-time-piutang").textContent,/Diperbarui/);
+  assert.equal(f.el("#dashboard-refresh").disabled,false);
+});
+
+test("B3 failure persists after cache restore and retry updates only failed panel",async()=>{
+  const f = await warmDashboard();
+  f.el("#dashboard-refresh").click();
+  f.requests[8].reject(Error("offline"));
+  f.finish(5,"new");
+  await settle();
+  f.requests[9].resolve({total_piutang:50});
+  await settle();
+  assert.equal(f.cached()[0].profitDaily.time,1700000000000);
+  assert.equal(f.cached()[0].profitDaily.value.label,"original");
+  assert.equal(f.cached()[0].profit.time,1700000060000);
+  assert.match(f.el("#dashboard-time-profitDaily").textContent,/Gagal/);
+  assert.match(f.el("#dashboard-profit-reconciliation").textContent,/menunggu/);
+  f.run("dashboardState.dataPeriodKey=null; dashboardState.failed={}; renderDashboardPage()");
+  assert.match(f.el("#dashboard-state").innerHTML,/Laba harian/);
+  assert.equal(f.requests.length,11);
+  f.requests[10].resolve(series("recovered"));
+  await settle();
+  assert.equal(f.cached()[0].profitDaily.value.label,"recovered");
+  assert.equal(f.el("#dashboard-state").innerHTML,"");
+});
+
+test("B3 invalid balance cannot replace valid data, retry reads only balance",async()=>{
+  const f = await warmDashboard();
+  f.el("#dashboard-refresh").click();
+  f.finish(5,"new");
+  await settle();
+  f.requests[9].resolve({total_piutang:" "});
+  await settle();
+  assert.equal(f.run("dashboardState.piutang.total_piutang"),42000);
+  assert.equal(f.run("dashboardState.updatedAt.piutang"),1700000000000);
+  assert.match(f.el("#dashboard-state").innerHTML,/Piutang/);
+  f.el("#dashboard-retry").click();
+  assert.equal(f.requests.length,11);
+  f.requests[10].resolve({summary:{total_piutang:123}});
+  await settle();
+  assert.equal(f.run("dashboardState.piutang.total_piutang"),123);
+  assert.equal(f.el("#dashboard-state").innerHTML,"");
+});
+
+test("B3 changing month cannot restore an older balance",async()=>{
+  const f = await warmDashboard();
+  f.choose("#dashboard-month",2);
+  f.finish(5,"February");
+  await settle();
+  assert.equal(f.requests.length,9);
+  f.el("#dashboard-refresh").click();
+  f.finish(9,"updated");
+  await settle();
+  f.requests[13].resolve({total_piutang:78000});
+  await settle();
+  f.choose("#dashboard-month",1);
+  assert.equal(f.run("dashboardState.piutang.total_piutang"),78000);
+  f.finish(14,"January");
+  await settle();
+  assert.equal(f.requests.length,18);
+  assert.equal(f.run("dashboardState.piutang.total_piutang"),78000);
+});
+
+test("B3 each timestamp reflects response completion, not the slowest panel",async()=>{
+  const f = dashboard();
+  f.run("Date.now=()=>1700000000000");
+  f.requests[0].resolve(series("early"));
+  await settle();
+  f.run("Date.now=()=>1700000010000");
+  f.finish(0,"late");
+  await settle();
+  f.requests[4].resolve({total_piutang:50});
+  await settle();
+  assert.equal(f.cached()[0].sales.time,1700000000000);
+  assert.equal(f.cached()[0].profit.time,1700000010000);
+  f.run("Date.now=()=>1700000300000; renderDashboardPage()");
+  assert.equal(f.requests.length,6);
+  f.requests[5].resolve({data:[],summary:{}});
+  await settle();
+  assert.equal(f.cached()[0].sales.time,1700000000000);
+  assert.equal(f.cached()[0].sales.failed,true);
 });
