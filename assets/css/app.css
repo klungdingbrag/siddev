@@ -1918,52 +1918,36 @@ button, input, select {
 }
 
 
-/* Infinity motion for every busy Refresh control. */
+/* C3A: keep each page's existing busy state and button dimensions. */
 button[id$="refresh"].ui-busy::after {
-  content: "∞";
-  width: 19px;
-  height: 18px;
-  margin-left: 8px;
-  border: 0;
-  border-radius: 0;
-  color: currentColor;
-  font-family: Arial, sans-serif;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 15px;
-  text-align: center;
-  animation: refreshInfinityMotion 1.15s ease-in-out infinite;
+  content: none;
+  animation: none;
 }
 
-#dashboard-refresh .dashboard-refresh-spinner {
-  width: 19px;
-  height: 18px;
-  flex: 0 0 19px;
-  border: 0;
-  border-radius: 0;
-  animation: none !important;
+button[id$="refresh"].ui-busy::before,
+button.payroll-refresh-btn.loading::before {
+  content: "";
+  flex: 0 0 21px;
+  width: 21px;
+  height: 15px;
+  --dot: radial-gradient(circle, currentColor 2px, transparent 2.6px);
+  background-image: var(--dot), var(--dot), var(--dot);
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  background-position: left center, center center, right center;
+  animation: refreshDots .9s ease-in-out infinite;
 }
 
-#dashboard-refresh .dashboard-refresh-spinner::before {
-  content: "∞";
-  display: block;
-  color: currentColor;
-  font-family: Arial, sans-serif;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 15px;
-  text-align: center;
-  animation: refreshInfinityMotion 1.15s ease-in-out infinite;
-}
-
-@keyframes refreshInfinityMotion {
-  0%, 100% { transform: scale(.86) rotate(-8deg); opacity: .62; }
-  50% { transform: scale(1.08) rotate(8deg); opacity: 1; }
+@keyframes refreshDots {
+  0%, 100% { background-position: left 7px, center 7px, right 7px; }
+  25% { background-position: left 1px, center 7px, right 7px; }
+  50% { background-position: left 7px, center 1px, right 7px; }
+  75% { background-position: left 7px, center 7px, right 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button[id$="refresh"].ui-busy::after,
-  #dashboard-refresh .dashboard-refresh-spinner::before {
+  button[id$="refresh"].ui-busy::before,
+  button.payroll-refresh-btn.loading::before {
     animation: none;
   }
 }

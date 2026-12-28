@@ -67,9 +67,7 @@
 
 /* Keep the Payroll refresh control on the existing button theme. */
 .payroll-refresh-icon{width:16px;height:16px;flex:none}
-.payroll-refresh-btn.loading .payroll-refresh-icon{animation:payroll-refresh-spin .8s linear infinite}
-@keyframes payroll-refresh-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.payroll-refresh-btn.loading .payroll-refresh-icon{animation:none}}
+.payroll-refresh-btn.loading .payroll-refresh-icon{display:none}
 
 
 /* Payroll header actions share the existing global button treatment and height. */
@@ -82,7 +80,7 @@
 .payroll-logout-btn.loading .payroll-logout-icon--loading{display:block;animation:payroll-logout-spin .8s linear infinite}
 @keyframes payroll-logout-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){
-  .payroll-refresh-btn.loading .payroll-refresh-icon,.payroll-logout-btn.loading .payroll-logout-icon--loading{animation:none}
+  .payroll-logout-btn.loading .payroll-logout-icon--loading{animation:none}
 }
 
 

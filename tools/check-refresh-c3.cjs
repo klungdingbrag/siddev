@@ -69,7 +69,15 @@ async function run() {
           const busy = await button.evaluate(el=>[el.disabled,el.getAttribute("aria-busy"),el.innerText.trim(),
             el.getAnimations({subtree:true}).filter(a=>a.animationName).map(a=>a.animationName)]);
           assert.deepEqual(busy.slice(0,3),[true,"true","Memuat…"],hash);
-          assert.equal(busy[3].length,reduced?0:1,hash+" "+width+" "+busy[3]);
+          assert.deepEqual(busy[3],reduced?[]:["refreshDots"],hash+" "+width);
+          const dots = () => button.evaluate(el=>{
+            const style = getComputedStyle(el,"::before");
+            return [style.backgroundImage.split("radial-gradient").length-1,style.backgroundPosition];
+          });
+          const first = await dots();
+          assert.equal(first[0],3,hash);
+          await page.waitForTimeout(85);
+          assert.equal((await dots())[1] === first[1],reduced,hash);
           const box = await button.boundingBox();
           assert.ok(Math.abs(box.width-w)<0.1 && Math.abs(box.height-h)<0.1,hash);
           await ready();
