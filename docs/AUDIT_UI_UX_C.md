@@ -1,6 +1,6 @@
 # Tahap C · Audit konsistensi UI/UX
 
-Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1, C2 dan C3 disetujui. C3A menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1, C2 dan C3 disetujui. C3A disetujui. C4 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
 
 ## Cara pemeriksaan
 
@@ -41,7 +41,7 @@ Saat flex berubah menjadi kolom, basis 360 px bekerja pada tinggi. Lihat [Tabung
 
 ### C3A — Animasi tiga titik
 
-Pemilik menyetujui C3 dan memilih opsi 3. [f6affcd](https://github.com/klungdingbrag/siddev/commit/f6affcdc2a65a2b886b886cc7830b17115c6debf) memakai CSS `refresh-c3a`. Tiga titik bergerak bergantian selama tombol Refresh menampilkan Memuat… di Dashboard, Pelanggan, Tabungan, Piutang, Hutang Supplier, Price List Nippon, Bonus Tukang dan Payroll. [735107f](https://github.com/klungdingbrag/siddev/commit/735107f5d66dd6d916bccfc62968e24921a0cb9e) memperbaiki titik diam pada mode pengurangan gerakan. CSS `refresh-c3a-v2` mengurangi jarak gerak dari 6 menjadi 3 px dan memperpanjang siklus dari 0,9 menjadi 1,2 detik pada mode tersebut. Ukuran, warna, JavaScript aplikasi, cache data dan GAS tetap. Uji simulasi Chrome lulus pada lebar 390, 768 dan 1440 px untuk kondisi sukses dan gagal. Semua 58 tes regresi lulus. Menunggu review pemilik sebelum C4.
+Pemilik menyetujui C3 dan memilih opsi 3. [f6affcd](https://github.com/klungdingbrag/siddev/commit/f6affcdc2a65a2b886b886cc7830b17115c6debf) memakai CSS `refresh-c3a`. Tiga titik bergerak bergantian selama tombol Refresh menampilkan Memuat… di Dashboard, Pelanggan, Tabungan, Piutang, Hutang Supplier, Price List Nippon, Bonus Tukang dan Payroll. [735107f](https://github.com/klungdingbrag/siddev/commit/735107f5d66dd6d916bccfc62968e24921a0cb9e) memperbaiki titik diam pada mode pengurangan gerakan. CSS `refresh-c3a-v2` mengurangi jarak gerak dari 6 menjadi 3 px dan memperpanjang siklus dari 0,9 menjadi 1,2 detik pada mode tersebut. Ukuran, warna, JavaScript aplikasi, cache data dan GAS tetap. Uji simulasi Chrome lulus pada lebar 390, 768 dan 1440 px untuk kondisi sukses dan gagal. Semua 58 tes regresi lulus. Pemilik mengonfirmasi tiga titik bergerak normal.
 
 ### C3 · Refresh, ikon dan status sibuk
 
@@ -56,6 +56,12 @@ Dashboard, Pelanggan, Tabungan, Piutang, Supplier, Nippon dan Bonus sudah seraga
 Dashboard menampilkan Refresh, beberapa halaman memakai simbol ↻, Payroll memakai SVG dan Refresh data. Saat sibuk terdapat variasi Memuat dan Memperbarui. [Animasi umum](../assets/css/app.css#L1935) berbentuk infinity dan [Payroll](../assets/css/payroll.css#L70) memakai rotasi. Dashboard dan Payroll memiliki aria-busy. Tabungan juga mengaturnya saat pemuatan, tetapi belum pada markup awal. Lima tombol lainnya belum konsisten. Usulan awal adalah menyamakan label dan pemberitahuan status sibuk, mempertahankan pengunci klik, cache, reduced motion dan tata letak yang sudah stabil. Putuskan gaya animasi sebelum perubahan visual.
 
 ### C4 · Simpan dan notifikasi
+
+[11f43ed](https://github.com/klungdingbrag/siddev/commit/11f43ed45a76a99afc89069871523a81a9c43c97) memakai aset `save-c4`. Invoice menampilkan hasil simpan di dekat tombol tanpa alert ganda. Nippon dan Bonus Tukang membedakan hasil simpan dari kegagalan memuat ulang daftar. Periksa data sebelum mencoba lagi jika hasil belum pasti. Payroll, GAS dan mekanisme pengiriman tetap.
+
+[Uji Chrome](../tools/check-save-c4.cjs) menggunakan data simulasi pada 390 dan 1440 px. Sebanyak 22 skenario lulus untuk draf Invoice, produk Nippon dan formulir Tambah Tukang. Uji mencakup penolakan, koneksi terputus, sukses, dan kegagalan baca setelah simpan untuk kedua daftar. Tiap aksi mengirim satu permintaan simpan. Semua 58 tes regresi lulus. Tinjau pesan dan pemulihan tombol sebelum C5.
+
+**Audit awal**
 
 [Payroll](../assets/js/pages/payroll.js#L863) menggunakan is-saving dan spinner. [Invoice](../assets/js/pages/invoice.js#L150) memakai indikator formulir dan alert pada kegagalan. [Nippon](../assets/js/pages/nippon-price-list.js#L350) memakai teks tombol dan kesalahan di editor. [Bonus](../assets/js/pages/bonus-tukang.js#L550) memakai pesan formulir dan umpan balik halaman. Usulan berupa satu pesan utama per aksi, kesalahan tetap dekat input, sukses setelah server mengonfirmasi. Bedakan gagal dan hasil simpan belum pasti. Jangan hilangkan perlindungan B1, B4 dan B7A.
 
