@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## C3A — Animasi tiga titik
+
+Pemilik menyetujui C3 dan memilih opsi 3. [f6affcd](https://github.com/klungdingbrag/siddev/commit/f6affcdc2a65a2b886b886cc7830b17115c6debf) memakai CSS `refresh-c3a`. Tiga titik bergerak bergantian selama tombol Refresh menampilkan Memuat… di Dashboard, Pelanggan, Tabungan, Piutang, Hutang Supplier, Price List Nippon, Bonus Tukang dan Payroll. Saat pengurangan gerakan aktif, tiga titik tetap diam. Ukuran, warna, JavaScript aplikasi, cache data dan GAS tetap. Uji simulasi Chrome lulus pada lebar 390, 768 dan 1440 px untuk kondisi sukses dan gagal. Semua 58 tes regresi lulus. Menunggu review pemilik sebelum C4.
+
 ## C3 — Konsistensi Refresh
 
-Pemilik menyetujui C2. [8eddbcc](https://github.com/klungdingbrag/siddev/commit/8eddbcc9a13e48bdf1ac6b7d2248b32a285b70af) memakai aset `refresh-c3`. Tujuh halaman berbagi ikon dan tampilan status sibuk. Payroll mempertahankan tombol ringkas dengan lebar minimum 114 px. Tidak ada perubahan GAS, cache data atau alur penyimpanan. C3 menunggu review sebelum C4.
+Pemilik menyetujui C2. [8eddbcc](https://github.com/klungdingbrag/siddev/commit/8eddbcc9a13e48bdf1ac6b7d2248b32a285b70af) memakai aset `refresh-c3`. Tujuh halaman berbagi ikon dan tampilan status sibuk. Payroll mempertahankan tombol ringkas dengan lebar minimum 114 px. Tidak ada perubahan GAS, cache data atau alur penyimpanan. C3 disetujui pemilik.
 
 ## C2 — Pencarian tablet dan jarak vertikal Bonus Tukang
 

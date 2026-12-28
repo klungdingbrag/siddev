@@ -1,6 +1,6 @@
 # Tahap C · Audit konsistensi UI/UX
 
-Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1 dan C2 disetujui. C3 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1, C2 dan C3 disetujui. C3A menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
 
 ## Cara pemeriksaan
 
@@ -38,6 +38,10 @@ Tinggi diukur pada pembungkus pencarian. Di Bonus Tukang ada masalah terpisah. J
 Saat flex berubah menjadi kolom, basis 360 px bekerja pada tinggi. Lihat [Tabungan](../assets/css/tabungan-pelanggan.css#L7), [Nippon](../assets/css/nippon-price-list.css#L7), [pencarian Bonus](../assets/css/bonus-tukang.css#L153) dan [judul Bonus](../assets/css/bonus-tukang.css#L18). Usulan berupa penyesuaian lokal flex-basis saat arah kolom, dengan tinggi menyesuaikan isi. Pertahankan tata letak desktop. Uji juga tepat di sekitar 760 dan 768 px, pencarian aktif, tombol dan daftar panjang.
 
 ## Perbedaan desain untuk diputuskan
+
+### C3A — Animasi tiga titik
+
+Pemilik menyetujui C3 dan memilih opsi 3. [f6affcd](https://github.com/klungdingbrag/siddev/commit/f6affcdc2a65a2b886b886cc7830b17115c6debf) memakai CSS `refresh-c3a`. Tiga titik bergerak bergantian selama tombol Refresh menampilkan Memuat… di Dashboard, Pelanggan, Tabungan, Piutang, Hutang Supplier, Price List Nippon, Bonus Tukang dan Payroll. Saat pengurangan gerakan aktif, tiga titik tetap diam. Ukuran, warna, JavaScript aplikasi, cache data dan GAS tetap. Uji simulasi Chrome lulus pada lebar 390, 768 dan 1440 px untuk kondisi sukses dan gagal. Semua 58 tes regresi lulus. Menunggu review pemilik sebelum C4.
 
 ### C3 · Refresh, ikon dan status sibuk
 

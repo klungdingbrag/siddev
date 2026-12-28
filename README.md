@@ -47,7 +47,7 @@
 
 **C. Konsistensi UI/UX**
 
-[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Urutan disetujui. C1 dan C2 disetujui. C3 menunggu review pemilik.
+[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Urutan disetujui. C1, C2 dan C3 disetujui. C3A menunggu review pemilik.
 
 - [x] Bandingkan Refresh dengan pola Payroll, animasi tombol simpan serta notifikasi sukses, gagal dan peringatan.
 - [x] Audit font, ikon, kartu, tabel, jarak, indikator pemuatan dan tampilan ketika data kosong.
@@ -57,7 +57,8 @@ Urutan perbaikan yang disetujui, dicentang setelah review pemilik
 
 - [x] C1 — Escape setelah pindah dari Piutang. [3f6c96e](https://github.com/klungdingbrag/siddev/commit/3f6c96ec0ef2cd13630d9a00460d63caac2df8cc) ditinjau pemilik dan dinyatakan normal. [Hasil tes](docs/AUDIT_UI_UX_C.md).
 - [x] C2 — Tinggi pencarian tablet dan ruang kosong Bonus Tukang. [5c7d3c9](https://github.com/klungdingbrag/siddev/commit/5c7d3c9398f6e6e7745d5250b49867528b75199b) sudah ditinjau pemilik dan dinyatakan normal.
-- [ ] C3 — Refresh, ikon dan status sibuk. [8eddbcc](https://github.com/klungdingbrag/siddev/commit/8eddbcc9a13e48bdf1ac6b7d2248b32a285b70af) menunggu review pemilik. Periksa label, posisi, animasi dan pemulihan tombol setelah selesai pada halaman umum dan Payroll.
+- [x] C3 — Refresh, ikon dan status sibuk. [8eddbcc](https://github.com/klungdingbrag/siddev/commit/8eddbcc9a13e48bdf1ac6b7d2248b32a285b70af) sudah ditinjau dan berfungsi normal. Pemilik memilih opsi 3 untuk animasi.
+- [ ] C3A — [f6affcd](https://github.com/klungdingbrag/siddev/commit/f6affcdc2a65a2b886b886cc7830b17115c6debf) memakai CSS `refresh-c3a`. Tiga titik bergerak bergantian selama tombol Refresh menampilkan Memuat… di Dashboard, Pelanggan, Tabungan, Piutang, Hutang Supplier, Price List Nippon, Bonus Tukang dan Payroll. Saat pengurangan gerakan aktif, tiga titik tetap diam. Ukuran, warna, JavaScript aplikasi, cache data dan GAS tetap. Uji simulasi Chrome lulus pada lebar 390, 768 dan 1440 px untuk kondisi sukses dan gagal. Semua 58 tes regresi lulus. Menunggu review pemilik sebelum C4.
 - [ ] C4 — Tombol simpan dan notifikasi.
 - [ ] C5 — Hierarki visual, kartu dan tabel.
 - [ ] C6 — Regresi responsif, modal dan cetak.
