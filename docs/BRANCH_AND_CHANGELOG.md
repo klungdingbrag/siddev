@@ -1,5 +1,11 @@
 # Alur Branch dan Catatan Perubahan
 
+## B3 — Kesegaran Dashboard
+
+Pemilik menyetujui B2. Implementasi B3 [b361b11](https://github.com/klungdingbrag/siddev/commit/b361b1127701f71328f04cc563b32fb67d8180a4) menunggu review di `ui/ux-polish-v3`. Aset `dashboard-freshness-b3`. Tanpa perubahan GAS.
+
+Refresh manual menunggu saldo Piutang. Rp0 valid, respons kosong tidak mengganti saldo lama. Saat kembali atau mencoba lagi, hanya panel gagal, kosong atau kedaluwarsa yang diminta ulang. Waktu sukses masing-masing panel dipertahankan jika permintaan gagal. Pengujian lokal memakai data simulasi, 33 tes lulus.
+
 ## B2 — Pergantian periode Dashboard dan Bonus Tukang
 
 B1 telah disetujui pemilik setelah deployment GAS Invoice. B2 hanya menyentuh frontend dan tes. Branch pengembangan memakai `app.js?v=period-b2`.
