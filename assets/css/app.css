@@ -1935,19 +1935,21 @@ button.payroll-refresh-btn.loading::before {
   background-repeat: no-repeat;
   background-size: 5px 5px;
   background-position: left center, center center, right center;
+  --dot-peak: 1px;
   animation: refreshDots .9s ease-in-out infinite;
 }
 
 @keyframes refreshDots {
   0%, 100% { background-position: left 7px, center 7px, right 7px; }
-  25% { background-position: left 1px, center 7px, right 7px; }
-  50% { background-position: left 7px, center 1px, right 7px; }
-  75% { background-position: left 7px, center 7px, right 1px; }
+  25% { background-position: left var(--dot-peak), center 7px, right 7px; }
+  50% { background-position: left 7px, center var(--dot-peak), right 7px; }
+  75% { background-position: left 7px, center 7px, right var(--dot-peak); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   button[id$="refresh"].ui-busy::before,
   button.payroll-refresh-btn.loading::before {
-    animation: none;
+    --dot-peak: 4px;
+    animation-duration: 1.2s;
   }
 }
