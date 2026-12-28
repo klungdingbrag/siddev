@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## B5 — Permintaan baca berulang
+
+Pemilik menyetujui B4. [e2a326f](https://github.com/klungdingbrag/siddev/commit/e2a326fc4134a444db8ba69f14cb5b7a4b98698a) memakai aset `list-b5` di `ui/ux-polish-v3`. Klien berbagi GET daftar pelanggan dan supplier tanpa parameter hanya selama permintaan berlangsung. Supplier memakai satu pengunci saat memuat ulang. Nippon berbagi pembacaan daftar aktif, memeriksa tampilan tujuan, dan membatalkan penggunaan hasil lama setelah penyimpanan. Durasi cache, pengiriman POST dan GAS tetap sama. Review B5 masih terbuka.
+
 ## B4 — Koneksi GAS Invoice
 
 Pemilik menyetujui B3. [4dd7976](https://github.com/klungdingbrag/siddev/commit/4dd79768f2d7f6b94689c38d7263169dbe47cf8d) memakai aset `invoice-b4` pada `ui/ux-polish-v3`. Tanpa perubahan GAS. Pemeriksaan awal Invoice yang gagal dapat diulang saat tindakan berikutnya. Invoice, Nippon dan Bonus berbagi batas waktu 30 detik untuk GET dan 60 detik untuk POST sampai isi respons terbaca. Pembatalan di browser tidak membatalkan penulisan di server. Jika hasil tidak pasti, cek draf atau Refresh daftar sebelum mengulang. Mekanisme ID pembayaran B1 tetap berlaku. Review B4 masih terbuka.
