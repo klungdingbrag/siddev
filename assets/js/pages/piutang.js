@@ -162,7 +162,6 @@ function bindEvents() {
   });
   document.querySelector("#action-close").addEventListener("click", closeActionModal);
   document.querySelector("#action-modal").addEventListener("click", actionModalClick);
-  document.addEventListener("keydown", handleDetailEscape);
 }
 
 async function loadPiutang(force = false) {
@@ -580,12 +579,14 @@ function renderTable() {
   document.querySelector("#piutang-next").disabled = state.page >= pages;
 }
 
+let detailTrigger = null;
+
 function detailClick(e) {
   const btn = e.target.closest(".detail-trigger");
-  if (btn) openDetail(btn.dataset.code);
+  if (btn) openDetail(btn.dataset.code, btn);
 }
 
-async function openDetail(code) {
+async function openDetail(code, trigger) {
   const row = state.rows.find(r => String(r.kd_pelanggan) === String(code));
   if (!row) return;
 
@@ -604,6 +605,9 @@ async function openDetail(code) {
   modal.classList.remove("hidden");
   modal.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
+  detailTrigger = trigger;
+  document.addEventListener("keydown", handleDetailEscape);
+  document.querySelector("#detail-close")?.focus({ preventScroll: true });
 
   try {
     const [detailResult, tabunganResult] = await Promise.all([
@@ -897,15 +901,34 @@ function closeActionModal() {
 
 
 function handleDetailEscape(event) {
-  if (event.key === "Escape") closeDetail();
+  if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return;
+  const action = document.querySelector("#action-modal");
+  if (action && !action.classList.contains("hidden")) {
+    closeActionModal();
+    document.querySelector("#detail-close")?.focus({ preventScroll: true });
+    return;
+  }
+  closeDetail();
 }
-function closeDetail() {
-  state.detailRequestId += 1;
 
+function closeDetail() {
+  const trigger = detailTrigger;
+  if (leavePiutangDetail() && trigger?.isConnected) {
+    trigger.focus({ preventScroll: true });
+  }
+}
+
+// Called before the router replaces the page. Do not focus a departing trigger.
+export function leavePiutangDetail() {
+  document.removeEventListener("keydown", handleDetailEscape);
+  detailTrigger = null;
   const modal = document.querySelector("#piutang-modal");
+  if (!modal || modal.classList.contains("hidden")) return false;
+  state.detailRequestId += 1;
   modal.classList.add("hidden");
   modal.setAttribute("aria-hidden", "true");
   document.body.classList.remove("modal-open");
+  return true;
 }
 
 function setState(type, message) {

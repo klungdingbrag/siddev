@@ -1,6 +1,6 @@
 import { APP_CONFIG } from "./config.js?v=release-v1.2.0";
 import { apiServerHealth } from "./api/client.js";
-import { renderPiutangPage } from "./pages/piutang.js?v=20261210-pdf-actions-v1";
+import { renderPiutangPage, leavePiutangDetail } from "./pages/piutang.js?v=piutang-escape-c1";
 import { renderDashboardPage } from "./pages/dashboard.js?v=balance-b6a";
 import { renderPelangganPage } from "./pages/pelanggan.js?v=list-b5";
 import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=list-b5";
@@ -220,6 +220,7 @@ window.addEventListener("hashchange", event => {
     history.replaceState(history.state, "", event.oldURL);
     return;
   }
+  if (new URL(event.oldURL).hash === "#piutang") leavePiutangDetail();
   closeMobileNav();
   route({ focusContent: true });
 });
