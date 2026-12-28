@@ -50,7 +50,7 @@ export function renderInvoicePage(){
  const root=document.querySelector("#page-content");if(!root)return;
  let lines=[newLine(),newLine()];
  root.innerHTML=`
- <section class="page-heading invoice-heading"><div><p class="eyebrow">Dokumen penjualan</p><h2>Invoice</h2><p class="page-description">Buat invoice, periksa hitungannya, lalu simpan sebagai PDF.</p></div><div class="invoice-actions"><button class="btn btn-light" id="inv-save" type="button">Simpan Draft</button><button class="btn btn-light" id="inv-open" type="button">Buka Draft</button><button class="btn btn-light" id="inv-reset" type="button">Invoice baru</button><button class="btn btn-primary" id="inv-print-top" type="button">Cetak / Simpan PDF</button><button class="btn btn-light" id="inv-delivery-top" type="button">Surat Jalan PDF</button></div></section>
+ <section class="page-heading invoice-heading"><div><p class="eyebrow">Dokumen penjualan</p><h2>Invoice</h2><p class="page-description">Buat invoice, periksa hitungannya, lalu simpan sebagai PDF.</p><div id="inv-save-feedback" role="status" aria-live="polite"></div></div><div class="invoice-actions"><button class="btn btn-light" id="inv-save" type="button">Simpan Draft</button><button class="btn btn-light" id="inv-open" type="button">Buka Draft</button><button class="btn btn-light" id="inv-reset" type="button">Invoice baru</button><button class="btn btn-primary" id="inv-print-top" type="button">Cetak / Simpan PDF</button><button class="btn btn-light" id="inv-delivery-top" type="button">Surat Jalan PDF</button></div></section>
  <div class="invoice-layout"><section class="invoice-editor" aria-label="Form invoice">
  <div class="invoice-card"><h3>01 · Informasi invoice</h3><p>Identitas dokumen dan penerima.</p><div class="invoice-fields">
  ${field("Tanggal dibuat","inv-date",today(),"date","required")}${field("No. Invoice","inv-number",invNo(),"text","required")}${field("No. Nota","inv-note","")}${field("No. HP penerima","inv-phone","","tel")}${field("Kepada Yth.","inv-to","","text","required")}<label class="invoice-field"><span>Alamat penerima</span><textarea id="inv-address" rows="3"></textarea></label></div></div>
@@ -126,12 +126,16 @@ export function renderInvoicePage(){
  root.querySelector("#inv-delivery-top").addEventListener("click",printDeliveryNote);
  root.querySelector("#inv-wa").addEventListener("click",()=>{const t=calc(lines,root.querySelector("#inv-pph").checked),message=["Invoice "+val("inv-number"),"Kepada: "+val("inv-to"),"No. Nota: "+val("inv-note"),"Total barang: "+qtyFmt(t.qty),(root.querySelector("#inv-show-payable").checked?"Jumlah yang harus dibayar: "+money(t.pay):""),"TB Nusantara","Silakan lampirkan PDF invoice yang telah disimpan."].filter(Boolean).join("\n");window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener,noreferrer")});
  root.querySelector("#inv-reset").addEventListener("click",()=>{if(confirm("Mulai invoice baru? Isian saat ini akan dihapus."))renderInvoicePage()});
+ const saveFeedback=root.querySelector("#inv-save-feedback");
  async function saveDraft(){
+  const button=root.querySelector("#inv-save");
+  if(button.disabled)return;
+  saveFeedback.textContent="";
   const requiredIds=["inv-date","inv-number","inv-to"];
   for(const id of requiredIds){const input=root.querySelector("#"+id);if(!input.checkValidity()){input.reportValidity();return}}
   const entered=lines.filter(item=>item.name.trim()||String(item.price).trim());
   if(!entered.length||entered.some(item=>!item.name.trim()||num(item.qty)<=0||num(item.price)<=0)){
-   alert("Lengkapi nama, qty, dan harga pada setiap baris barang yang diisi.");return;
+   saveFeedback.textContent="Lengkapi nama, qty, dan harga pada setiap baris barang yang diisi.";return;
   }
   const payload={
    invoiceId:currentInvoiceId,
@@ -149,17 +153,32 @@ export function renderInvoicePage(){
    accountNumber:val("inv-bank-number"),
    signerName:val("inv-signer")
   };
-  const button=root.querySelector("#inv-save");button.disabled=true;
-  showDraftStatus(storageStatus,"Menyimpan draft...");
+  const previousLabel=button.textContent;
+  button.disabled=true;
+  button.setAttribute("aria-busy","true");
+  button.textContent="Menyimpan…";
+  if(storageStatus.dataset.draftStatus){
+   delete storageStatus.dataset.draftStatus;
+   storageStatus.textContent="";
+  }
   try{
    const result=await storageRequest("saveInvoice",payload);
+   showInvoiceConnection(storageStatus,true);
    currentInvoiceId=result.invoiceId;
    button.textContent="Perbarui Draft";
-   showDraftStatus(storageStatus,"Draft "+result.invoiceNumber+" tersimpan");
-  }catch(error){showDraftStatus(storageStatus,error.saveUncertain?"Hasil belum pasti. Periksa daftar draf sebelum menyimpan ulang.":"Gagal menyimpan draft");alert(error.message)}
-  finally{button.disabled=false}
+   saveFeedback.textContent="Draf "+(result.invoiceNumber || payload.invoiceNumber)+" tersimpan.";
+  }catch(error){
+   saveFeedback.textContent=error.saveUncertain
+    ?"Hasil simpan belum pasti. Periksa daftar draf sebelum menyimpan ulang."
+    :(error.message || "Draf gagal disimpan.");
+  }finally{
+   if(button.textContent==="Menyimpan…")button.textContent=previousLabel;
+   button.disabled=false;
+   button.setAttribute("aria-busy","false");
+  }
  }
  function loadInvoice(invoice){
+  saveFeedback.textContent="";
   currentInvoiceId=invoice.invoiceId;
   [["inv-date",invoice.invoiceDate],["inv-number",invoice.invoiceNumber],["inv-note",invoice.noteNumber],["inv-phone",invoice.recipientPhone],["inv-to",invoice.recipientName],["inv-address",invoice.recipientAddress],["inv-bank",invoice.bank],["inv-bank-name",invoice.accountName],["inv-bank-number",invoice.accountNumber],["inv-signer",invoice.signerName]].forEach(([id,value])=>{root.querySelector("#"+id).value=value||""});
   root.querySelector("#inv-pph").checked=invoice.pphEnabled===true;

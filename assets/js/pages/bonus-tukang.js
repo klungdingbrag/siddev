@@ -232,6 +232,7 @@ async function loadPage(force = false, periodChange = false) {
     renderWorkers();
     writeBonusCache(state.dataSavedAt);
     setBonusDataStatus("current", "Diperbarui " + formatBonusUpdatedAt(state.dataSavedAt));
+    return true;
   } catch (error) {
     if (!current()) return;
     if (state.loaded) {
@@ -244,6 +245,7 @@ async function loadPage(force = false, periodChange = false) {
       setBonusDataStatus("error", error?.message || "Data belum tersedia.");
       showFeedback(error?.message || "Periksa tab Bonus Tukang di Spreadsheet Invoice.", true);
     }
+    return false;
   } finally {
     if (current()) {
       state.loading = false;
@@ -530,8 +532,8 @@ async function onFormSubmit(event) {
   const button = form.querySelector('[type="submit"]');
   const errorEl = form.querySelector(".bonus-form-error");
   const submittingRevision = bonusRevision;
-  if (form.dataset.bonusForm === "payment" && button?.disabled) return;
-  if (button) { button.disabled = true; button.textContent = "Menyimpan..."; }
+  if (button?.disabled) return;
+  if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); button.textContent = "Menyimpan…"; }
   if (errorEl) { errorEl.textContent = ""; errorEl.classList.add("hidden"); }
   try {
     const kind = form.dataset.bonusForm;
@@ -562,7 +564,13 @@ async function onFormSubmit(event) {
       showFeedback("Data tersimpan. Periode berubah, klik Refresh untuk memeriksa data terbaru.");
       return;
     }
-    await loadPage(true);
+    const synced = await loadPage(true);
+    if (synced === undefined) return;
+    if (!synced) {
+      showFeedback((payment?.replayed ? "Pembayaran sudah tercatat sebelumnya." : "Data tersimpan.") +
+        " Tampilan belum sinkron. Klik Refresh.", true);
+      return;
+    }
     if (kind === "payout") showFeedback("Realisasi bonus berhasil dicatat.");
     else if (payment?.replayed) showFeedback("Pembayaran sudah tercatat sebelumnya. Saldo tidak dipotong lagi.");
     else showFeedback("Data Bonus Tukang berhasil disimpan.");
@@ -573,7 +581,7 @@ async function onFormSubmit(event) {
       errorEl.classList.remove("hidden");
     } else showFeedback(error?.message || "Data gagal disimpan.", true);
   } finally {
-    if (button) { button.disabled = false; button.textContent = kindSubmitLabel(form.dataset.bonusForm); }
+    if (button) { button.disabled = false; button.setAttribute("aria-busy", "false"); button.textContent = kindSubmitLabel(form.dataset.bonusForm); }
   }
 }
 function kindSubmitLabel(kind) {
