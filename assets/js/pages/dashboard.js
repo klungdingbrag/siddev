@@ -5,9 +5,11 @@ import { api } from "../api/endpoints.js";
 const DASHBOARD_NOW = new Date();
 const DASHBOARD_DEFAULT_YEAR = DASHBOARD_NOW.getFullYear();
 const DASHBOARD_DEFAULT_MONTH = DASHBOARD_NOW.getMonth() + 1;
-const DASHBOARD_CACHE_KEY = "sidretail:dashboard:v1";
+const DASHBOARD_CACHE_KEY = "sidretail:dashboard:v2";
 const DASHBOARD_CACHE_TTL_MS = 5 * 60 * 1000;
 
+// A new selection or mount invalidates every callback, including A → B → A.
+let dashboardRevision = 0;
 let dashboardState = {
   year: DASHBOARD_DEFAULT_YEAR,
   month: DASHBOARD_DEFAULT_MONTH,
@@ -407,12 +409,14 @@ function populatePeriodControls() {
 
   monthSelect.addEventListener("change", () => {
     dashboardState.month = Number(monthSelect.value);
-    loadDashboard({ force: true });
+    renderDashboardPage(true);
+    document.querySelector("#dashboard-month")?.focus({ preventScroll: true });
   });
 
   yearSelect.addEventListener("change", () => {
     dashboardState.year = Number(yearSelect.value);
-    loadDashboard();
+    renderDashboardPage();
+    document.querySelector("#dashboard-year")?.focus({ preventScroll: true });
   });
 
   document.querySelector("#dashboard-refresh")?.addEventListener("click", () => loadDashboard({ force: true }));
@@ -554,6 +558,9 @@ async function loadDashboard({ force = false, background = false } = {}) {
   const recentSalesRange = dashboardSalesWindow(dashboardState.year, dashboardState.month);
   const profitRange = yearRange(dashboardState.year, dashboardState.month);
   const requestedPeriodKey = dashboardCacheKey();
+  const revision = ++dashboardRevision;
+  const current = () => revision === dashboardRevision &&
+    requestedPeriodKey === dashboardCacheKey() && dashboardIsMounted();
 
   try {
     const results = await Promise.allSettled([
@@ -562,6 +569,7 @@ async function loadDashboard({ force = false, background = false } = {}) {
       api.dashboardProfitMonthly(profitRange.start, profitRange.end),
       api.dashboardProfitDaily(selectedRange.start, selectedRange.end)
     ]);
+    if (!current()) return;
     const hasCurrentPeriodSnapshot = dashboardState.dataPeriodKey === requestedPeriodKey;
     const panelNames = ["Omzet bulanan", "Aktivitas 7 hari", "Laba bulanan", "Laba harian"];
     const failures = [];
@@ -617,6 +625,7 @@ async function loadDashboard({ force = false, background = false } = {}) {
 
     api.piutang()
       .then((piutangResult) => {
+        if (!current()) return;
         dashboardState.piutang = piutangResult;
         writeDashboardCache();
         if (!dashboardIsMounted()) return;
@@ -628,6 +637,7 @@ async function loadDashboard({ force = false, background = false } = {}) {
       })
       .catch((error) => console.warn("[Dashboard] piutang KPI gagal dimuat:", error));
   } catch (error) {
+    if (!current()) return;
     dashboardState.error = error;
     if (!dashboardIsMounted()) return;
     const state = document.querySelector("#dashboard-state");
@@ -642,20 +652,23 @@ async function loadDashboard({ force = false, background = false } = {}) {
     }
   } finally {
     // Keep success/error status rendered above; this call only clears the spinner and disabled state.
-    setDashboardLoading(false, { background: true });
+    if (revision === dashboardRevision) setDashboardLoading(false, { background: true });
   }
 }
 
-export function renderDashboardPage() {
+export function renderDashboardPage(force = false) {
   const root = document.querySelector("#page-content");
   if (!root) return;
 
+  // Reset the previous period's cards while retaining matching cached data.
+  dashboardRevision++;
+  dashboardState.loading = false;
   root.innerHTML = buildDashboardShell();
   populatePeriodControls();
   const cache = readDashboardCache();
   if (cache) {
     restoreDashboardCache(cache);
-    if (cache.ageMs >= DASHBOARD_CACHE_TTL_MS || !dashboardState.salesLast7) {
+    if (force || cache.ageMs >= DASHBOARD_CACHE_TTL_MS || !dashboardState.salesLast7) {
       loadDashboard({ force: true, background: true });
     }
     return;
@@ -673,7 +686,7 @@ export function renderDashboardPage() {
   if (hasMemorySnapshot) {
     const ageMs = Math.max(0, Date.now() - dashboardState.cacheSavedAt);
     renderDashboardData();
-    if (ageMs >= DASHBOARD_CACHE_TTL_MS) {
+    if (force || ageMs >= DASHBOARD_CACHE_TTL_MS) {
       loadDashboard({ force: true, background: true });
     }
     return;
