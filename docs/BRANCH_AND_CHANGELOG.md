@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## B6A — Integrasi saldo Dashboard
+
+[3de283b](https://github.com/klungdingbrag/siddev/commit/3de283be71af801d4248267ddd48bebe6275ad72) setelah tiga hasil MATCH. Aset `balance-b6a` menggunakan opsi view pada GET piutang agar tetap kompatibel dengan deployment lama. Laporan standar, piutangPage dan PDF tetap pada jalur lama. Perlu deployment Code.gs SID Retail dan review pemilik. Lihat README untuk langkah dan hasil.
+
 ## B6A — Pembanding saldo Piutang
 
 Pemilik menyetujui audit B6. [e45706f](https://github.com/klungdingbrag/siddev/commit/e45706f31abc2613f14b9517bdb8c8894f582c56) menambahkan fungsi manual `diagnoseDashboardPiutangB6A` di GAS SID Retail. Tidak ada rute baru, perubahan UI, deployment atau pengalihan sumber saldo. Uji SID dan review pemilik masih terbuka. Lihat README untuk langkah pengukuran.
