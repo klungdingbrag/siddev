@@ -1,4 +1,4 @@
-import { api } from "../api/endpoints.js";
+import { api } from "../api/endpoints.js?v=list-b5";
 
 const state = { mountId: 0, loaded: false, loading: false, rows: [], filtered: [], search: "", page: 1, pageSize: 25, selectedSupplier: null, detailRows: [], detailSummary: null, dataSavedAt: null };
 const SUPPLIER_HUTANG_CACHE_KEY = "sidretail:supplier-hutang:v1";
@@ -81,7 +81,7 @@ function bindEvents(mountId) {
   });
 }
 async function loadSupplierHutang(mountId, force=false) {
-  if(state.loading) return;
+  if(!mounted(mountId) || state.loading) return;
 
   const cached=readSupplierHutangCache();
 
@@ -90,39 +90,17 @@ async function loadSupplierHutang(mountId, force=false) {
     return;
   }
 
-  if(!force && cached) {
-    applySupplierHutangData(cached.result, cached.savedAt);
-    updateDataStatus("refreshing", "Cache · diperbarui " + formatCacheAge(cached.ageMs) + " · memperbarui dari server");
-    refreshSupplierHutangFromBackend(mountId, false);
-    return;
-  }
-
-  if(force && state.loaded) {
-    setRefreshButton(true);
-    updateDataStatus("refreshing", "Memperbarui data terbaru · saldo terakhir tetap ditampilkan");
-    await refreshSupplierHutangFromBackend(mountId, true);
-    return;
-  }
-
+  if(!force && cached) applySupplierHutangData(cached.result, cached.savedAt);
   state.loading=true;
   setRefreshButton(true);
-  setState("loading","Mengambil saldo hutang supplier...");
-
   try {
-    await refreshSupplierHutangFromBackend(mountId, false);
-  } finally {
-    if(mounted(mountId)){
-      state.loading=false;
-      setRefreshButton(false);
-      updatePagination();
+    if(!force && cached) {
+      updateDataStatus("refreshing", "Cache · diperbarui " + formatCacheAge(cached.ageMs) + " · memperbarui dari server");
+    } else if(force && state.loaded) {
+      updateDataStatus("refreshing", "Memperbarui data terbaru · saldo terakhir tetap ditampilkan");
+    } else {
+      setState("loading","Mengambil saldo hutang supplier...");
     }
-  }
-}
-
-async function refreshSupplierHutangFromBackend(mountId, isManualRefresh) {
-  if(isManualRefresh) state.loading=true;
-
-  try {
     const result=await api.supplierHutang();
     if(!mounted(mountId)) return;
 
@@ -138,7 +116,6 @@ async function refreshSupplierHutangFromBackend(mountId, isManualRefresh) {
     state.page=1;
     updateSummary(result, "current", "Diperbarui " + formatUpdatedAt(savedAt));
     applyFilterAndRender();
-    setRefreshButton(false, savedAt);
   } catch(error) {
     if(!mounted(mountId)) return;
 
@@ -154,7 +131,7 @@ async function refreshSupplierHutangFromBackend(mountId, isManualRefresh) {
       updateDataStatus("cache", "Cache · diperbarui " + formatCacheAge(age) + " · refresh gagal");
     }
   } finally {
-    if(mounted(mountId) && isManualRefresh){
+    if(mounted(mountId)){
       state.loading=false;
       setRefreshButton(false);
       updatePagination();

@@ -1,4 +1,4 @@
-import { apiRequest, apiRequestPost } from "./client.js?v=20261203-piutang-paged-v1";
+import { apiRequest, apiRequestPost } from "./client.js?v=list-b5";
 
 export const api = Object.freeze({
   health: () => apiRequest("health"),

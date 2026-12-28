@@ -174,7 +174,17 @@ async function requestApi(action, { params = {}, method = "GET", body = null } =
   throw lastError || new Error(`API "${action}" gagal.`);
 }
 
+// Share only parameterless list reads while in flight. Never retain settled data.
+const pendingLists = new Map();
 export async function apiRequest(action, params = {}) {
+  if ((action === "pelanggan" || action === "supplierHutang") && Object.keys(params).length === 0) {
+    if (!pendingLists.has(action)) {
+      const pending = requestApi(action, { params, method: "GET" })
+        .finally(() => pendingLists.delete(action));
+      pendingLists.set(action, pending);
+    }
+    return pendingLists.get(action);
+  }
   return requestApi(action, { params, method: "GET" });
 }
 

@@ -174,7 +174,12 @@ function writeNipponCache(savedAt = Date.now()) {
     console.warn("[NIPPON PRICE CACHE] write failed:", error);
   }
 }
+let pendingProducts = null;
+let productRevision = 0;
 function invalidateNipponCache() {
+  // A read started before a write must never repopulate the cache.
+  pendingProducts = null;
+  productRevision++;
   try { sessionStorage.removeItem(NIPPON_CACHE_KEY); }
   catch (error) { console.warn("[NIPPON PRICE CACHE] clear failed:", error); }
 }
@@ -205,13 +210,20 @@ async function loadProducts(force = false) {
   if (!state.loaded) setListState("loading", "Memuat daftar harga...");
   else if (force) setNipponStatus("refreshing", "Memperbarui data terbaru · data terakhir tetap ditampilkan");
   else if (!cached) setNipponStatus("refreshing", "Mengambil data terbaru dari server...");
+  const revision = ++productRevision;
+  const current = () => revision === productRevision && button === document.querySelector("#nippon-refresh");
   state.loading = true;
   button.disabled = true;
   button.classList.add("ui-busy");
   button.textContent = "↻ Memuat...";
   try {
-    const rows = await request("listNipponPrices", { limit: 500 });
-    if (!document.querySelector("#nippon-price-page")) return;
+    if (!pendingProducts) {
+      const read = request("listNipponPrices", { limit: 500 })
+        .finally(() => { if (pendingProducts === read) pendingProducts = null; });
+      pendingProducts = read;
+    }
+    const rows = await pendingProducts;
+    if (!current()) return;
     if (!Array.isArray(rows)) throw new Error("Format daftar harga tidak dikenali.");
     state.products = rows.filter((row) => row && row.active !== false);
     state.loaded = true;
@@ -222,7 +234,7 @@ async function loadProducts(force = false) {
     filterAndRender();
     setNipponStatus("current", "Diperbarui " + formatNipponUpdatedAt(state.dataSavedAt));
   } catch (error) {
-    if (!document.querySelector("#nippon-price-page")) return;
+    if (!current()) return;
     if (state.loaded) {
       const age = Date.now() - Number(state.dataSavedAt || cached?.savedAt || 0);
       setNipponStatus("cache", "Cache · diperbarui " + formatNipponCacheAge(age) + " · refresh gagal");
@@ -232,8 +244,8 @@ async function loadProducts(force = false) {
       setNipponStatus("error", error?.message || "Periksa endpoint GAS Invoice.");
     }
   } finally {
-    state.loading = false;
-    if (document.querySelector("#nippon-price-page")) {
+    if (current()) {
+      state.loading = false;
       button.disabled = false;
       button.classList.remove("ui-busy");
       button.textContent = "↻ Refresh";
@@ -343,10 +355,21 @@ async function saveProduct(event) {
   try {
     await request("saveNipponPrice", {}, "POST", payload);
     invalidateNipponCache();
-    closeEditor();
+    state.loading = false;
+    if (button.isConnected) closeEditor();
     await loadProducts(true);
   } catch (error) {
-    if (error.saveUncertain) invalidateNipponCache();
+    if (error.saveUncertain) {
+      invalidateNipponCache();
+      state.loading = false;
+      const refresh = document.querySelector("#nippon-refresh");
+      if (refresh) {
+        refresh.disabled = false;
+        refresh.classList.remove("ui-busy");
+        refresh.textContent = "↻ Refresh";
+        setNipponStatus("error", "Hasil simpan belum pasti. Refresh untuk memeriksa daftar.");
+      }
+    }
     errorEl.textContent = error?.message || "Produk gagal disimpan.";
     errorEl.classList.remove("hidden");
   } finally {

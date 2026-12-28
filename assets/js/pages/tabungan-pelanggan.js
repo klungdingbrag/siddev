@@ -1,4 +1,4 @@
-import { api } from "../api/endpoints.js?v=20261201-savings-history-pdf-v1";
+import { api } from "../api/endpoints.js?v=list-b5";
 
 const CACHE_KEY = "sidretail:customer:v1";
 const CACHE_TTL_MS = 2 * 60 * 1000;
