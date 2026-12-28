@@ -28,10 +28,13 @@
 
 ### v1.2.1 — urutan kerja
 
-**A. Pisahkan lingkungan pengembangan**
+**A. Review melalui GitHub Pages pada domain yang sama**
 
-- [ ] Siapkan hosting pratinjau untuk `ui/ux-polish-v3`. Alamat `dev-admin.tbnusantara.com` masih usulan. Pertahankan `admin.tbnusantara.com` pada `main`.
-- [ ] Pastikan perubahan pratinjau tidak terbit di produksi. Pisahkan GAS dan Spreadsheet pengujian sebelum menguji penulisan data.
+- [x] Pemilik memilih `admin.tbnusantara.com` untuk review tanpa subdomain baru atau localhost. Branch `main` tetap menjadi acuan stabil.
+- [ ] Saat siap, pemilik mengalihkan Settings → Pages ke `ui/ux-polish-v3` dan folder `/ (root)`. Verifikasi sumber dan commit deployment sebelum review.
+- [ ] Selama review, setiap deployment yang berhasil dari branch pengembangan terlihat oleh seluruh pengguna situs. Periksa versi yang tampil sebelum menilai perubahan. Jika ada gangguan, kembalikan Pages ke `main` dan verifikasi pemulihan.
+- [ ] Pergantian branch tidak memisahkan GAS atau Spreadsheet. Gunakan data dan backend uji terpisah untuk simulasi penulisan.
+
 - [ ] Siapkan label `v1.2.1-dev` saat implementasi dimulai. Label aplikasi saat penyusunan rencana tetap `v1.2.0`.
 
 **B. Audit performa dan keandalan**
@@ -66,7 +69,7 @@ Periksa ketersediaan data dan beban API setiap widget. Tinjau rancangan visual b
 1. Audit kode aktual dan catat temuan, prioritas, risiko serta kriteria penerimaan dalam Markdown.
 2. Kerjakan satu tahap di `ui/ux-polish-v3`. Catat tautan commit, hasil uji dan batas verifikasi di [riwayat perubahan](docs/BRANCH_AND_CHANGELOG.md).
 3. Tunggu review pemilik. Centang tahap yang disetujui di README sebelum melanjutkan.
-4. Jalankan audit penutup dan regresi. Setelah persetujuan rilis, gabungkan ke `main`, buat tag dan verifikasi deployment.
+4. Jalankan audit penutup dan regresi. Setelah persetujuan rilis, gabungkan ke `main`, buat tag, kembalikan sumber Pages ke `main` dengan folder `/ (root)` dan verifikasi deployment serta versi situs.
 
 ---
 
