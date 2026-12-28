@@ -1,3 +1,4 @@
+import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { api } from "../api/endpoints.js?v=list-b5";
 
 const CACHE_KEY = "sidretail:customer:v1";
@@ -70,7 +71,7 @@ export function renderTabunganPelangganPage() {
     <section class="page-heading savings-heading" id="savings-page">
       <div><p class="eyebrow">Keuangan Pelanggan</p><h2>Tabungan Pelanggan</h2>
         <p class="page-description">Pelanggan dengan saldo tabungan positif, terlepas dari status piutangnya.</p></div>
-      <button id="savings-refresh" class="btn btn-primary" type="button">↻ Refresh</button>
+      <button id="savings-refresh" class="btn btn-primary" type="button" aria-live="polite" aria-busy="false">${refreshMarkup}</button>
     </section>
     <section class="summary-grid savings-summary" aria-label="Ringkasan tabungan">
       <article class="summary-card"><span>Total Saldo Tabungan</span><strong id="savings-total">Rp0</strong><small>seluruh pelanggan bersaldo positif</small></article>
@@ -151,10 +152,7 @@ async function loadData(mountId, force = false) {
 
   state.loading = true;
   const button = document.querySelector("#savings-refresh");
-  button.disabled = true;
-  button.classList.add("ui-busy");
-  button.setAttribute("aria-busy", "true");
-  button.textContent = "↻ Memuat...";
+  setRefreshBusy(button, true);
   if (!state.rows.length) setState("loading", "Memuat data tabungan...");
   else setFreshness(state.loadedAt, "Memperbarui data…");
 
@@ -179,10 +177,7 @@ async function loadData(mountId, force = false) {
   } finally {
     if (isMounted(mountId)) {
       state.loading = false;
-      button.disabled = false;
-      button.classList.remove("ui-busy");
-      button.setAttribute("aria-busy", "false");
-      button.textContent = "↻ Refresh";
+      setRefreshBusy(button, false);
     }
   }
 }

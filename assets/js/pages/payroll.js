@@ -189,7 +189,7 @@ function renderShell(root) {
     renderPayrollPage();
   }, expiryDelay);
   sessionExpiryTimer = timer;
-  root.innerHTML = '<div class="payroll-cache-toolbar"><span id="payroll-cache-status" data-state="ready" aria-live="polite">Data belum dimuat</span><button class="btn btn-light payroll-refresh-btn" data-refresh-current type="button" aria-live="polite" aria-busy="false"><svg class="payroll-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span data-refresh-label>Refresh data</span></button></div>' +
+  root.innerHTML = '<div class="payroll-cache-toolbar"><span id="payroll-cache-status" data-state="ready" aria-live="polite">Data belum dimuat</span><button class="btn btn-light payroll-refresh-btn" data-refresh-current type="button" aria-live="polite" aria-busy="false"><svg class="payroll-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span data-refresh-label>Refresh</span></button></div>' +
     '<section class="page-heading payroll-heading"><div><p class="eyebrow">Administrasi internal</p><h2>Absensi & Penggajian</h2><p class="page-description">Catat kehadiran, tinjau upah mingguan, dan simpan status pembayaran.</p></div><div class="payroll-heading-actions"><span>Sesi admin · 10 menit</span><button class="btn btn-light payroll-logout-btn" data-logout type="button" aria-live="polite" aria-busy="false"><svg class="payroll-logout-icon payroll-logout-icon--default" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><svg class="payroll-logout-icon payroll-logout-icon--loading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9"/></svg><span data-logout-label>Keluar</span></button></div></section>' +
     '<div class="payroll-notice"><strong>Periode Minggu–Sabtu.</strong> Pembayaran dicatat setelah benar-benar dilakukan.</div>' +
     '<div class="payroll-tabs" role="group" aria-label="Bagian Payroll"><button type="button" data-view="attendance">Absensi & Penggajian</button><button type="button" data-view="employees">Data Karyawan</button></div>' +
@@ -225,7 +225,7 @@ function renderShell(root) {
       refreshButton.disabled = false;
       refreshButton.classList.remove("loading");
       refreshButton.setAttribute("aria-busy", "false");
-      label.textContent = "Refresh data";
+      label.textContent = "Refresh";
     }
   });
   const logoutButton = root.querySelector("[data-logout]");
@@ -371,7 +371,7 @@ async function fetchCurrentView() {
   const data = checkedPayrollWeek(attendance.days, summary, weekDates);
   if (summary.period.status === "DRAFT" && (summary.attendanceVersion || attendance.attendanceVersion) &&
       summary.attendanceVersion !== attendance.attendanceVersion) {
-    throw new Error("Absensi berubah saat rekap dimuat. Klik Refresh data untuk memeriksa kembali.");
+    throw new Error("Absensi berubah saat rekap dimuat. Klik Refresh untuk memeriksa kembali.");
   }
   return data;
 }
@@ -450,12 +450,12 @@ async function loadView(root, options = {}) {
     if (payrollCacheKey() !== key) return;
     if (resolving) {
       setPayrollCacheStatus("Refresh gagal · isian dipertahankan");
-      say("Data belum dimuat ulang. Isian tetap tersedia. Coba Refresh data lagi.", "error");
+      say("Data belum dimuat ulang. Isian tetap tersedia. Coba Refresh lagi.", "error");
       return;
     }
     if (read.afterSave || cached?.stale) {
-      setPayrollCacheStatus("Sinkronisasi gagal · klik Refresh data");
-      say((read.afterSave ? "Data tersimpan. " : "") + "Tampilan belum sinkron. Klik Refresh data.", "error");
+      setPayrollCacheStatus("Sinkronisasi gagal · klik Refresh");
+      say((read.afterSave ? "Data tersimpan. " : "") + "Tampilan belum sinkron. Klik Refresh.", "error");
       return;
     }
     if (workspace.dataset.writing || hasPayrollEdits(workspace)) return;
@@ -901,7 +901,7 @@ function showAttendance(workspace) {
         payrollReads.delete(key);
         const cached = payrollViewCache.get(key);
         if (cached) cached.stale = true;
-        setPayrollCacheStatus("Konflik absensi · klik Refresh data");
+        setPayrollCacheStatus("Konflik absensi · klik Refresh");
       }
       if (workspace.isConnected) sayAttendanceSaveNotice(error.code === "ACTION_NOT_ALLOWED"
         ? "Perbarui deployment GAS Payroll ke versi terbaru."
@@ -971,9 +971,9 @@ function showAttendance(workspace) {
           currentData?.summary !== summary || cached.stale || cached.refreshFailed ||
           !Number.isFinite(cached.updatedAt) || Date.now() - cached.updatedAt >= PAYROLL_CACHE_TTL_MS ||
           workspace.dataset.attendanceConflict || period.status !== "DRAFT" || key !== payrollCacheKey()) {
-        message = "Klik Refresh data dan tinjau rekap terbaru sebelum finalisasi.";
+        message = "Klik Refresh dan tinjau rekap terbaru sebelum finalisasi.";
       } else if (!summary.reviewVersion || !summary.attendanceVersion) {
-        message = "Versi rekap belum tersedia. Periksa deployment GAS Payroll dan klik Refresh data.";
+        message = "Versi rekap belum tersedia. Periksa deployment GAS Payroll dan klik Refresh.";
       }
       if (message) say(message, "info");
       return !message;
@@ -989,7 +989,7 @@ function showAttendance(workspace) {
     } catch (error) {
       if (!workspace.isConnected) return;
       cached.stale = true;
-      setPayrollCacheStatus("Periksa status periode · klik Refresh data");
+      setPayrollCacheStatus("Periksa status periode · klik Refresh");
       say(error.code === "ACTION_NOT_ALLOWED" ? "Perbarui GAS Payroll ke payroll-finalize-v9a sebelum finalisasi." :
         error.message || "Periksa status periode sebelum mencoba kembali.", "error");
     }
@@ -1066,7 +1066,7 @@ function payrollOutputReady(period, row = null) {
     return false;
   }
   if (workspace.dataset.attendanceConflict) {
-    message = "Ada konflik absensi. Catat isian Anda sebelum memilih Refresh data.";
+    message = "Ada konflik absensi. Catat isian Anda sebelum memilih Refresh.";
   } else if (workspace.dataset.writing || payrollReads.has(key)) {
     message = "Tunggu penyimpanan dan sinkronisasi selesai, lalu coba lagi.";
   } else if (hasPayrollEdits(workspace)) {
@@ -1074,7 +1074,7 @@ function payrollOutputReady(period, row = null) {
   } else if (!cached || cached.stale || cached.refreshFailed || cached.data !== currentData ||
       !Number.isFinite(cached.updatedAt) || Date.now() - cached.updatedAt >= PAYROLL_CACHE_TTL_MS ||
       !summary || summary.period !== period || period.weekStart !== weekStart(selectedDate)) {
-    message = "Rekap perlu diperbarui. Klik Refresh data sebelum mencetak atau membagikan laporan.";
+    message = "Rekap perlu diperbarui. Klik Refresh sebelum mencetak atau membagikan laporan.";
   } else if (row && (!summary.rows.includes(row) || !["FINALIZED", "PAID"].includes(period.status))) {
     message = "Slip hanya tersedia untuk karyawan dalam periode yang sudah difinalisasi.";
   }

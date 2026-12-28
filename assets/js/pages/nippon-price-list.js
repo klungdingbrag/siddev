@@ -1,3 +1,4 @@
+import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { invoiceTransport } from "./invoice-transport.js?v=invoice-b4";
 const NIPPON_GAS_URL = "https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF1P1-CIbZ27QFsSajqeFDHwcCAK578WJ32MI30Uujxtj9FYnqFf/exec";
 const state = { products: [], filtered: [], search: "", editingId: "", escapeHandler: null, focusBeforeModal: null, loaded: false, loading: false, dataSavedAt: null };
@@ -44,7 +45,7 @@ export function renderNipponPriceListPage() {
     <section id="nippon-price-page" class="page-heading nippon-heading">
       <div><p class="eyebrow">Pembelian Produk</p><h2>Price List Nippon Paint</h2>
         <p class="page-description">Daftar HPP dasar produk Nippon Paint. HPP warna dihitung dengan memasukkan biaya tinta secara manual.</p></div>
-      <div class="nippon-heading-actions"><button id="nippon-refresh" class="btn btn-light" type="button">↻ Refresh</button><button id="nippon-add" class="btn btn-primary" type="button">＋ Tambah Produk</button></div>
+      <div class="nippon-heading-actions"><button id="nippon-refresh" class="btn btn-light" type="button" aria-live="polite" aria-busy="false">${refreshMarkup}</button><button id="nippon-add" class="btn btn-primary" type="button">＋ Tambah Produk</button></div>
     </section>
     <section class="summary-grid nippon-summary" aria-label="Ringkasan daftar Nippon Paint">
       <article class="summary-card"><span>Produk Terdaftar</span><strong id="nippon-count">0</strong><small>varian ukuran aktif</small></article>
@@ -213,9 +214,7 @@ async function loadProducts(force = false) {
   const revision = ++productRevision;
   const current = () => revision === productRevision && button === document.querySelector("#nippon-refresh");
   state.loading = true;
-  button.disabled = true;
-  button.classList.add("ui-busy");
-  button.textContent = "↻ Memuat...";
+  setRefreshBusy(button, true);
   try {
     if (!pendingProducts) {
       const read = request("listNipponPrices", { limit: 500 })
@@ -246,9 +245,7 @@ async function loadProducts(force = false) {
   } finally {
     if (current()) {
       state.loading = false;
-      button.disabled = false;
-      button.classList.remove("ui-busy");
-      button.textContent = "↻ Refresh";
+      setRefreshBusy(button, false);
     }
   }
 }
@@ -364,9 +361,7 @@ async function saveProduct(event) {
       state.loading = false;
       const refresh = document.querySelector("#nippon-refresh");
       if (refresh) {
-        refresh.disabled = false;
-        refresh.classList.remove("ui-busy");
-        refresh.textContent = "↻ Refresh";
+        setRefreshBusy(refresh, false);
         setNipponStatus("error", "Hasil simpan belum pasti. Refresh untuk memeriksa daftar.");
       }
     }

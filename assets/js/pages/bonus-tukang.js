@@ -1,3 +1,4 @@
+import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { invoiceTransport } from "./invoice-transport.js?v=invoice-b4";
 const BONUS_GAS_URL = "https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF1P1-CIbZ27QFsSajqeFDHwcCAK578WJ32MI30Uujxtj9FYnqFf/exec";
 const state = { periods: [], selectedPeriodId: "", dashboard: null, query: "", escapeHandler: null, focusBeforeDialog: null, loaded: false, loading: false, dataSavedAt: null };
@@ -39,7 +40,7 @@ export function renderBonusTukangPage() {
     <section class="page-heading bonus-heading">
       <div><p class="eyebrow">Program Loyalitas Mitra</p><h2>Bonus Tukang</h2>
         <p class="page-description">Catat tukang, konsumen/proyek, nota belanja, dan pembayaran secara manual untuk menghitung bonus tahunan.</p></div>
-      <div class="bonus-heading-actions"><button id="bonus-refresh" class="btn btn-light" type="button">↻ Refresh</button><button id="bonus-add-worker" class="btn btn-primary" type="button">＋ Tambah Tukang</button></div>
+      <div class="bonus-heading-actions"><button id="bonus-refresh" class="btn btn-light" type="button" aria-live="polite" aria-busy="false">${refreshMarkup}</button><button id="bonus-add-worker" class="btn btn-primary" type="button">＋ Tambah Tukang</button></div>
     </section>
     <section class="card panel bonus-period-panel" aria-labelledby="bonus-period-title">
       <div class="bonus-period-head"><div><p class="eyebrow">Kalender Lebaran</p><h3 id="bonus-period-title">Periode Bonus Tahunan</h3><p>Tanggal Lebaran diisi sesuai tanggal resmi. Pembagian dijadwalkan 7 atau 10 hari sebelumnya.</p></div><button id="bonus-period-edit" class="btn btn-light" type="button">Atur Periode</button></div>
@@ -177,9 +178,7 @@ async function loadPage(force = false, periodChange = false) {
   state.loading = false;
   const button = document.querySelector("#bonus-refresh");
   if (periodChange && button) {
-    button.disabled = false;
-    button.classList.remove("ui-busy");
-    button.textContent = "↻ Refresh";
+    setRefreshBusy(button, false);
   }
   if (!matchesBonusPeriod(state.dashboard, state.selectedPeriodId)) {
     state.dashboard = null;
@@ -211,7 +210,7 @@ async function loadPage(force = false, periodChange = false) {
     setBonusDataStatus("refreshing", "Memperbarui data terbaru · data terakhir tetap ditampilkan");
   }
   state.loading = true;
-  if (button) { button.disabled = true; button.classList.add("ui-busy"); button.textContent = "↻ Memuat..."; }
+  if (button) { setRefreshBusy(button, true); }
   try {
     const periods = periodChange ? state.periods : await request("listBonusPeriods");
     if (!current()) return;
@@ -248,7 +247,7 @@ async function loadPage(force = false, periodChange = false) {
   } finally {
     if (current()) {
       state.loading = false;
-      if (button) { button.disabled = false; button.classList.remove("ui-busy"); button.textContent = "↻ Refresh"; }
+      if (button) { setRefreshBusy(button, false); }
     }
   }
 }

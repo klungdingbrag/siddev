@@ -6,7 +6,7 @@ const vm = require("node:vm");
 function fixture(path) {
   const calls = [];
   const defer = () => new Promise((resolve,reject)=>calls.push({resolve,reject}));
-  const button = () => ({classList:{add(){},remove(){}}});
+  const button = () => ({setAttribute(){},classList:{add(){},remove(){},toggle(){}}});
   const ctx = vm.createContext({
     URL, AbortController, setTimeout, clearTimeout, fetch:defer,
     APP_CONFIG:{apiBaseUrl:"https://example.invalid/"},
@@ -16,6 +16,7 @@ function fixture(path) {
   ctx.active = button();
   ctx.document = {querySelector:()=>ctx.active};
   const src = fs.readFileSync("assets/js/"+path+".js","utf8");
+  vm.runInContext(fs.readFileSync("assets/js/pages/refresh-control.js","utf8").replace(/^export /gm,""),ctx);
   vm.runInContext(src.replace(/^import .*$/gm,"").replace(/^export /gm,""),ctx);
   return ctx;
 }

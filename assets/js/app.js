@@ -1,15 +1,15 @@
 import { APP_CONFIG } from "./config.js?v=release-v1.2.0";
 import { apiServerHealth } from "./api/client.js";
-import { renderPiutangPage, leavePiutangDetail } from "./pages/piutang.js?v=piutang-escape-c1";
-import { renderDashboardPage } from "./pages/dashboard.js?v=balance-b6a";
-import { renderPelangganPage } from "./pages/pelanggan.js?v=list-b5";
-import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=list-b5";
-import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=list-b5";
+import { renderPiutangPage, leavePiutangDetail } from "./pages/piutang.js?v=refresh-c3";
+import { renderDashboardPage } from "./pages/dashboard.js?v=refresh-c3";
+import { renderPelangganPage } from "./pages/pelanggan.js?v=refresh-c3";
+import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=refresh-c3";
+import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=refresh-c3";
 import { renderInvoicePage, invoiceHealth, showInvoiceConnection } from "./pages/invoice.js?v=invoice-sync-b7a";
-import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=list-b5";
+import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=refresh-c3";
 import { renderCalculatorPage } from "./pages/calculator.js?v=20261202-calculator-localized-input-v1";
-import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=invoice-b4";
-import { renderPayrollPage, canLeavePayroll } from "./pages/payroll.js?v=service-b7";
+import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=refresh-c3";
+import { renderPayrollPage, canLeavePayroll } from "./pages/payroll.js?v=refresh-c3";
 
 import { monitorServices } from "./api/service-status.js?v=invoice-sync-b7a";
 import { payrollHealth } from "./api/payroll-client.js?v=service-b7";

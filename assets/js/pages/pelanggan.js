@@ -1,3 +1,4 @@
+import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { api } from "../api/endpoints.js?v=list-b5";
 
 const CUSTOMER_CACHE_KEY = "sidretail:customer:v1";
@@ -176,7 +177,7 @@ export function renderPelangganPage() {
   root().innerHTML =
     '<section class="page-heading">' +
       '<div><p class="eyebrow">Master Data</p><h2>Pelanggan Aktif Finansial</h2><p class="page-description">Seluruh pelanggan yang memiliki saldo tabungan atau saldo piutang lebih dari 0. Data dimuat sekali, lalu pencarian dan pagination diproses di browser.</p></div>' +
-      '<button id="customer-refresh" class="btn btn-primary">↻ Refresh</button>' +
+      '<button id="customer-refresh" class="btn btn-primary" aria-live="polite" aria-busy="false">' + refreshMarkup + '</button>' +
     '</section>' +
 
     '<section class="summary-grid">' +
@@ -474,20 +475,8 @@ function updatePagination() {
     (state.search ? " · hasil pencarian" : "");
 }
 
-function setRefreshButton(loading, ageMs = null) {
-  const button = document.querySelector("#customer-refresh");
-  if (!button) return;
-
-  if (loading) {
-    button.disabled = true;
-    button.classList.add("ui-busy");
-    button.textContent = "Memuat...";
-    return;
-  }
-
-  button.disabled = false;
-  button.classList.remove("ui-busy");
-  button.textContent = "↻ Refresh";
+function setRefreshButton(loading) {
+  setRefreshBusy(document.querySelector("#customer-refresh"), loading);
 }
 
 function setCustomerState(type, message) {

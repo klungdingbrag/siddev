@@ -26,6 +26,7 @@ function fixture(name) {
     renderDashboardCalendar:noop, renderLineChart:noop, renderProfitChart:noop, renderProfitDailyChart:noop
   });
   const src = fs.readFileSync("assets/js/pages/" + name + ".js","utf8");
+  vm.runInContext(fs.readFileSync("assets/js/pages/refresh-control.js","utf8").replace(/^export /gm,""),ctx);
   vm.runInContext(src.replace(/^import .*$/gm,"").replace(/^export /gm,""),ctx);
   const run = code => vm.runInContext(code,ctx);
   function choose(id,value) {

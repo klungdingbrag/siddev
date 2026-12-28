@@ -1,3 +1,4 @@
+import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { renderDashboardCalendar } from "./dashboard/calendar.js?v=20261206-calendar-sales-total-v1";
 import { renderLineChart, renderProfitChart, renderProfitDailyChart } from "./dashboard/charts.js?v=20261210-dashboard-axis-labels-v1";
 import { api } from "../api/endpoints.js?v=balance-b6a";
@@ -339,9 +340,7 @@ function buildDashboardShell() {
             <span>Tahun</span>
             <select id="dashboard-year" aria-label="Pilih tahun"></select>
           </label>
-          <button class="btn btn-primary dashboard-refresh" id="dashboard-refresh" type="button">
-            <span class="dashboard-refresh-content">Refresh</span>
-          </button>
+          <button class="btn btn-primary dashboard-refresh" id="dashboard-refresh" type="button" aria-live="polite" aria-busy="false">${refreshMarkup}</button>
         </div>
       </div>
 
@@ -488,13 +487,7 @@ function populatePeriodControls() {
 function setDashboardLoading(isLoading, { background = false } = {}) {
   dashboardState.loading = isLoading;
   const refresh = document.querySelector("#dashboard-refresh");
-  if (refresh) {
-    refresh.disabled = isLoading;
-    refresh.setAttribute("aria-busy", isLoading ? "true" : "false");
-    refresh.innerHTML = isLoading
-      ? `<span class="dashboard-refresh-content"><span class="dashboard-refresh-spinner" aria-hidden="true"></span><span>${background ? "Memperbarui…" : "Memuat…"}</span></span>`
-      : '<span class="dashboard-refresh-content">Refresh</span>';
-  }
+  setRefreshBusy(refresh, isLoading);
 
   // Keep cached dashboard content visible while a background refresh runs.
   if (background) return;

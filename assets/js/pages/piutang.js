@@ -1,3 +1,4 @@
+import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { renderPiutangRow, renderPiutangCard } from "./piutang/list-renderers.js?v=20261016-list-v1";
 import { createPiutangPdfActions } from "./piutang/pdf-actions.js?v=20261210-pdf-actions-v1";
 import { api } from "../api/endpoints.js?v=20261203-piutang-paged-v1";
@@ -67,7 +68,7 @@ function isPiutangMounted(mountId) {
 export function renderPiutangPage() {
   piutangMountId += 1;
   root().innerHTML =
-    '<section class="page-heading"><div><p class="eyebrow">Laporan</p><h2>Piutang Pelanggan</h2><p class="page-description">Aging piutang berdasarkan transaksi outstanding.</p></div><div class="piutang-heading-actions"><small id="piutang-updated-at" class="piutang-updated-at" aria-live="polite">Data belum dimuat</small><button id="piutang-refresh" class="btn btn-primary">↻ Refresh</button></div></section>' +
+    '<section class="page-heading"><div><p class="eyebrow">Laporan</p><h2>Piutang Pelanggan</h2><p class="page-description">Aging piutang berdasarkan transaksi outstanding.</p></div><div class="piutang-heading-actions"><small id="piutang-updated-at" class="piutang-updated-at" aria-live="polite">Data belum dimuat</small><button id="piutang-refresh" class="btn btn-primary" aria-live="polite" aria-busy="false">' + refreshMarkup + '</button></div></section>' +
     '<section class="summary-grid">' +
       '<article class="summary-card"><span>Total Pelanggan</span><strong id="sum-customers">—</strong><small>pelanggan memiliki piutang</small></article>' +
       '<article class="summary-card"><span>Total Piutang</span><strong id="sum-total">—</strong><small>saldo outstanding</small></article>' +
@@ -378,18 +379,12 @@ function setRefreshState(active) {
   const button = document.querySelector("#piutang-refresh");
   if (!button) return;
 
+  setRefreshBusy(button, active);
   if (active) {
-    button.disabled = true;
-    button.classList.add("ui-busy");
-    button.dataset.originalText = button.dataset.originalText || button.textContent;
-    button.textContent = "Memperbarui...";
     setPiutangUpdatedAt(state.dataSavedAt ? "Memperbarui... · " + formatPiutangUpdatedAt(state.dataSavedAt) : "Memuat data Piutang...");
     return;
   }
 
-  button.disabled = false;
-  button.classList.remove("ui-busy");
-  button.textContent = button.dataset.originalText || "↻ Refresh";
   setPiutangUpdatedAt();
 }
 

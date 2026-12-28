@@ -208,7 +208,7 @@
 .payroll-cache-toolbar #payroll-cache-status[data-state="warn"]::before{background:#b7791f}
 .payroll-cache-toolbar #payroll-cache-status[data-state="error"]::before{background:#b54747}
 .payroll-cache-toolbar .payroll-refresh-btn{
-  min-height:30px;padding:5px 10px;gap:6px;flex:none;
+  min-width:114px;min-height:30px;padding:5px 10px;gap:6px;flex:none;
   font-size:12px;font-weight:650;white-space:nowrap;border-radius:7px;
 }
 .payroll-cache-toolbar .payroll-refresh-icon{width:15px;height:15px}
