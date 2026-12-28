@@ -1,6 +1,6 @@
 # Tahap C · Audit konsistensi UI/UX
 
-Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit selesai, perbaikan menunggu persetujuan. Urutan di bawah merupakan usulan. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
 
 ## Cara pemeriksaan
 
@@ -10,7 +10,11 @@ Chrome menjalankan aset dari salinan bersih commit acuan dengan respons simulasi
 
 ### C1 · Prioritas tinggi · Escape setelah keluar dari Piutang
 
-Buka Piutang → Invoice → Buka Draft → Escape. Ulangi dengan Nippon → Tambah Produk, atau tekan Escape pada Kalkulator. Di ketiga lebar utama, Chrome mencatat `Cannot read properties of null (reading 'classList')`. Dialog Invoice dan Nippon tetap tertutup dan fokus kembali ke pemicu. Tidak ada bukti halaman blank.
+**Implementasi [3f6c96e](https://github.com/klungdingbrag/siddev/commit/3f6c96ec0ef2cd13630d9a00460d63caac2df8cc)** — Escape aktif hanya selama detail terbuka. Bila lapisan aksi terlihat, Escape menutupnya lebih dahulu. Keluar dari Piutang melepas pendengar, memulihkan scroll dan mencegah respons detail lama mengubah halaman tujuan. Saat detail ditutup di Piutang, fokus kembali ke pemicu yang masih terpasang.
+
+58 tes regresi lulus. [Uji Chrome](../tools/check-piutang-escape.cjs) dengan respons simulasi lulus pada lebar 390, 768 dan 1440 px. Uji mencakup kedua tombol tutup, backdrop, fokus, respons terlambat, keluar dan kembali, Invoice, Nippon dan Kalkulator. Lapisan aksi disimulasikan karena WhatsApp saat ini langsung membuka tautan. Untuk mengulang gunakan `node tools/check-piutang-escape.cjs` dengan Chrome dan playwright-core.
+
+**Temuan pada versi awal** — Buka Piutang → Invoice → Buka Draft → Escape. Ulangi dengan Nippon → Tambah Produk, atau tekan Escape pada Kalkulator. Di ketiga lebar utama, Chrome mencatat `Cannot read properties of null (reading 'classList')`. Dialog Invoice dan Nippon tetap tertutup dan fokus kembali ke pemicu. Tidak ada bukti halaman blank.
 
 [Piutang](../assets/js/pages/piutang.js#L165) memasang pendengar di document. [handleDetailEscape dan closeDetail](../assets/js/pages/piutang.js#L899) tetap dipanggil setelah elemen modal hilang. Baris 906 mengakses classList. Usulan pertama adalah membatasi penanganan Escape pada modal Piutang yang masih ada dan aktif, sebelum mengubah state atau kelas body. Uji juga modal aksi di atas detail, tutup dengan tombol, fokus, scroll dan pembukaan ulang. Pertahankan aturan backdrop dan alur PDF.
 

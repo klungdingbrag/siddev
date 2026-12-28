@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## C1 — Escape pada detail Piutang
+
+[3f6c96e](https://github.com/klungdingbrag/siddev/commit/3f6c96ec0ef2cd13630d9a00460d63caac2df8cc) memakai aset `piutang-escape-c1`. Pendengar Escape hanya aktif saat detail terbuka. Perpindahan halaman melepaskan pendengar dan kunci scroll serta mengabaikan hasil detail yang terlambat. Saat menutup di halaman yang sama, fokus kembali ke tombol pemicu jika masih tersedia. Tidak ada perubahan API, GAS, PDF, WhatsApp atau CSS. C1 menunggu review pemilik sebelum C2.
+
 ## Audit awal C
 
 Pemilik menyetujui B7A. [Audit UI/UX](AUDIT_UI_UX_C.md) mengidentifikasi error Escape setelah keluar dari Piutang dan masalah tinggi komponen responsif. Tahap ini hanya mengubah dokumentasi. Urutan C1–C6 menunggu persetujuan.

@@ -47,15 +47,15 @@
 
 **C. Konsistensi UI/UX**
 
-[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Belum ada perubahan aplikasi.
+[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Urutan disetujui. C1 menunggu review pemilik.
 
 - [x] Bandingkan Refresh dengan pola Payroll, animasi tombol simpan serta notifikasi sukses, gagal dan peringatan.
 - [x] Audit font, ikon, kartu, tabel, jarak, indikator pemuatan dan tampilan ketika data kosong.
 - [x] Tinjau desktop, tablet, ponsel, modal dan contoh cetak Invoice. Cetak fisik belum diuji. Pertahankan Vanilla CSS dan perilaku yang sudah disetujui.
 
-Usulan urutan perbaikan, dicentang setelah review pemilik
+Urutan perbaikan yang disetujui, dicentang setelah review pemilik
 
-- [ ] C1 — Escape setelah pindah dari Piutang.
+- [ ] C1 — Escape setelah pindah dari Piutang. [3f6c96e](https://github.com/klungdingbrag/siddev/commit/3f6c96ec0ef2cd13630d9a00460d63caac2df8cc) diimplementasikan, menunggu review pemilik. Uji buka dan tutup detail lalu pindah ke Invoice atau Nippon, buka dialog dan tekan Escape. [Hasil tes](docs/AUDIT_UI_UX_C.md).
 - [ ] C2 — Tinggi pencarian tablet dan ruang kosong Bonus Tukang.
 - [ ] C3 — Refresh, ikon dan status sibuk.
 - [ ] C4 — Tombol simpan dan notifikasi.
