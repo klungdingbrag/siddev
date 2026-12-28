@@ -90,3 +90,8 @@
 .nippon-data-status[data-state="error"]{color:#b42318;background:#fef3f2;border-color:#fecdca}
 .nippon-data-status[data-state="idle"]{color:#667085;background:#f2f4f7;border-color:#eaecf0}
 .nippon-summary #nippon-updated{line-height:1.45;overflow-wrap:anywhere}
+
+/* The shared toolbar stacks at 800px. A horizontal flex basis becomes height. */
+@media screen and (max-width: 800px) {
+  .nippon-toolbar .search-box { flex: none; width: 100%; max-width: none; min-width: 0; }
+}

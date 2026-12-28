@@ -115,3 +115,8 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* The shared toolbar stacks at 800px. A horizontal flex basis becomes height. */
+@media screen and (max-width: 800px) {
+  .savings-toolbar .search-box { flex: none; width: 100%; max-width: none; min-width: 0; }
+}
