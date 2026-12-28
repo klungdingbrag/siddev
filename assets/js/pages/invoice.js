@@ -7,6 +7,13 @@ const INVOICE_GAS_URL="https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF
 async function invoiceApiRequest(url,options={}){
  return invoiceTransport(url,{cache:"no-store",...options},"Invoice");
 }
+let pendingInvoiceHealth;
+function invoiceHealth(){
+ if(!pendingInvoiceHealth){
+  pendingInvoiceHealth=invoiceApiGet("health").finally(()=>{pendingInvoiceHealth=null;});
+ }
+ return pendingInvoiceHealth;
+}
 function invoiceApiGet(action,params={}){
  const query=new URLSearchParams({action,...params});
  return invoiceApiRequest(INVOICE_GAS_URL+"?"+query.toString());
@@ -49,7 +56,7 @@ export function renderInvoicePage(){
  let storageReady;
  function checkStorage(){
   if(storageReady)return storageReady;
-  storageReady=invoiceApiGet("health").then(health=>{
+  storageReady=invoiceHealth().then(health=>{
    if(!health||health.status!=="ok"||health.storageReady!==true)throw new Error("Spreadsheet Invoice belum siap.");
    if(storageStatus)storageStatus.textContent="Penyimpanan invoice siap";
    return true;
@@ -199,3 +206,5 @@ export function renderInvoicePage(){
  root.querySelector("#inv-open").addEventListener("click",openDraft);
  renderRows();
 }
+
+export { invoiceHealth };

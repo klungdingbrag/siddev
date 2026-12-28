@@ -5,11 +5,14 @@ import { renderDashboardPage } from "./pages/dashboard.js?v=balance-b6a";
 import { renderPelangganPage } from "./pages/pelanggan.js?v=list-b5";
 import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=list-b5";
 import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=list-b5";
-import { renderInvoicePage } from "./pages/invoice.js?v=invoice-b4";
+import { renderInvoicePage, invoiceHealth } from "./pages/invoice.js?v=service-b7";
 import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=list-b5";
 import { renderCalculatorPage } from "./pages/calculator.js?v=20261202-calculator-localized-input-v1";
 import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=invoice-b4";
-import { renderPayrollPage, canLeavePayroll } from "./pages/payroll.js?v=payroll-finalize-v9a";
+import { renderPayrollPage, canLeavePayroll } from "./pages/payroll.js?v=service-b7";
+
+import { monitorServices } from "./api/service-status.js?v=service-b7";
+import { payrollHealth } from "./api/payroll-client.js?v=service-b7";
 
 const sidebar = document.querySelector("#sidebar");
 const content = document.querySelector("#page-content");
@@ -91,7 +94,7 @@ sidebar.innerHTML = `
 
   <div class="sidebar-footer">
     <span class="status-dot" id="api-status-dot"></span>
-    <span id="api-status">Checking API...</span>
+    <span id="api-status" role="status">Memeriksa…</span>
     <button type="button" id="api-reconnect" class="api-reconnect hidden" aria-label="Reconnect API">↻ Reconnect</button>
   </div>
 `;
@@ -172,6 +175,7 @@ function route({ focusContent = false } = {}) {
   const routeConfig = routes[hash] || routes["#dashboard"];
 
   routeConfig.render();
+  selectService(hash);
   setActiveNav(routes[hash] ? hash : "#dashboard");
   document.title = `${routeConfig.title} — ${APP_CONFIG.appName}`;
   if (focusContent) content.focus({ preventScroll: true });
@@ -220,6 +224,10 @@ window.addEventListener("hashchange", event => {
   route({ focusContent: true });
 });
 
+const selectService = monitorServices(
+  { SID: apiServerHealth, Invoice: invoiceHealth, Payroll: payrollHealth },
+  setApiStatus, document.querySelector("#api-reconnect")
+);
 initMobileNavigation();
 route();
 
@@ -235,7 +243,7 @@ function setApiStatus(label, state = "checking") {
   if (reconnect) {
     reconnect.classList.toggle("hidden", state !== "error");
     reconnect.disabled = state === "checking";
-    reconnect.textContent = state === "checking" ? "↻ Checking..." : "↻ Reconnect";
+    reconnect.textContent = state === "checking" ? "↻ Memeriksa…" : "↻ Reconnect";
   }
 }
 
@@ -246,58 +254,3 @@ window.addEventListener("sid-api-success", (event) => {
 window.addEventListener("sid-api-failure", (event) => {
   console.warn("[API] request failed:", event.detail);
 });
-
-async function checkServerApi() {
-  setApiStatus("Checking Server...", "checking");
-  try {
-    const data = await apiServerHealth();
-
-    console.info("[API] server health:", data);
-    if (data?.status === "ok" && data?.server === "online") {
-      setApiStatus("API Online", "online");
-      return true;
-    }
-    setApiStatus("Server Offline", "error");
-    return false;
-  } catch (error) {
-    setApiStatus("Server Offline", "error");
-    console.warn("[API] server health check failed:", error);
-    return false;
-  }
-}
-
-let healthCheckTimer = null;
-let healthFailureDelay = 30000;
-function scheduleHealthCheck(delay = 30000) {
-  window.clearTimeout(healthCheckTimer);
-  healthCheckTimer = window.setTimeout(async () => {
-    if (document.visibilityState === "hidden") {
-      scheduleHealthCheck(30000);
-      return;
-    }
-    const online = await checkServerApi();
-    if (online) {
-      healthFailureDelay = 30000;
-      scheduleHealthCheck(30000);
-    } else {
-      healthFailureDelay = Math.min(Math.max(healthFailureDelay * 2, 60000), 300000);
-      scheduleHealthCheck(healthFailureDelay);
-    }
-  }, delay);
-}
-
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") scheduleHealthCheck(0);
-});
-
-const reconnectButton = document.querySelector("#api-reconnect");
-if (reconnectButton) {
-  reconnectButton.addEventListener("click", async () => {
-    window.clearTimeout(healthCheckTimer);
-    const online = await checkServerApi();
-    healthFailureDelay = online ? 30000 : 60000;
-    scheduleHealthCheck(online ? 30000 : healthFailureDelay);
-  });
-}
-
-scheduleHealthCheck(0);

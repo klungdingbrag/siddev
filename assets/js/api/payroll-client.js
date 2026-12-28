@@ -119,3 +119,18 @@ export function renderPayrollLogin() {
     '<button class="btn btn-primary btn-sm payroll-save-attendance-btn payroll-login-submit" type="submit" aria-live="polite" aria-busy="false"><span class="payroll-save-spinner" aria-hidden="true"></span><span data-login-label>Masuk</span></button>' +
     '<small>Sesi berakhir otomatis setelah 10 menit.</small></form></section>';
 }
+
+export async function payrollHealth() {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(PAYROLL_GAS_URL + "?action=health", {
+      cache: "no-store", credentials: "omit", signal: controller.signal
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const result = await response.json();
+    return result?.success === true ? result.data : null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}

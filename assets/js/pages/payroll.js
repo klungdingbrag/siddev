@@ -1,5 +1,5 @@
 import { adjustmentPanel, bindAdjustments } from "./payroll-adjustments.js?v=payroll-session-v6c";
-import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=payroll-finalize-v9a";
+import { renderPayrollLogin, payrollApi } from "../api/payroll-client.js?v=service-b7";
 
 const pageRoot = () => document.querySelector("#page-content");
 const cash = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value || 0));
