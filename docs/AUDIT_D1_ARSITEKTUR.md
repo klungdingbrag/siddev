@@ -1,6 +1,6 @@
 # D1 — Audit struktur frontend v1.2.1
 
-**Audit selesai, menunggu tinjauan pemilik.** Acuan [c23377f](https://github.com/klungdingbrag/siddev/commit/c23377f03443ca3f72810b845f184f29b9176f12) di `ui/ux-polish-v3`. Perubahan D1 hanya dokumentasi. Tidak ada permintaan ke GAS atau perubahan data toko.
+**Audit selesai dan disetujui pemilik.** Acuan [c23377f](https://github.com/klungdingbrag/siddev/commit/c23377f03443ca3f72810b845f184f29b9176f12) di `ui/ux-polish-v3`. Perubahan D1 hanya dokumentasi. Tidak ada permintaan ke GAS atau perubahan data toko.
 
 ## Peta tanggung jawab
 

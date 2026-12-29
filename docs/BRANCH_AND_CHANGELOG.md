@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## D2 — Audit versi, aset dan cache
+
+Pemilik menyetujui D1. [Laporan D2](AUDIT_D2_VERSI_ASET_CACHE.md) mengacu pada `215f79b`. Uji Chrome menggunakan data simulasi menemukan risiko pada validasi daftar, waktu cache dan versi impor. Hanya dokumentasi, menunggu review pemilik sebelum D3.
+
 ## D1 — Audit struktur frontend
 
-[Audit D1](AUDIT_D1_ARSITEKTUR.md) selesai dan menunggu review pemilik. Perubahan tahap ini hanya dokumentasi. Acuan `c23377f`. Pemetaan 25 modul JavaScript dan 8 stylesheet mencakup duplikasi, perbedaan perilaku dan risiko perapihan. D2 belum dimulai.
+[Audit D1](AUDIT_D1_ARSITEKTUR.md) disetujui pemilik. Perubahan tahap ini hanya dokumentasi. Acuan `c23377f`. Pemetaan 25 modul JavaScript dan 8 stylesheet mencakup duplikasi, perbedaan perilaku dan risiko perapihan.
 
 ## C6A — Fokus dialog draf Invoice dan penutupan tahap C
 
