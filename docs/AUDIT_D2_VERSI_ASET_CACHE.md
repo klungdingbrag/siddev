@@ -1,6 +1,6 @@
 # D2 — Versi aplikasi, aset dan cache
 
-**Audit selesai, menunggu tinjauan pemilik.** Acuan [215f79b](https://github.com/klungdingbrag/siddev/commit/215f79bc7bea1c22ee2ceb0725cea7c186c005f4) di `ui/ux-polish-v3`. Hanya dokumentasi. Tidak mengubah versi, URL impor, cache, GAS, aplikasi Android atau data toko.
+**Audit selesai dan disetujui pemilik.** Acuan [215f79b](https://github.com/klungdingbrag/siddev/commit/215f79bc7bea1c22ee2ceb0725cea7c186c005f4) di `ui/ux-polish-v3`. Hanya dokumentasi. Tidak mengubah versi, URL impor, cache, GAS, aplikasi Android atau data toko.
 
 ## Kesimpulan dan urutan usulan
 

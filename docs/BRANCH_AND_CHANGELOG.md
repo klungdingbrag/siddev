@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## D3 — Audit GAS, diagnostik dan akses data
+
+D2 disetujui pemilik. [Laporan D3](AUDIT_D3_GAS_AKSES.md) berdasarkan `e155722` mencakup tiga proyek dan 17 berkas GS. Hanya dokumentasi. Izin deployment aktual belum diverifikasi. Menunggu review pemilik sebelum D4.
+
 ## D2 — Audit versi, aset dan cache
 
-Pemilik menyetujui D1. [Laporan D2](AUDIT_D2_VERSI_ASET_CACHE.md) mengacu pada `215f79b`. Uji Chrome menggunakan data simulasi menemukan risiko pada validasi daftar, waktu cache dan versi impor. Hanya dokumentasi, menunggu review pemilik sebelum D3.
+Pemilik menyetujui D1. [Laporan D2](AUDIT_D2_VERSI_ASET_CACHE.md) mengacu pada `215f79b`. Uji Chrome menggunakan data simulasi menemukan risiko pada validasi daftar, waktu cache dan versi impor. Audit D2 disetujui pemilik.
 
 ## D1 — Audit struktur frontend
 

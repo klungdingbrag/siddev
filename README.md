@@ -66,11 +66,11 @@ Urutan perbaikan yang disetujui, dicentang setelah review pemilik
 
 **D. Arsitektur dan pemeliharaan**
 
-[Audit D1](docs/AUDIT_D1_ARSITEKTUR.md) disetujui pemilik. [Audit D2](docs/AUDIT_D2_VERSI_ASET_CACHE.md) selesai dan menunggu review pemilik. Perubahan tahap ini hanya dokumentasi.
+[Audit D1](docs/AUDIT_D1_ARSITEKTUR.md) disetujui pemilik. [Audit D2](docs/AUDIT_D2_VERSI_ASET_CACHE.md) disetujui pemilik. [Audit D3](docs/AUDIT_D3_GAS_AKSES.md) selesai dan menunggu review pemilik. Perubahan tahap ini hanya dokumentasi.
 
 - [x] D1 — Peta modul dan prioritas duplikasi JS/CSS disetujui pemilik.
-- [ ] D2 — Versi, aset, impor dan cache. Prioritas pertama adalah mencegah respons tak dikenal mengganti cache Pelanggan dan Hutang Supplier. Belum ada perubahan aplikasi.
-- [ ] D3 — Audit GAS, diagnostik, perlindungan kredensial dan akses data.
+- [x] D2 — Versi, aset, impor dan cache. Prioritas pertama adalah mencegah respons tak dikenal mengganti cache Pelanggan dan Hutang Supplier. Belum ada perubahan aplikasi.
+- [ ] D3 — Audit GAS, diagnostik, perlindungan kredensial dan akses data. Tinjau izin deployment, keamanan log dan keutuhan draf Invoice sebelum perbaikan.
 - [ ] D4 — Rapikan hanya temuan yang disetujui, dengan uji sebelum dan sesudah tiap perubahan.
 - [ ] D5 — Lengkapi pengujian otomatis fungsi penting.
 - [ ] D6 — Jalankan [checklist regresi](docs/REGRESSION_CHECKLIST.md) dan tinjau kesiapan rilis v1.2.1.
