@@ -66,13 +66,14 @@ Urutan perbaikan yang disetujui, dicentang setelah review pemilik
 
 **D. Arsitektur dan pemeliharaan**
 
-[Audit D1](docs/AUDIT_D1_ARSITEKTUR.md) disetujui pemilik. [Audit D2](docs/AUDIT_D2_VERSI_ASET_CACHE.md) disetujui pemilik. [Audit D3](docs/AUDIT_D3_GAS_AKSES.md) disetujui pemilik. [Peta D4](docs/RENCANA_D4.md) disetujui pemilik. [Verifikasi D4A](docs/AUDIT_D4A.md) menunggu tinjauan pemilik.
+[Audit D1](docs/AUDIT_D1_ARSITEKTUR.md) disetujui pemilik. [Audit D2](docs/AUDIT_D2_VERSI_ASET_CACHE.md) disetujui pemilik. [Audit D3](docs/AUDIT_D3_GAS_AKSES.md) disetujui pemilik. [Peta D4](docs/RENCANA_D4.md) disetujui pemilik. [Verifikasi D4A](docs/AUDIT_D4A.md) disetujui pemilik.
 
 - [x] D1 — Peta modul dan prioritas duplikasi JS/CSS disetujui pemilik.
 - [x] D2 — Versi, aset, impor dan cache. Prioritas pertama adalah mencegah respons tak dikenal mengganti cache Pelanggan dan Hutang Supplier. Belum ada perubahan aplikasi.
 - [x] D3 — Audit GAS, diagnostik, perlindungan kredensial dan akses data disetujui pemilik. Izin aktual masih perlu diverifikasi.
 - [x] D4 — [Peta prioritas D4A–D4I](docs/RENCANA_D4.md) disetujui. Subtahap ditinjau terpisah.
-- [ ] D4A — [Matriks akses](docs/AUDIT_D4A.md) menunggu konfirmasi pemilik. Belum ada perubahan layanan.
+- [x] D4A — [Matriks akses](docs/AUDIT_D4A.md) disetujui. Pemilik mempertahankan API key SID saat ini dan akan menggantinya jika ada indikasi penyalahgunaan. Risiko paparan lama tetap ada.
+- [ ] D4B — [Akses dan log](docs/D4B.md). D4B.1 siap ditinjau, belum di-deploy. D4B.2 menunggu keputusan hak akses. D4B.3 ditunda sesuai keputusan pemilik.
 - [ ] D5 — Lengkapi pengujian otomatis fungsi penting.
 - [ ] D6 — Jalankan [checklist regresi](docs/REGRESSION_CHECKLIST.md) dan tinjau kesiapan rilis v1.2.1.
 

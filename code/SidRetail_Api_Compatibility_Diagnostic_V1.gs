@@ -98,7 +98,9 @@ function runSidRetailApiCompatibilityDiagnosticV1() {
 
       if (rows.length) {
         var fields = Object.keys(rows[0] || {});
-        result.returned_fields = fields;
+        result.returned_fields = fields.filter(function(field) {
+          return check.required.indexOf(field) !== -1;
+        });
         result.missing_fields = check.required.filter(function(field) {
           return fields.indexOf(field) === -1;
         });
@@ -109,7 +111,7 @@ function runSidRetailApiCompatibilityDiagnosticV1() {
       }
     } catch (error) {
       result.status = 'failed';
-      result.error = String(error && error.message ? error.message : error);
+      result.error = sidPublicErrorD4B_(error);
     }
 
     result.duration_ms = Date.now() - checkStartedAt;

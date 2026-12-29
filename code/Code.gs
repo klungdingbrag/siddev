@@ -104,105 +104,47 @@ function sidRetailQuery(query) {
   const url = SID_CONFIG.BASE_URL + encodeURIComponent(apiKey) + '/' +
     encodeURIComponent(trxCode) + '/' + encodeURIComponent(query);
 
-  Logger.log('======================================');
-  Logger.log('SID RETAIL REQUEST');
-  Logger.log('TRX CODE: ' + trxCode);
-  Logger.log('QUERY: ' + query);
-
-  const response = UrlFetchApp.fetch(url, {
-    method: 'get',
-    muteHttpExceptions: true,
-    followRedirects: true
-  });
-
-  const httpCode = response.getResponseCode();
-  const responseText = response.getContentText();
-  const headers = response.getHeaders() || {};
-  const contentTypeKey = Object.keys(headers).find(function(key) {
-    return String(key).toLowerCase() === 'content-type';
-  });
-  const contentType = contentTypeKey
-    ? String(headers[contentTypeKey])
-    : '(tidak tersedia)';
-
-  Logger.log('HTTP CODE: ' + httpCode);
-  Logger.log('CONTENT TYPE: ' + contentType);
-
-  if (!responseText) {
-    throw new Error(
-      'SID Retail tidak memberikan response. HTTP ' + httpCode +
-      ' | Content-Type: ' + contentType
-    );
-  }
-
-  // Periksa status HTTP sebelum parsing agar halaman error gateway/server
-  // tidak salah dilaporkan hanya sebagai JSON tidak valid.
-  if (httpCode < 200 || httpCode >= 300) {
-    const containsHtml = /<!doctype|<html|<body|<br|<title/i.test(responseText);
-    Logger.log('HTTP ERROR BODY LENGTH: ' + responseText.length);
-    Logger.log('HTTP ERROR HTML MARKUP PRESENT: ' + containsHtml);
-    throw new Error(
-      'SID Retail HTTP Error ' + httpCode +
-      ' | Content-Type: ' + contentType +
-      ' | Body length: ' + responseText.length +
-      ' | HTML markup: ' + (containsHtml ? 'yes' : 'no')
-    );
-  }
-
-  let json;
+  const started = Date.now();
+  let reason = 'Koneksi SID Retail gagal.';
   try {
-    json = JSON.parse(responseText);
-  } catch (e) {
-    const parseMessage = String(e && e.message ? e.message : '');
-    const offsetMatch = parseMessage.match(/(?:position|offset)\s+(\d+)/i);
-    const parseOffset = offsetMatch ? Number(offsetMatch[1]) : null;
-    const trimmedResponse = responseText.trim();
-    const firstResponseChar = trimmedResponse.charAt(0);
-    const startsLikeJson = firstResponseChar === '{' || firstResponseChar === '[';
-    const endsLikeJson = trimmedResponse.slice(-1) === '}' ||
-      trimmedResponse.slice(-1) === ']';
-    const containsHtml = /<!doctype|<html|<body|<br|<title/i.test(responseText);
-    // Log JSON structure without exposing customer values in Execution logs.
-    const safePreview = responseText.substring(0, 320)
-      .replace(/("(?:\\.|[^"\\])*"\s*:\s*)"(?:\\.|[^"\\])*(?:"|$)/g, '$1"[REDACTED]"')
-      .replace(/("(?:\\.|[^"\\])*"\s*:\s*)(-?\d+(?:\.\d+)?)/g, '$1[NUMBER]');
+    const response = UrlFetchApp.fetch(url, {
+      method: 'get',
+      muteHttpExceptions: true,
+      followRedirects: true
+    });
+    const httpCode = response.getResponseCode();
+    Logger.log('HTTP CODE: ' + httpCode);
+    const responseText = response.getContentText();
+    if (httpCode < 200 || httpCode >= 300) {
+      reason = 'SID Retail HTTP Error ' + httpCode;
+      throw new Error(reason);
+    }
+    if (!responseText) {
+      reason = 'SID Retail tidak memberikan response.';
+      throw new Error(reason);
+    }
 
-    Logger.log('INVALID JSON SAFE PREVIEW: ' + safePreview);
-    Logger.log('JSON PARSE OFFSET: ' + (parseOffset === null ? '(not reported)' : parseOffset));
-    Logger.log('RESPONSE STARTS LIKE JSON: ' + startsLikeJson);
-    Logger.log('RESPONSE ENDS LIKE JSON: ' + endsLikeJson);
-    Logger.log('HTML MARKUP PRESENT: ' + containsHtml);
-
-    throw new Error(
-      'Response SID Retail bukan JSON valid. HTTP ' + httpCode +
-      ' | Content-Type: ' + contentType +
-      ' | Body length: ' + responseText.length +
-      ' | JSON parse offset: ' + (parseOffset === null ? 'unknown' : parseOffset) +
-      ' | Starts like JSON: ' + (startsLikeJson ? 'yes' : 'no') +
-      ' | Ends like JSON: ' + (endsLikeJson ? 'yes' : 'no') +
-      ' | HTML markup: ' + (containsHtml ? 'yes' : 'no')
-    );
+    // Customer_API_V1 memeriksa frasa ini untuk retry JSON rusak.
+    reason = 'Response SID Retail bukan JSON valid. HTTP ' + httpCode;
+    const json = JSON.parse(responseText);
+    if (json.status && String(json.status).toLowerCase() !== 'success') {
+      const offline = /^server offline$/i.test(String(json.result || json.message || json.error || '').trim());
+      reason = 'SID Retail API ERROR' + (offline ? ' | server offline' : '');
+      throw new Error(reason);
+    }
+    Logger.log('API STATUS: ' + (json.status ? 'success' : '(tidak tersedia)'));
+    return json;
+  } catch (err) {
+    if (reason === 'Koneksi SID Retail gagal.' && /timeout|timed out/i.test(String(err))) {
+      reason = 'Timeout SID Retail';
+    }
+    // Jangan teruskan exception UrlFetchApp, isi respons, URL, atau SQL.
+    const safe = reason + ' | TRX CODE ' + trxCode;
+    Logger.log(safe);
+    throw new Error(safe);
+  } finally {
+    Logger.log('TRX CODE: ' + trxCode + ' | ELAPSED_MS=' + (Date.now() - started));
   }
-
-  Logger.log('API STATUS: ' + (json.status || '(tidak tersedia)'));
-
-  /*
-   * SID Retail dapat mengembalikan HTTP 200 tetapi status API = error.
-   * Error API dilempar agar mekanisme retry membuat kode_trx BARU.
-   */
-  if (json.status && String(json.status).toLowerCase() !== 'success') {
-    const apiMessage =
-      json.result ||
-      json.message ||
-      json.error ||
-      'SID Retail mengembalikan status error.';
-
-    throw new Error(
-      'SID Retail API ERROR | TRX CODE ' + trxCode + ' | ' + apiMessage
-    );
-  }
-
-  return json;
 }
 
 /**
@@ -315,7 +257,7 @@ function getPiutangPelangganLaporan() {
   Logger.log('TOTAL TRANSAKSI OUTSTANDING: ' + transactions.length);
   Logger.log('TOTAL TRANSAKSI TERPROSES: ' + totalTransactions);
   Logger.log('JUMLAH PELANGGAN: ' + data.length);
-  Logger.log('TOTAL PIUTANG: ' + totalPiutang);
+
   Logger.log('TOTAL UNCLASSIFIED: ' + totalUnclassified);
   Logger.log('AGING V3 SELESAI');
   Logger.log('TOTAL WAKTU LAPORAN: ' + ((Date.now() - reportStart) / 1000).toFixed(3) + ' detik');
@@ -359,7 +301,7 @@ function fetchOutstandingSalesInBatches() {
       'ORDER BY kode ' +
       'LIMIT ' + batchSize;
 
-    Logger.log('BATCH ' + batchNo + ' | CURSOR ' + (lastKode || '(awal)'));
+    Logger.log('BATCH ' + batchNo + ' | CURSOR ' + (lastKode ? 'lanjut' : 'awal'));
 
     let result = null;
     let lastError = null;
@@ -373,7 +315,7 @@ function fetchOutstandingSalesInBatches() {
         lastError = error;
         Logger.log(
           'BATCH ' + batchNo + ' | ATTEMPT ' + attempt +
-          ' GAGAL: ' + (error && error.message ? error.message : String(error))
+          ' GAGAL: ' + sidPublicErrorD4B_(error)
         );
 
         if (attempt <= SID_CONFIG.RETRY_COUNT) {
@@ -394,7 +336,7 @@ function fetchOutstandingSalesInBatches() {
     if (!result || result.status !== 'success') {
       throw new Error(
         'Gagal mengambil batch transaksi #' + batchNo + ': ' +
-        JSON.stringify(result)
+        'format respons tidak sesuai'
       );
     }
 
@@ -486,7 +428,7 @@ function getDetailPiutangPelanggan(kodePelanggan) {
     query += 'ORDER BY kode LIMIT ' + limit;
     Logger.log(
       'CUSTOMER PIUTANG DETAIL PAGE START | PAGE=' + pageNo +
-      ' | CURSOR=' + (cursor || '(awal)') +
+      ' | CURSOR=' + (cursor ? 'lanjut' : 'awal') +
       ' | LIMIT=' + limit
     );
 
@@ -494,7 +436,7 @@ function getDetailPiutangPelanggan(kodePelanggan) {
     if (!result || result.status !== 'success') {
       throw new Error(
         'Gagal mengambil halaman detail pelanggan #' + pageNo + ': ' +
-        JSON.stringify(result)
+        'format respons tidak sesuai'
       );
     }
 
@@ -583,13 +525,7 @@ function getDetailPiutangPelanggan(kodePelanggan) {
   try {
     contact = getCustomerContactOnDemand(kode) || contact;
   } catch (contactError) {
-    Logger.log(
-      'DETAIL CONTACT GAGAL | KODE=' + kode +
-      ' | ERROR=' +
-      (contactError && contactError.message
-        ? contactError.message
-        : String(contactError))
-    );
+    Logger.log('CONTACT GAGAL | ' + sidPublicErrorD4B_(contactError));
   }
 
   return {
@@ -640,7 +576,7 @@ function getNotaTransaksi(kodeTransaksi) {
   if (!headerResult || headerResult.status !== 'success') {
     throw new Error(
       'Gagal mengambil header transaksi: ' +
-      JSON.stringify(headerResult)
+      'format respons tidak sesuai'
     );
   }
 
@@ -682,7 +618,7 @@ function getNotaTransaksi(kodeTransaksi) {
   if (!itemResult || itemResult.status !== 'success') {
     throw new Error(
       'Gagal mengambil item transaksi: ' +
-      JSON.stringify(itemResult)
+      'format respons tidak sesuai'
     );
   }
 
@@ -824,7 +760,7 @@ function getCustomerContactOnDemand(kodePelanggan) {
 
   const result = sidRetailQuery(query);
   if (!result || result.status !== 'success') {
-    throw new Error('Gagal mengambil kontak pelanggan: ' + JSON.stringify(result));
+    throw new Error('Gagal mengambil kontak pelanggan: ' + 'format respons tidak sesuai');
   }
 
   const row = Array.isArray(result.data) && result.data.length ? result.data[0] : {};
@@ -1101,7 +1037,7 @@ function stage6AgeLabel_(umurHari) {
 
 function inspectPdfBytes_(bytes, label) {
   if (!bytes || !bytes.length) {
-    Logger.log("PDF INSPECT %s: EMPTY", label);
+    Logger.log("PDF INSPECT: EMPTY");
     return;
   }
 
@@ -1110,9 +1046,9 @@ function inspectPdfBytes_(bytes, label) {
   const tail = text.substring(tailStart);
 
   Logger.log("========================================");
-  Logger.log("PDF INSPECT: %s", label);
+  Logger.log("PDF INSPECT");
   Logger.log("SIZE: %s", bytes.length);
-  Logger.log("HEADER: %s", text.substring(0, 8));
+
   Logger.log("HAS startxref: %s", tail.indexOf("startxref") >= 0);
   Logger.log("HAS %%EOF: %s", tail.indexOf("%%EOF") >= 0);
 
@@ -1121,23 +1057,6 @@ function inspectPdfBytes_(bytes, label) {
 
   Logger.log("startxref INDEX: %s", xrefIndex);
   Logger.log("%%EOF INDEX: %s", eofIndex);
-
-  if (eofIndex >= 0) {
-    Logger.log(
-      "TAIL AROUND EOF:\n%s",
-      text.substring(
-        Math.max(0, eofIndex - 300),
-        eofIndex + 50
-      )
-    );
-  } else {
-    Logger.log(
-      "LAST 1000 BYTES:\n%s",
-      text.substring(
-        Math.max(0, text.length - 1000)
-      )
-    );
-  }
 
   Logger.log("========================================");
 }
@@ -1160,7 +1079,7 @@ function getRingkasanPiutangPelanggan(kodePelanggan) {
   if (!result || result.status !== 'success') {
     throw new Error(
       'Gagal mengambil ringkasan piutang pelanggan: ' +
-      JSON.stringify(result)
+      'format respons tidak sesuai'
     );
   }
 
@@ -1216,13 +1135,7 @@ function getRingkasanPiutangPelanggan(kodePelanggan) {
   try {
     contact = getCustomerContactOnDemand(kode) || contact;
   } catch (contactError) {
-    Logger.log(
-      'STAGE 6 CONTACT GAGAL | KODE=' + kode +
-      ' | ERROR=' +
-      (contactError && contactError.message
-        ? contactError.message
-        : String(contactError))
-    );
+    Logger.log('CONTACT GAGAL | ' + sidPublicErrorD4B_(contactError));
   }
 
   return {
@@ -1253,8 +1166,7 @@ function getSemuaNotaOutstanding(kodePelanggan) {
 
     Logger.log(
       'STAGE 6 DETAIL ' + (index + 1) + '/' +
-      ringkasan.data.length +
-      ' | KODE=' + kodeTransaksi
+      ringkasan.data.length
     );
 
     const nota = getNotaTransaksi(kodeTransaksi);
@@ -1767,19 +1679,12 @@ function getPdfRingkasanPiutangPelanggan(kodePelanggan) {
   Logger.log('TB NUSANTARA - TAHAP 6B');
   Logger.log('PDF RINGKASAN PIUTANG');
   Logger.log('==============================================');
-  Logger.log(
-    'PELANGGAN        : ' + result.nama_pelanggan
-  );
-  Logger.log(
-    'KODE             : ' + result.kode_pelanggan
-  );
+
+
   Logger.log(
     'JUMLAH INVOICE   : ' + result.invoice_count
   );
-  Logger.log(
-    'TOTAL OUTSTANDING: Rp ' +
-    Number(result.total_outstanding).toLocaleString('id-ID')
-  );
+
   Logger.log(
     'PDF SIZE         : ' + result.size_bytes + ' bytes'
   );
@@ -2401,26 +2306,9 @@ function getPdfInvoiceTransaksi(kodeTransaksi) {
   Logger.log('TB NUSANTARA - TAHAP 6C');
   Logger.log('PDF INVOICE TRANSAKSI');
   Logger.log('==============================================');
-  Logger.log('NO. NOTA         : ' + result.kode_transaksi);
-  Logger.log('PELANGGAN        : ' + result.nama_pelanggan);
-  Logger.log('KODE PELANGGAN   : ' + result.kode_pelanggan);
+
   Logger.log('JUMLAH ITEM      : ' + result.item_count);
-  Logger.log(
-    'TOTAL INVOICE    : Rp ' +
-    Number(result.total_invoice).toLocaleString('id-ID')
-  );
-  Logger.log(
-    'BAYAR            : Rp ' +
-    Number(result.bayar).toLocaleString('id-ID')
-  );
-  Logger.log(
-    'ANGSURAN         : Rp ' +
-    Number(result.angsuran).toLocaleString('id-ID')
-  );
-  Logger.log(
-    'SALDO HUTANG     : Rp ' +
-    Number(result.saldo_hutang).toLocaleString('id-ID')
-  );
+
   Logger.log('PDF SIZE         : ' + result.size_bytes + ' bytes');
   Logger.log('MIME TYPE        : ' + result.mime_type);
   Logger.log(
@@ -3215,24 +3103,10 @@ function getPdfSemuaDetailPiutang(kodePelanggan) {
   Logger.log('TB NUSANTARA - TAHAP 6D');
   Logger.log('PDF SEMUA DETAIL PIUTANG');
   Logger.log('==============================================');
-  Logger.log('PELANGGAN        : ' + result.nama_pelanggan);
-  Logger.log('KODE             : ' + result.kode_pelanggan);
+
+
   Logger.log('JUMLAH INVOICE   : ' + result.invoice_count);
-  Logger.log(
-    'TOTAL OUTSTANDING: Rp ' +
-    Number(result.total_outstanding)
-      .toLocaleString('id-ID')
-  );
-  Logger.log(
-    'TOTAL CALCULATED : Rp ' +
-    Number(result.calculated_total)
-      .toLocaleString('id-ID')
-  );
-  Logger.log(
-    'SELISIH          : Rp ' +
-    Number(result.validation_difference)
-      .toLocaleString('id-ID')
-  );
+
   Logger.log('PDF SIZE         : ' + result.size_bytes + ' bytes');
   Logger.log('MIME TYPE        : ' + result.mime_type);
   Logger.log(
@@ -3443,7 +3317,7 @@ function getNotaTransaksiUntukPiutangPdf(kodeTransaksi) {
       headerResult.status !== 'success') {
     throw new Error(
       'Gagal mengambil header nota ' + kode + ': ' +
-      JSON.stringify(headerResult)
+      'format respons tidak sesuai'
     );
   }
 
@@ -3477,7 +3351,7 @@ function getNotaTransaksiUntukPiutangPdf(kodeTransaksi) {
       itemResult.status !== 'success') {
     throw new Error(
       'Gagal mengambil item nota ' + kode + ': ' +
-      JSON.stringify(itemResult)
+      'format respons tidak sesuai'
     );
   }
 
@@ -3545,13 +3419,7 @@ function getNotaTransaksiUntukPiutangPdf(kodeTransaksi) {
     Math.abs(selisihJumlah) <= 0.01;
 
   if (!jumlahItemMatch) {
-    Logger.log(
-      'WARNING 6D.1 V2: jumlah header berbeda dengan ' +
-      'SUM item untuk ' + kode +
-      '. jumlah=' + jumlah +
-      ', sum_item=' + totalItem +
-      ', selisih=' + selisihJumlah
-    );
+    Logger.log('WARNING 6D.1 V2: jumlah header dan item berbeda.');
   }
 
   /*
@@ -3674,8 +3542,7 @@ function getSemuaNotaOutstanding_6D1(kodePelanggan) {
     Logger.log(
       'STAGE 6D.1 DETAIL ' +
       (index + 1) + '/' +
-      ringkasan.data.length +
-      ' | KODE=' + kodeTransaksi
+      ringkasan.data.length
     );
 
     const nota =
@@ -4622,39 +4489,8 @@ function getPdfSemuaDetailPiutang_6D1(kodePelanggan) {
   );
 
   Logger.log(
-    'PELANGGAN        : ' +
-    result.nama_pelanggan
-  );
-
-  Logger.log(
-    'KODE             : ' +
-    result.kode_pelanggan
-  );
-
-  Logger.log(
     'JUMLAH INVOICE   : ' +
     result.invoice_count
-  );
-
-  Logger.log(
-    'TOTAL OUTSTANDING: Rp ' +
-    Number(
-      result.total_outstanding
-    ).toLocaleString('id-ID')
-  );
-
-  Logger.log(
-    'TOTAL CALCULATED : Rp ' +
-    Number(
-      result.calculated_total
-    ).toLocaleString('id-ID')
-  );
-
-  Logger.log(
-    'SELISIH          : Rp ' +
-    Number(
-      result.validation_difference
-    ).toLocaleString('id-ID')
   );
 
   Logger.log(
@@ -5149,7 +4985,7 @@ function getSemuaNotaOutstanding_6D2(kodePelanggan) {
 
     Logger.log(
       'STAGE 6D.2 DETAIL ' + (index + 1) + '/' +
-      ringkasan.data.length + ' | KODE=' + kodeTransaksi
+      ringkasan.data.length
     );
 
     const nota = getNotaTransaksiUntukPiutangPdf(kodeTransaksi);
@@ -5270,6 +5106,15 @@ inspectPdfBytes_(
  *   JSON dikirim ke frontend dengan byte yang diterima frontend.
  */
 
+function sidPublicErrorD4B_(error) {
+  const message = String(error && error.message || '');
+  // Ambil hanya kategori tetap serta nomor transaksi dari pembungkus retry.
+  const match = message.match(/(?:SID Retail HTTP Error \d{3}|Response SID Retail bukan JSON valid\. HTTP \d{3}|Timeout SID Retail|Koneksi SID Retail gagal\.|SID Retail tidak memberikan response\.|SID Retail API ERROR(?: \| server offline)?) \| TRX CODE \d+$/);
+  if (match) return match[0];
+  if (/^(?:Body POST harus berupa JSON valid\.|Action pdfPiutang6D2Job(?:Start|Process|Status) hanya menerima POST\.|Parameter [a-z_]+ wajib diisi\.|Kode (?:pelanggan|transaksi) (?:kosong|tidak valid)\.)$/.test(message)) return message;
+  return 'Permintaan SID Retail gagal. Periksa data dan status layanan.';
+}
+
 function apiV1Handle_(e, method) {
   try {
     var request = apiV1ParseRequest_(e, method);
@@ -5300,11 +5145,12 @@ function apiV1Handle_(e, method) {
       data: result
     });
   } catch (err) {
-    console.error(err && err.stack ? err.stack : err);
+    var safeMessage = sidPublicErrorD4B_(err);
+    console.error(safeMessage);
     return apiV1Json_({
       success: false,
       api_version: 'v1',
-      error: err && err.message ? err.message : String(err)
+      error: safeMessage
     });
   }
 }
@@ -5717,7 +5563,7 @@ function apiV1Pdf6D2WithFingerprint_(kodePelanggan) {
   } catch (err) {
     throw new Error(
       'Gagal decode pdf_base64 untuk fingerprint PDF 6D.2: ' +
-      (err && err.message ? err.message : String(err))
+      sidPublicErrorD4B_(err)
     );
   }
 
@@ -5775,9 +5621,6 @@ function apiV1Pdf6D2WithFingerprint_(kodePelanggan) {
     'TB NUSANTARA - PDF 6D.2 TRANSPORT FINGERPRINT'
   );
   console.log(
-    'KODE PELANGGAN: ' + kodePelanggan
-  );
-  console.log(
     'REPORTED SIZE : ' + reportedSize
   );
   console.log(
@@ -5787,9 +5630,6 @@ function apiV1Pdf6D2WithFingerprint_(kodePelanggan) {
     'BASE64 LENGTH : ' + base64.length
   );
   console.log(
-    'SHA256        : ' + sha256
-  );
-  console.log(
     'HEADER OK     : ' + headerOk
   );
   console.log(
@@ -5797,15 +5637,6 @@ function apiV1Pdf6D2WithFingerprint_(kodePelanggan) {
   );
   console.log(
     'EOF           : ' + (eofIndex >= 0)
-  );
-  console.log(
-    'BASE64 HEAD   : ' + fingerprint.base64_head
-  );
-  console.log(
-    'BASE64 TAIL   : ' + fingerprint.base64_tail
-  );
-  console.log(
-    'PDF TAIL      : ' + fingerprint.pdf_tail
   );
   console.log(
     '=============================================='
@@ -5997,7 +5828,7 @@ function diagnosePiutangBatchLatencyV1() {
       });
     } catch (error) {
       const elapsedMs = Date.now() - queryStartedAt;
-      const message = error && error.message ? error.message : String(error);
+      const message = sidPublicErrorD4B_(error);
 
       Logger.log(
         'PIUTANG BATCH SIZE TEST FAILED | LIMIT=' + limit +
@@ -6059,7 +5890,7 @@ function getPiutangPelangganPageV1_(cursor, limit) {
   query += 'ORDER BY kode LIMIT ' + (pageSize + 1);
 
   Logger.log(
-    'PIUTANG PAGE START | CURSOR=' + (normalizedCursor || '(awal)') +
+    'PIUTANG PAGE START | CURSOR=' + (normalizedCursor ? 'lanjut' : 'awal') +
     ' | PAGE_SIZE=' + pageSize
   );
 
@@ -6094,7 +5925,7 @@ function getPiutangPelangganPageV1_(cursor, limit) {
   report.page_rows = transactions.length;
 
   Logger.log(
-    'PIUTANG PAGE COMPLETE | CURSOR=' + (normalizedCursor || '(awal)') +
+    'PIUTANG PAGE COMPLETE | CURSOR=' + (normalizedCursor ? 'lanjut' : 'awal') +
     ' | ROWS=' + transactions.length +
     ' | HAS_MORE=' + hasMore +
     ' | NEXT_CURSOR=' + (nextCursor || '(none)') +

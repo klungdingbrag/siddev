@@ -61,9 +61,8 @@ function startPiutangPdf6D2JobV1(kodePelanggan, requestId) {
     );
 
     Logger.log(
-      'PIUTANG PDF JOB START | JOB=%s | CUSTOMER=%s | NOTA=%s | SUMMARY_MS=%s',
-      manifestFile.getId(),
-      kode,
+      'PIUTANG PDF JOB START | NOTA=%s | SUMMARY_MS=%s',
+
       summary.data.length,
       Date.now() - started
     );
@@ -165,8 +164,7 @@ function processPiutangPdf6D2JobV1(jobId) {
     savePiutangPdfJobManifestV1_(manifestFile, manifest);
 
     Logger.log(
-      'PIUTANG PDF JOB CHECKPOINT | JOB=%s | PROGRESS=%s/%s | BATCH_MS=%s',
-      manifestFile.getId(),
+      'PIUTANG PDF JOB CHECKPOINT | PROGRESS=%s/%s | BATCH_MS=%s',
       manifest.cursor,
       manifest.total,
       Date.now() - batchStarted
@@ -301,10 +299,8 @@ function finalizePiutangPdf6D2JobV1_(context) {
   }
 
   Logger.log(
-    'PIUTANG PDF JOB SELESAI | JOB=%s | NOTA=%s | SALDO=%s | HTML_MS=%s | PDF_BYTE=%s | TOTAL_MS=%s',
-    manifestFile.getId(),
+    'PIUTANG PDF JOB SELESAI | NOTA=%s | HTML_MS=%s | PDF_BYTE=%s | TOTAL_MS=%s',
     invoices.length,
-    detailOutstanding,
     htmlMs,
     manifest.pdf_size_bytes || 0,
     manifest.final_duration_ms
@@ -440,7 +436,7 @@ function runDiagnosticPdfPiutang2607024ToPrivateDrive() {
   }
 
   if (manifest.status === 'completed') {
-    Logger.log('DIAGNOSTIK SUDAH SELESAI | PDF: %s', manifest.pdf_file_url);
+    Logger.log('PDF privat selesai.');
     return manifest;
   }
 
@@ -462,10 +458,8 @@ function runDiagnosticPdfPiutang2607024ToPrivateDrive() {
   if (manifest.status === 'ready_to_render') {
     manifest = pdfPiutangDiagnosticFinalize_(manifest);
     Logger.log(
-      'PDF SELESAI | DURASI EKSEKUSI INI: %s ms | URL: %s',
-      Date.now() - startedAt,
-      manifest.pdf_file_url
-    );
+      'PDF SELESAI | DURASI EKSEKUSI INI: %s ms',
+      Date.now() - startedAt);
     return manifest;
   }
 
@@ -474,7 +468,7 @@ function runDiagnosticPdfPiutang2607024ToPrivateDrive() {
 
 function pdfPiutangDiagnosticStart_(customerCode) {
   var started = Date.now();
-  Logger.log('===== MEMULAI DIAGNOSTIK PIUTANG 2607024 =====');
+  Logger.log('===== MEMULAI DIAGNOSTIK PIUTANG =====');
   Logger.log('MODE: READ ONLY SID | PDF AKHIR: SATU FILE UTUH | DRIVE: PRIVAT');
 
   var summaryStarted = Date.now();
@@ -486,11 +480,9 @@ function pdfPiutangDiagnosticStart_(customerCode) {
   }
 
   Logger.log(
-    'TAHAP RINGKASAN: %s ms | NOTA=%s | TOTAL OUTSTANDING=%s',
+    'TAHAP RINGKASAN: %s ms | NOTA=%s',
     summaryMs,
-    summary.count,
-    summary.total_outstanding
-  );
+    summary.count);
 
   var folder = getOrCreatePrivatePdfPiutangDiagnosticFolder_();
   var manifest = {
@@ -516,8 +508,7 @@ function pdfPiutangDiagnosticStart_(customerCode) {
   );
 
   Logger.log(
-    'CHECKPOINT DIMULAI | FOLDER PRIVAT: %s | DURASI AWAL: %s ms',
-    folder.getUrl(),
+    'CHECKPOINT DIMULAI | DURASI AWAL: %s ms',
     Date.now() - started
   );
   return manifest;
@@ -630,11 +621,8 @@ function pdfPiutangDiagnosticFinalize_(manifest) {
   }
 
   Logger.log(
-    'REKONSILIASI: NOTA=%s | OUTSTANDING=%s | SELISIH=%s',
-    invoices.length,
-    detailOutstanding,
-    difference
-  );
+    'REKONSILIASI: NOTA=%s',
+    invoices.length);
 
   var reportStarted = Date.now();
   var report = stage6d2BuildReportHtml_({
@@ -707,16 +695,12 @@ function pdfPiutangDiagnosticFinalize_(manifest) {
   pdfPiutangDiagnosticSaveManifest_(manifest);
 
   Logger.log(
-    'TAHAP SIMPAN DRIVE: %s ms | FILE=%s',
-    driveSaveMs,
-    pdfFile.getName()
-  );
-  Logger.log('PDF PRIVAT: %s', pdfFile.getUrl());
+    'TAHAP SIMPAN DRIVE: %s ms',
+    driveSaveMs);
+  Logger.log('PDF privat selesai.');
   Logger.log(
-    'TOTAL AKHIR: %s ms | VALIDASI SALDO: %s',
-    Date.now() - started,
-    difference
-  );
+    'TOTAL AKHIR: %s ms',
+    Date.now() - started);
   return manifest;
 }
 

@@ -1,6 +1,6 @@
 # D4A — Verifikasi lingkungan dan akses
 
-Menunggu tinjauan pemilik. Acuan `fe72a95` di `ui/ux-polish-v3` dan [audit kode D3](AUDIT_D3_GAS_AKSES.md).
+Disetujui pemilik. Pemeriksaan yang tersisa tetap terbuka di [D4B](D4B.md). Acuan `fe72a95` di `ui/ux-polish-v3` dan [audit kode D3](AUDIT_D3_GAS_AKSES.md).
 
 ## Bukti pemeriksaan
 
@@ -20,9 +20,9 @@ Ketiga Spreadsheet hasil pencarian nama proyek dan folder yang cocok dengan nama
 
 [Web app yang berjalan sebagai pemilik](https://developers.google.com/apps-script/guides/web#permissions) dapat menjalankan fungsi dengan hak pemilik. Izin Drive saja tidak membatasi pemanggil aplikasi. Prioritaskan peninjauan operasi tulis Invoice dan akses data SID. Hasil ini tidak membuktikan penyalahgunaan.
 
-- [ ] Pemilik mengonfirmasi apakah kunci SID yang pernah muncul di log sudah diganti dan kunci lama dinonaktifkan. Cukup status, tanpa nilai kunci.
+- [x] Pemilik mengonfirmasi bahwa kunci SID belum diganti. Rotasi ditunda sampai ada indikasi penyalahgunaan. Sanitasi log baru tidak menghapus paparan sebelumnya.
 - [ ] Pemilik menentukan layanan yang boleh dibaca dan diubah oleh admin. Usulan awal, pengelolaan deployment, kunci dan izin tetap pada pemilik. Akses Payroll diberikan tersendiri.
 - [ ] Konfirmasi kebutuhan web dan APK termasuk akses laporan. Terapkan aturan per peran yang sama pada kedua klien jika disetujui.
 - [ ] Cocokkan penyimpanan dan hak editor serta pembaca log secara privat sebelum menyimpulkan akses sudah sesuai.
 
-Tidak ada perubahan kode, izin, deployment atau data yang perlu dipulihkan. Tunggu persetujuan pemilik sebelum tahap berikutnya.
+Tidak ada perubahan kode, izin, deployment atau data yang perlu dipulihkan. Pemilik mengizinkan tahap D4B.

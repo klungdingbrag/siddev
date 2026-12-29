@@ -22,7 +22,7 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.mode === "bridge") {
     const nonce = String(e.parameter.nonce || "");
     if (!/^[A-Za-z0-9_-]{16,80}$/.test(nonce)) {
-      throw new Error("Nonce bridge tidak valid.");
+      throw invoiceValidationError_("Nonce bridge tidak valid.");
     }
     const template = HtmlService.createTemplateFromFile("Bridge");
     template.allowedOrigin = INV_ALLOWED_PARENT_ORIGIN;
@@ -73,7 +73,7 @@ function doPost(e) {
     if (action === "saveBonusProject") return invoiceApiSuccess_(saveBonusProject(body));
     if (action === "saveBonusNote") return invoiceApiSuccess_(saveBonusNote(body));
     if (action === "saveBonusPaymentChecked") {
-      if (!body.operationId) throw new Error("ID operasi pembayaran wajib diisi.");
+      if (!body.operationId) throw invoiceValidationError_("ID operasi pembayaran wajib diisi.");
       return invoiceApiSuccess_(saveBonusPayment(body));
     }
     if (action === "saveBonusPayment") return invoiceApiSuccess_(saveBonusPayment(body));
@@ -94,10 +94,19 @@ function invoiceApiSuccess_(data) {
   return invoiceJsonResponse_({ success: true, data: data });
 }
 
+// Hanya validasi yang dibuat aplikasi boleh diteruskan ke browser.
+function invoiceValidationError_(message) {
+  const error = new Error(message);
+  error.invoiceValidation = true;
+  return error;
+}
+
 function invoiceApiError_(error) {
   return invoiceJsonResponse_({
     success: false,
-    message: error && error.message ? error.message : String(error)
+    message: error && error.invoiceValidation === true
+      ? error.message
+      : "Permintaan gagal. Periksa data terbaru sebelum mencoba kembali."
   });
 }
 
@@ -174,7 +183,7 @@ function invoiceGetSheets_() {
   const invoices = spreadsheet.getSheetByName("Invoices");
   const items = spreadsheet.getSheetByName("InvoiceItems");
   if (!invoices || !items) {
-    throw new Error("Sheet belum tersedia. Jalankan setupInvoiceSpreadsheet() terlebih dahulu.");
+    throw invoiceValidationError_("Sheet belum tersedia. Jalankan setupInvoiceSpreadsheet() terlebih dahulu.");
   }
   return { spreadsheet: spreadsheet, invoices: invoices, items: items };
 }
@@ -211,25 +220,25 @@ function invoiceFindRow_(sheet, headerName, value) {
 
 function invoiceText_(value, maxLength, label, required) {
   const text = String(value == null ? "" : value).trim();
-  if (required && !text) throw new Error(label + " wajib diisi.");
-  if (text.length > maxLength) throw new Error(label + " maksimal " + maxLength + " karakter.");
+  if (required && !text) throw invoiceValidationError_(label + " wajib diisi.");
+  if (text.length > maxLength) throw invoiceValidationError_(label + " maksimal " + maxLength + " karakter.");
   return text;
 }
 
 function invoiceNumber_(value, label, minimum) {
   if (typeof value === "string" && !value.trim()) {
-    throw new Error(label + " harus berupa angka.");
+    throw invoiceValidationError_(label + " harus berupa angka.");
   }
   const number = Number(value);
   if (!Number.isFinite(number) || number < minimum) {
-    throw new Error(label + " tidak valid.");
+    throw invoiceValidationError_(label + " tidak valid.");
   }
   return number;
 }
 
 function invoiceBuildPayload_(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new Error("Data invoice tidak valid.");
+    throw invoiceValidationError_("Data invoice tidak valid.");
   }
 
   const invoiceDate = invoiceText_(payload.invoiceDate, 10, "Tanggal invoice", true);
@@ -237,7 +246,7 @@ function invoiceBuildPayload_(payload) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(invoiceDate) ||
       isNaN(parsedInvoiceDate.getTime()) ||
       parsedInvoiceDate.toISOString().slice(0, 10) !== invoiceDate) {
-    throw new Error("Tanggal invoice harus berupa tanggal valid dengan format YYYY-MM-DD.");
+    throw invoiceValidationError_("Tanggal invoice harus berupa tanggal valid dengan format YYYY-MM-DD.");
   }
 
   const rawItems = Array.isArray(payload.items) ? payload.items : [];
@@ -249,19 +258,19 @@ function invoiceBuildPayload_(payload) {
 
     // Empty UI rows are ignored; partially entered rows are rejected.
     if (!name && (rawPrice === "" || rawPrice == null)) return null;
-    if (!name) throw new Error("Nama barang baris " + (index + 1) + " wajib diisi.");
+    if (!name) throw invoiceValidationError_("Nama barang baris " + (index + 1) + " wajib diisi.");
     const qty = invoiceNumber_(rawQty, "Qty baris " + (index + 1), 0.000001);
     const price = invoiceNumber_(rawPrice, "Harga baris " + (index + 1), 0);
     const normalizedPrice = Math.round(price);
     const amount = Math.round(qty * normalizedPrice);
-    if (!Number.isSafeInteger(amount)) throw new Error("Jumlah barang terlalu besar.");
+    if (!Number.isSafeInteger(amount)) throw invoiceValidationError_("Jumlah barang terlalu besar.");
     return { name: name, qty: qty, unit: unit, price: normalizedPrice, amount: amount };
   }).filter(function (item) { return item !== null; });
 
-  if (!items.length) throw new Error("Tambahkan minimal satu barang yang valid.");
+  if (!items.length) throw invoiceValidationError_("Tambahkan minimal satu barang yang valid.");
 
   const subtotalGross = items.reduce(function (sum, item) { return sum + item.amount; }, 0);
-  if (!Number.isSafeInteger(subtotalGross)) throw new Error("Subtotal invoice terlalu besar.");
+  if (!Number.isSafeInteger(subtotalGross)) throw invoiceValidationError_("Subtotal invoice terlalu besar.");
   const dpp = Math.round(subtotalGross / (1 + INV_VAT_INCLUDED_RATE));
   const ppn = subtotalGross - dpp;
   const pphEnabled = payload.pphEnabled === true;
@@ -367,11 +376,11 @@ function saveInvoice(payload) {
     const row = data.invoiceId
       ? invoiceFindRow_(invoiceSheet, "invoice_id", data.invoiceId)
       : -1;
-    if (data.invoiceId && row < 0) throw new Error("Invoice yang akan diperbarui tidak ditemukan.");
+    if (data.invoiceId && row < 0) throw invoiceValidationError_("Invoice yang akan diperbarui tidak ditemukan.");
 
     const duplicateNumberRow = invoiceFindRow_(invoiceSheet, "invoice_number", data.invoiceNumber);
     if (duplicateNumberRow > 0 && duplicateNumberRow !== row) {
-      throw new Error("Nomor invoice sudah digunakan.");
+      throw invoiceValidationError_("Nomor invoice sudah digunakan.");
     }
 
     const invoiceId = row > 0 ? data.invoiceId : Utilities.getUuid();
@@ -462,32 +471,32 @@ function invoiceGetNipponPriceSheet_() {
   const spreadsheet = invoiceGetSpreadsheet_();
   const sheet = spreadsheet.getSheetByName("NipponPriceList");
   if (!sheet) {
-    throw new Error("Sheet NipponPriceList belum tersedia. Jalankan setupNipponPriceListSheet().");
+    throw invoiceValidationError_("Sheet NipponPriceList belum tersedia. Jalankan setupNipponPriceListSheet().");
   }
   if (!sheet.getLastRow()) {
-    throw new Error("Sheet NipponPriceList belum memiliki header. Jalankan setupNipponPriceListSheet().");
+    throw invoiceValidationError_("Sheet NipponPriceList belum memiliki header. Jalankan setupNipponPriceListSheet().");
   }
   const headers = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), NIPPON_PRICE_HEADERS.length))
     .getDisplayValues()[0]
     .slice(0, NIPPON_PRICE_HEADERS.length);
   if (NIPPON_PRICE_HEADERS.some(function (header, index) { return headers[index] !== header; })) {
-    throw new Error("Header NipponPriceList tidak sesuai dengan skema aplikasi.");
+    throw invoiceValidationError_("Header NipponPriceList tidak sesuai dengan skema aplikasi.");
   }
   return sheet;
 }
 
 function nipponPriceText_(value, label, maxLength) {
   const text = String(value == null ? "" : value).trim();
-  if (!text) throw new Error(label + " wajib diisi.");
-  if (text.length > maxLength) throw new Error(label + " maksimal " + maxLength + " karakter.");
+  if (!text) throw invoiceValidationError_(label + " wajib diisi.");
+  if (text.length > maxLength) throw invoiceValidationError_(label + " maksimal " + maxLength + " karakter.");
   return text;
 }
 
 function nipponPriceMoney_(value) {
-  if (typeof value === "string" && !value.trim()) throw new Error("HPP dasar wajib diisi.");
+  if (typeof value === "string" && !value.trim()) throw invoiceValidationError_("HPP dasar wajib diisi.");
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0 || amount > Number.MAX_SAFE_INTEGER) {
-    throw new Error("HPP dasar harus berupa angka lebih besar dari 0.");
+    throw invoiceValidationError_("HPP dasar harus berupa angka lebih besar dari 0.");
   }
   return Math.round(amount);
 }
@@ -525,7 +534,7 @@ function listNipponPrices(searchText, limit) {
 
 function saveNipponPrice(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new Error("Data produk Nippon Paint tidak valid.");
+    throw invoiceValidationError_("Data produk Nippon Paint tidak valid.");
   }
   const productName = nipponPriceText_(payload.productName, "Nama barang", 180);
   const size = nipponPriceText_(payload.size, "Ukuran/kemasan", 80);
@@ -551,11 +560,11 @@ function saveNipponPrice(payload) {
       const sameProduct = String(row[map.product_name] || "").trim().toLocaleLowerCase("id-ID") === productName.toLocaleLowerCase("id-ID");
       const sameSize = String(row[map.size] || "").trim().toLocaleLowerCase("id-ID") === size.toLocaleLowerCase("id-ID");
       if (row[map.active] !== false && sameProduct && sameSize && (!priceId || existingId !== priceId)) {
-        throw new Error("Produk dengan nama dan ukuran yang sama sudah terdaftar.");
+        throw invoiceValidationError_("Produk dengan nama dan ukuran yang sama sudah terdaftar.");
       }
     });
 
-    if (priceId && targetRow < 0) throw new Error("Data produk Nippon Paint tidak ditemukan.");
+    if (priceId && targetRow < 0) throw invoiceValidationError_("Data produk Nippon Paint tidak ditemukan.");
     const id = priceId || ("NPP-" + Utilities.getUuid());
     const values = [id, productName, size, baseCost, true, createdAt, now];
     if (targetRow > 0) {
@@ -623,19 +632,19 @@ function bonusRows_(key, sheet) {
 
 function bonusText_(value, label, maxLength, required) {
   const text = String(value == null ? "" : value).trim();
-  if (required && !text) throw new Error(label + " wajib diisi.");
-  if (text.length > maxLength) throw new Error(label + " maksimal " + maxLength + " karakter.");
+  if (required && !text) throw invoiceValidationError_(label + " wajib diisi.");
+  if (text.length > maxLength) throw invoiceValidationError_(label + " maksimal " + maxLength + " karakter.");
   return text;
 }
 
 function bonusMoney_(value, label, allowZero) {
   if (typeof value === "string" && !value.trim()) {
     if (allowZero) return 0;
-    throw new Error(label + " wajib diisi.");
+    throw invoiceValidationError_(label + " wajib diisi.");
   }
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount < 0 || (!allowZero && amount === 0) || amount > Number.MAX_SAFE_INTEGER) {
-    throw new Error(label + " tidak valid.");
+    throw invoiceValidationError_(label + " tidak valid.");
   }
   return Math.round(amount);
 }
@@ -645,7 +654,7 @@ function bonusDate_(value, label) {
   const date = new Date(text + "T00:00:00Z");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || isNaN(date.getTime()) ||
       date.toISOString().slice(0, 10) !== text) {
-    throw new Error(label + " harus memakai tanggal valid YYYY-MM-DD.");
+    throw invoiceValidationError_(label + " harus memakai tanggal valid YYYY-MM-DD.");
   }
   return text;
 }
@@ -840,7 +849,7 @@ function getBonusDashboard(periodId) {
 }
 
 function saveBonusWorker(payload) {
-  if (!payload || typeof payload !== "object") throw new Error("Data tukang tidak valid.");
+  if (!payload || typeof payload !== "object") throw invoiceValidationError_("Data tukang tidak valid.");
   const workerId = String(payload.workerId || "").trim();
   const name = bonusText_(payload.name, "Nama tukang", 180, true);
   const address = bonusText_(payload.address, "Alamat", 500, false);
@@ -850,7 +859,7 @@ function saveBonusWorker(payload) {
     const map = invoiceHeaderMap_(sheet);
     const rows = bonusRows_("workers", sheet);
     const existing = workerId ? bonusFindById_(rows, "worker_id", workerId) : null;
-    if (workerId && !existing) throw new Error("Data tukang tidak ditemukan.");
+    if (workerId && !existing) throw invoiceValidationError_("Data tukang tidak ditemukan.");
     const now = new Date();
     const id = workerId || bonusId_("TUK");
     const values = [id, name, address, phone, true, existing ? existing.created_at : now, now];
@@ -861,7 +870,7 @@ function saveBonusWorker(payload) {
 }
 
 function saveBonusProject(payload) {
-  if (!payload || typeof payload !== "object") throw new Error("Data proyek tidak valid.");
+  if (!payload || typeof payload !== "object") throw invoiceValidationError_("Data proyek tidak valid.");
   const projectId = String(payload.projectId || "").trim();
   const workerId = bonusText_(payload.workerId, "Tukang", 100, true);
   const customerName = bonusText_(payload.customerName, "Nama konsumen", 180, true);
@@ -871,13 +880,13 @@ function saveBonusProject(payload) {
     const sheets = bonusTukangSheets_();
     const workers = bonusRows_("workers", sheets.workers);
     const worker = bonusFindById_(workers, "worker_id", workerId);
-    if (!worker || worker.active === false) throw new Error("Tukang aktif tidak ditemukan.");
+    if (!worker || worker.active === false) throw invoiceValidationError_("Tukang aktif tidak ditemukan.");
     const sheet = sheets.projects, map = invoiceHeaderMap_(sheet), rows = bonusRows_("projects", sheet);
     const existing = projectId ? bonusFindById_(rows, "project_id", projectId) : null;
-    if (projectId && !existing) throw new Error("Proyek tidak ditemukan.");
+    if (projectId && !existing) throw invoiceValidationError_("Proyek tidak ditemukan.");
     if (existing && String(existing.worker_id) !== workerId) {
       const linkedNotes = bonusRows_("notes", sheets.notes).some(function (note) { return String(note.project_id) === projectId; });
-      if (linkedNotes) throw new Error("Tukang proyek tidak dapat diganti setelah nota dicatat.");
+      if (linkedNotes) throw invoiceValidationError_("Tukang proyek tidak dapat diganti setelah nota dicatat.");
     }
     const duplicate = rows.find(function (row) {
       return row.active !== false &&
@@ -886,7 +895,7 @@ function saveBonusProject(payload) {
         String(row.project_name || "").toLowerCase() === projectName.toLowerCase() &&
         String(row.project_id) !== projectId;
     });
-    if (duplicate) throw new Error("Konsumen/proyek ini sudah tercatat untuk tukang tersebut.");
+    if (duplicate) throw invoiceValidationError_("Konsumen/proyek ini sudah tercatat untuk tukang tersebut.");
     const now = new Date(), id = projectId || bonusId_("PRJ");
     const values = [id, workerId, customerName, customerCode, projectName, true, existing ? existing.created_at : now, now];
     if (existing) sheet.getRange(existing._row, 1, 1, values.length).setValues([values]);
@@ -896,7 +905,7 @@ function saveBonusProject(payload) {
 }
 
 function saveBonusNote(payload) {
-  if (!payload || typeof payload !== "object") throw new Error("Data nota tidak valid.");
+  if (!payload || typeof payload !== "object") throw invoiceValidationError_("Data nota tidak valid.");
   const noteId = String(payload.noteId || "").trim();
   const projectId = bonusText_(payload.projectId, "Proyek", 100, true);
   const noteNumber = bonusText_(payload.noteNumber, "Nomor nota", 100, true);
@@ -904,22 +913,22 @@ function saveBonusNote(payload) {
   const totalPurchase = bonusMoney_(payload.totalPurchase, "Total belanja", false);
   return invoiceWithLock_(function () {
     const sheets = bonusTukangSheets_(), projectRows = bonusRows_("projects", sheets.projects);
-    if (!bonusFindById_(projectRows, "project_id", projectId)) throw new Error("Konsumen/proyek tidak ditemukan.");
+    if (!bonusFindById_(projectRows, "project_id", projectId)) throw invoiceValidationError_("Konsumen/proyek tidak ditemukan.");
     const sheet = sheets.notes, rows = bonusRows_("notes", sheet);
     const existing = noteId ? bonusFindById_(rows, "note_id", noteId) : null;
-    if (noteId && !existing) throw new Error("Nota tidak ditemukan.");
+    if (noteId && !existing) throw invoiceValidationError_("Nota tidak ditemukan.");
     if (existing && String(existing.bonus_realization_id || "").trim()) {
-      throw new Error("Nota sudah masuk realisasi bonus dan tidak dapat diedit.");
+      throw invoiceValidationError_("Nota sudah masuk realisasi bonus dan tidak dapat diedit.");
     }
     const duplicate = rows.find(function (row) {
       return String(row.note_number || "").toLowerCase() === noteNumber.toLowerCase() && String(row.note_id) !== noteId;
     });
-    if (duplicate) throw new Error("Nomor nota sudah pernah dicatat.");
+    if (duplicate) throw invoiceValidationError_("Nomor nota sudah pernah dicatat.");
     if (existing) {
       const oldPaid = bonusRows_("payments", sheets.payments)
         .filter(function (payment) { return String(payment.note_id) === noteId; })
         .reduce(function (sum, payment) { return sum + Number(payment.amount || 0); }, 0);
-      if (totalPurchase < oldPaid) throw new Error("Total nota tidak boleh kurang dari pembayaran yang sudah dicatat.");
+      if (totalPurchase < oldPaid) throw invoiceValidationError_("Total nota tidak boleh kurang dari pembayaran yang sudah dicatat.");
     }
     const now = new Date(), id = noteId || bonusId_("NOT");
     const values = [id, projectId, noteNumber, noteDate, totalPurchase, existing ? existing.bonus_realization_id : "", existing ? existing.created_at : now, now];
@@ -930,7 +939,7 @@ function saveBonusNote(payload) {
 }
 
 function saveBonusPayment(payload) {
-  if (!payload || typeof payload !== "object") throw new Error("Data pembayaran tidak valid.");
+  if (!payload || typeof payload !== "object") throw invoiceValidationError_("Data pembayaran tidak valid.");
   const noteId = bonusText_(payload.noteId, "Nota", 100, true);
   const paymentDate = bonusDate_(payload.paymentDate, "Tanggal pembayaran");
   const amount = bonusMoney_(payload.amount, "Jumlah pembayaran", false);
@@ -939,7 +948,7 @@ function saveBonusPayment(payload) {
   const operation = payload.operationId;
   if (operation !== undefined && (typeof operation !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operation))) {
-    throw new Error("ID operasi pembayaran tidak valid.");
+    throw invoiceValidationError_("ID operasi pembayaran tidak valid.");
   }
   const paymentId = operation ? "BYR-B1-" + operation.toLowerCase() : "";
   return invoiceWithLock_(function () {
@@ -954,19 +963,19 @@ function saveBonusPayment(payload) {
         : String(date);
       if (String(previous.note_id) !== noteId || Number(previous.amount) !== amount ||
           day !== paymentDate || String(previous.reference == null ? "" : previous.reference) !== reference) {
-        throw new Error("ID pembayaran sudah digunakan untuk data berbeda. Periksa riwayat nota.");
+        throw invoiceValidationError_("ID pembayaran sudah digunakan untuk data berbeda. Periksa riwayat nota.");
       }
       return { paymentId: paymentId, noteId: noteId, paymentDate: paymentDate,
         amount: amount, reference: reference, replayed: true };
     }
     const note = bonusFindById_(bonusRows_("notes", sheets.notes), "note_id", noteId);
-    if (!note) throw new Error("Nota tidak ditemukan.");
-    if (String(note.bonus_realization_id || "").trim()) throw new Error("Nota sudah menerima realisasi bonus.");
+    if (!note) throw invoiceValidationError_("Nota tidak ditemukan.");
+    if (String(note.bonus_realization_id || "").trim()) throw invoiceValidationError_("Nota sudah menerima realisasi bonus.");
     const paid = payments
       .filter(function (row) { return String(row.note_id) === noteId; })
       .reduce(function (sum, row) { return sum + Number(row.amount || 0); }, 0);
     if (paid + amount > Number(note.total_purchase || 0)) {
-      throw new Error("Pembayaran melebihi sisa nota sebesar " + Math.max(0, Number(note.total_purchase || 0) - paid) + ".");
+      throw invoiceValidationError_("Pembayaran melebihi sisa nota.");
     }
     const id = paymentId || bonusId_("BYR"), now = new Date();
     sheets.payments.appendRow([id, noteId, paymentDate, amount, reference, now]);
@@ -976,27 +985,27 @@ function saveBonusPayment(payload) {
 }
 
 function saveBonusPeriod(payload) {
-  if (!payload || typeof payload !== "object") throw new Error("Data periode tidak valid.");
+  if (!payload || typeof payload !== "object") throw invoiceValidationError_("Data periode tidak valid.");
   const year = Number(payload.eidYear);
-  if (!Number.isInteger(year) || year < 2020 || year > 2100) throw new Error("Tahun Lebaran tidak valid.");
+  if (!Number.isInteger(year) || year < 2020 || year > 2100) throw invoiceValidationError_("Tahun Lebaran tidak valid.");
   const eidDate = bonusDate_(payload.eidDate, "Tanggal Lebaran");
-  if (Number(eidDate.slice(0, 4)) !== year) throw new Error("Tahun tanggal Lebaran harus sama dengan tahun periode.");
+  if (Number(eidDate.slice(0, 4)) !== year) throw invoiceValidationError_("Tahun tanggal Lebaran harus sama dengan tahun periode.");
   const days = Number(payload.payoutDaysBefore);
-  if (days !== 7 && days !== 10) throw new Error("Pembagian bonus dipilih 7 atau 10 hari sebelum Lebaran.");
+  if (days !== 7 && days !== 10) throw invoiceValidationError_("Pembagian bonus dipilih 7 atau 10 hari sebelum Lebaran.");
   const rate = Number(payload.bonusRatePercent);
-  if (!Number.isFinite(rate) || rate <= 0 || rate > 100) throw new Error("Persentase bonus harus lebih dari 0 dan maksimal 100.");
+  if (!Number.isFinite(rate) || rate <= 0 || rate > 100) throw invoiceValidationError_("Persentase bonus harus lebih dari 0 dan maksimal 100.");
   const payoutDate = bonusPayoutDate_(eidDate, days);
   return invoiceWithLock_(function () {
     const sheets = bonusTukangSheets_(), sheet = sheets.periods, rows = bonusRows_("periods", sheet);
     const existing = rows.find(function (row) { return Number(row.eid_year) === year; }) || null;
     const latestYear = rows.reduce(function (max, row) { return Math.max(max, Number(row.eid_year) || 0); }, 0);
-    if (!existing && year < latestYear) throw new Error("Periode baru harus lebih baru dari periode yang sudah tersimpan.");
-    if (existing && String(existing.status) === "CLOSED") throw new Error("Periode lama sudah ditutup dan tidak dapat dibuka kembali.");
+    if (!existing && year < latestYear) throw invoiceValidationError_("Periode baru harus lebih baru dari periode yang sudah tersimpan.");
+    if (existing && String(existing.status) === "CLOSED") throw invoiceValidationError_("Periode lama sudah ditutup dan tidak dapat dibuka kembali.");
     const id = existing ? String(existing.period_id) : ("EID-" + year);
     const realizations = bonusRows_("realizations", sheets.realizations)
       .filter(function (row) { return String(row.period_id) === id; });
     if (realizations.length && Number(existing.bonus_rate_percent) !== rate) {
-      throw new Error("Tarif periode sudah dipakai dalam realisasi bonus dan tidak dapat diubah.");
+      throw invoiceValidationError_("Tarif periode sudah dipakai dalam realisasi bonus dan tidak dapat diubah.");
     }
     rows.forEach(function (row) {
       if (String(row.period_id) !== id && String(row.status) === "OPEN" && Number(row.eid_year) < year) {
@@ -1017,7 +1026,7 @@ function saveBonusPeriod(payload) {
 }
 
 function payBonusWorker(payload) {
-  if (!payload || typeof payload !== "object") throw new Error("Data pembayaran bonus tidak valid.");
+  if (!payload || typeof payload !== "object") throw invoiceValidationError_("Data pembayaran bonus tidak valid.");
   const periodId = bonusText_(payload.periodId, "Periode", 100, true);
   const workerId = bonusText_(payload.workerId, "Tukang", 100, true);
   const payoutDate = bonusDate_(payload.payoutDate, "Tanggal pembayaran bonus");
@@ -1026,13 +1035,13 @@ function payBonusWorker(payload) {
   return invoiceWithLock_(function () {
     const sheets = bonusTukangSheets_();
     const periodRow = bonusFindById_(bonusRows_("periods", sheets.periods), "period_id", periodId);
-    if (!periodRow || String(periodRow.status) !== "OPEN") throw new Error("Periode bonus tidak aktif untuk pencatatan pembayaran.");
-    if (payoutDate > bonusIsoDate_(periodRow.eid_date)) throw new Error("Tanggal pembayaran bonus harus sebelum atau pada tanggal Lebaran.");
+    if (!periodRow || String(periodRow.status) !== "OPEN") throw invoiceValidationError_("Periode bonus tidak aktif untuk pencatatan pembayaran.");
+    if (payoutDate > bonusIsoDate_(periodRow.eid_date)) throw invoiceValidationError_("Tanggal pembayaran bonus harus sebelum atau pada tanggal Lebaran.");
     const dashboard = bonusBuildDashboard_(periodRow);
     const worker = dashboard.workers.find(function (item) { return item.workerId === workerId; });
-    if (!worker) throw new Error("Tukang tidak ditemukan.");
+    if (!worker) throw invoiceValidationError_("Tukang tidak ditemukan.");
     const eligible = worker.projects.filter(function (project) { return project.status === "ELIGIBLE"; });
-    if (!eligible.length) throw new Error("Belum ada proyek dengan seluruh nota lunas dan bonus layak dibayar.");
+    if (!eligible.length) throw invoiceValidationError_("Belum ada proyek dengan seluruh nota lunas dan bonus layak dibayar.");
     const noteRows = bonusRows_("notes", sheets.notes);
     const noteMap = invoiceHeaderMap_(sheets.notes);
     const now = new Date(), created = [];

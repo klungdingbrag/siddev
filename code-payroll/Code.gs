@@ -52,7 +52,7 @@ function doPost(e) {
     return payrollJson_({ success: true, data: result });
   } catch (error) {
     var code = error && error.payrollCode ? error.payrollCode : "PAYROLL_REQUEST_FAILED";
-    var message = error && error.message ? error.message : "Permintaan Payroll gagal.";
+    var message = error && error.payrollCode && error.message ? error.message : "Permintaan Payroll gagal.";
     return payrollJson_({ success: false, code: code, message: message });
   }
 }
@@ -1076,7 +1076,11 @@ function auditPayrollAdvances7A() {
     var findings = [];
     issues.forEach(function(codes, week) { findings.push({ weekStart: week, issues: Array.from(codes) }); });
     var result = { periodsChecked: periods.size, detailsChecked: rows.length, affectedPeriods: findings.length, findings: findings };
-    Logger.log(JSON.stringify(result));
+    Logger.log(JSON.stringify({
+      periodsChecked: result.periodsChecked,
+      detailsChecked: result.detailsChecked,
+      affectedPeriods: result.affectedPeriods
+    }));
     return result;
   });
 }
@@ -1217,7 +1221,11 @@ function auditPayrollPayments6A() {
       if (issues.length) findings.push({ periodId: id, issues: issues });
     });
     var result = { periodsChecked: groups.size, affectedPeriods: findings.length, findings: findings };
-    Logger.log(JSON.stringify(result));
+    Logger.log(JSON.stringify({
+      periodsChecked: result.periodsChecked,
+      detailsChecked: result.detailsChecked,
+      affectedPeriods: result.affectedPeriods
+    }));
     return result;
   });
 }

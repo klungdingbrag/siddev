@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## D4B.1 — Sanitasi log dan kesalahan
+
+D4A disetujui. Pemilik mempertahankan kunci SID. [D4B](D4B.md) mencakup penanganan error tiga proyek GAS dan tes dengan data tiruan. Belum mengubah deployment maupun izin.
+
 ## D4A — Pemeriksaan akses
 
 Pemilik menyetujui rencana D4. [Matriks D4A](AUDIT_D4A.md) mencatat versi aktif, cakupan verifikasi dan keputusan yang masih terbuka. Hanya dokumentasi. D4B belum dimulai.
