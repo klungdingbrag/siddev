@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## D1 — Audit struktur frontend
+
+[Audit D1](AUDIT_D1_ARSITEKTUR.md) selesai dan menunggu review pemilik. Perubahan tahap ini hanya dokumentasi. Acuan `c23377f`. Pemetaan 25 modul JavaScript dan 8 stylesheet mencakup duplikasi, perbedaan perilaku dan risiko perapihan. D2 belum dimulai.
+
 ## C6A — Fokus dialog draf Invoice dan penutupan tahap C
 
 Pemilik menyetujui seluruh tahap C. Rilis v1.2.1 masih dalam pengembangan.

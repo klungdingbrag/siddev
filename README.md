@@ -66,9 +66,14 @@ Urutan perbaikan yang disetujui, dicentang setelah review pemilik
 
 **D. Arsitektur dan pemeliharaan**
 
-- [ ] Petakan duplikasi JavaScript dan CSS serta tanggung jawab modul besar sebelum mengusulkan perubahan.
-- [ ] Periksa versi aset, pembaruan cache, berkas GAS, diagnostik, perlindungan kredensial dan akses data.
-- [ ] Tambahkan pengujian otomatis untuk fungsi penting dan jalankan [checklist regresi](docs/REGRESSION_CHECKLIST.md).
+[Audit D1](docs/AUDIT_D1_ARSITEKTUR.md) selesai dan menunggu review pemilik. Perubahan tahap ini hanya dokumentasi.
+
+- [ ] D1 — Tinjau peta modul dan duplikasi JS/CSS, lalu konfirmasi prioritas.
+- [ ] D2 — Audit versi aplikasi, aset, impor dan pembaruan cache.
+- [ ] D3 — Audit GAS, diagnostik, perlindungan kredensial dan akses data.
+- [ ] D4 — Rapikan hanya temuan yang disetujui, dengan uji sebelum dan sesudah tiap perubahan.
+- [ ] D5 — Lengkapi pengujian otomatis fungsi penting.
+- [ ] D6 — Jalankan [checklist regresi](docs/REGRESSION_CHECKLIST.md) dan tinjau kesiapan rilis v1.2.1.
 
 ### Audit B — performa dan keandalan v1.2.1
 
