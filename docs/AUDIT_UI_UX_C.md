@@ -1,6 +1,6 @@
 # Tahap C · Audit konsistensi UI/UX
 
-Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1, C2 dan C3 disetujui. C3A disetujui. C4 disetujui. C5 disetujui. C6 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1, C2 dan C3 disetujui. C3A disetujui. C4 disetujui. C5 disetujui. C6 disetujui. C6A menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
 
 ## Cara pemeriksaan
 
@@ -75,9 +75,17 @@ Dashboard menampilkan Refresh, beberapa halaman memakai simbol ↻, Payroll mema
 
 Judul yang diukur pada 10 halaman menggunakan Inter 28 px berbobot 700 di desktop. Barang memakai 26 px. Pertahankan palet dan font dasar. Periksa apakah Barang memang perlu diselaraskan. Dashboard menampilkan label dan waktu panel, sedangkan kartu daftar menggunakan status dan ringkasan berbeda. Pertahankan pembedaan nilai nol, data kosong, data lama dan kegagalan. Pada sampel Nippon, nama panjang membungkus dalam kartu ponsel. Di tablet, tinggi pencarian menggeser tabel ke bawah. Tinjau kolom nominal rata kanan, lebar aksi, angka panjang dan pencarian tanpa hasil dengan data simulasi berisi sebelum mengubah CSS bersama.
 
+### C6A · Fokus dialog draf Invoice
+
+[2b75955](https://github.com/klungdingbrag/siddev/commit/2b75955f52e079eb8ced7a9805ec8786be2ae66f) menjaga fokus Tab dan Shift+Tab di dialog Buka Draft Invoice. Menunggu review pemilik.
+
+Pencarian menerima fokus saat dialog dibuka. Saat daftar kosong, sedang dimuat atau gagal, Tab menuju Tutup lalu kembali ke pencarian. Jika ada hasil, Tab melewati kartu draf sebelum kembali ke Tutup. Shift+Tab menelusuri arah sebaliknya. Respons daftar tidak mengambil alih fokus. Escape dan Tutup mengembalikan fokus ke Buka Draft. Alur pemilihan draf dan penyimpanan tetap.
+
+[Regresi Chrome](../tools/check-regression-c6.cjs) lulus dengan data simulasi di 390, 768 dan 1440 px, termasuk daftar kosong, gagal, satu kartu, serta PDF Invoice satu halaman pada desktop. Lulus pula 58 tes otomatis, 22 skenario simpan dan Escape Piutang di tiga lebar. Kunci aset `invoice-focus-c6a`. Tidak ada perubahan GAS, CSS atau perhitungan.
+
 ### C6 · Regresi akhir
 
-[3b5e6b4](https://github.com/klungdingbrag/siddev/commit/3b5e6b4da64cfd4d6282eed1a38216e4034d417d) menguji 11 rute pada 390, 768 dan 1440 px dengan data simulasi. Saat daftar draf Invoice kosong, Tab dari pencarian menghasilkan fokus BODY di Chrome. Menunggu review pemilik.
+[3b5e6b4](https://github.com/klungdingbrag/siddev/commit/3b5e6b4da64cfd4d6282eed1a38216e4034d417d) menguji 11 rute pada 390, 768 dan 1440 px dengan data simulasi. Saat daftar draf Invoice kosong, Tab dari pencarian menghasilkan fokus BODY di Chrome. Pemilik menyetujui C6.
 
 Acuan `f5cbc8f`. Tidak ada perubahan runtime atau GAS. Jalankan `node --test tests/*.cjs tests/*.js` dan setiap `tools/check-*.cjs` dengan Chrome dan playwright-core. [Skrip C6](../tools/check-regression-c6.cjs) mencegat seluruh permintaan halaman dan memakai data sintetis.
 

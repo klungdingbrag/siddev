@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## C6A — Fokus dialog draf Invoice
+
+[2b75955](https://github.com/klungdingbrag/siddev/commit/2b75955f52e079eb8ced7a9805ec8786be2ae66f) menjaga fokus Tab dan Shift+Tab di dialog Buka Draft Invoice. Menunggu review pemilik. [Hasil pengujian](AUDIT_UI_UX_C.md).
+
 ## C6 — Regresi akhir
 
-C5 disetujui. [3b5e6b4](https://github.com/klungdingbrag/siddev/commit/3b5e6b4da64cfd4d6282eed1a38216e4034d417d) menguji 11 rute pada 390, 768 dan 1440 px dengan data simulasi. Saat daftar draf Invoice kosong, Tab dari pencarian menghasilkan fokus BODY di Chrome. Menunggu review pemilik. [Hasil dan batas pengujian](AUDIT_UI_UX_C.md).
+C5 disetujui. [3b5e6b4](https://github.com/klungdingbrag/siddev/commit/3b5e6b4da64cfd4d6282eed1a38216e4034d417d) menguji 11 rute pada 390, 768 dan 1440 px dengan data simulasi. Saat daftar draf Invoice kosong, Tab dari pencarian menghasilkan fokus BODY di Chrome. Pemilik menyetujui C6. [Hasil dan batas pengujian](AUDIT_UI_UX_C.md).
 
 ## C5 — Hierarki visual, kartu dan tabel
 
