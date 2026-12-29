@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## D4 — Rencana perbaikan untuk tinjauan pemilik
+
+D3 disetujui. [Peta D4](RENCANA_D4.md) menggabungkan temuan D1–D3, kriteria penerimaan, kebutuhan deployment dan langkah pemulihan. Belum ada pelaksanaan D4.
+
 ## D3 — Audit GAS, diagnostik dan akses data
 
-D2 disetujui pemilik. [Laporan D3](AUDIT_D3_GAS_AKSES.md) berdasarkan `e155722` mencakup tiga proyek dan 17 berkas GS. Hanya dokumentasi. Izin deployment aktual belum diverifikasi. Menunggu review pemilik sebelum D4.
+D2 disetujui pemilik. [Laporan D3](AUDIT_D3_GAS_AKSES.md) berdasarkan `e155722` mencakup tiga proyek dan 17 berkas GS. Hanya dokumentasi. Izin deployment aktual belum diverifikasi. Pemilik menyetujui hasil audit D3.
 
 ## D2 — Audit versi, aset dan cache
 
