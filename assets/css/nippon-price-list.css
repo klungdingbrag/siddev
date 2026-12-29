@@ -95,3 +95,24 @@
 @media screen and (max-width: 800px) {
   .nippon-toolbar .search-box { flex: none; width: 100%; max-width: none; min-width: 0; }
 }
+
+/* C5: reserve space for amounts and both actions without changing other lists. */
+@media screen and (min-width: 1101px) {
+  #nippon-table-wrap th:first-child { width: auto; }
+  #nippon-table-wrap th:nth-child(3) { width: 174px; text-align: right; }
+  #nippon-table-wrap th:nth-child(4) { text-align: right; }
+  #nippon-table-wrap th:last-child { width: 184px; text-align: center; }
+  .nippon-table .nippon-row-actions { justify-content: center; }
+}
+
+@media screen and (max-width: 1100px) {
+  .nippon-product-card { grid-template-columns: minmax(0, 1fr); }
+  .nippon-product-card-title span { max-width: 40%; overflow-wrap: anywhere; }
+  .nippon-product-card-cost { flex-wrap: wrap; row-gap: 4px; }
+  .nippon-product-card-cost strong { margin-left: auto; }
+}
+
+@media screen and (max-width: 600px) {
+  .nippon-product-card-title { flex-direction: column; gap: 4px; }
+  .nippon-product-card-title span { max-width: 100%; }
+}
