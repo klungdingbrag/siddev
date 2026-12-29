@@ -1,6 +1,6 @@
 # Tahap C · Audit konsistensi UI/UX
 
-Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1, C2 dan C3 disetujui. C3A disetujui. C4 disetujui. C5 disetujui. C6 disetujui. C6A menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. **Tahap C ditutup.** Pemilik menyetujui C1–C6 termasuk C3A dan C6A. Tahap berikutnya adalah audit arsitektur dan pemeliharaan (D).
 
 ## Cara pemeriksaan
 
@@ -77,7 +77,7 @@ Judul yang diukur pada 10 halaman menggunakan Inter 28 px berbobot 700 di deskto
 
 ### C6A · Fokus dialog draf Invoice
 
-[2b75955](https://github.com/klungdingbrag/siddev/commit/2b75955f52e079eb8ced7a9805ec8786be2ae66f) menjaga fokus Tab dan Shift+Tab di dialog Buka Draft Invoice. Menunggu review pemilik.
+[2b75955](https://github.com/klungdingbrag/siddev/commit/2b75955f52e079eb8ced7a9805ec8786be2ae66f) menjaga fokus Tab dan Shift+Tab di dialog Buka Draft Invoice. Pemilik mengonfirmasi fokus keyboard berjalan normal.
 
 Pencarian menerima fokus saat dialog dibuka. Saat daftar kosong, sedang dimuat atau gagal, Tab menuju Tutup lalu kembali ke pencarian. Jika ada hasil, Tab melewati kartu draf sebelum kembali ke Tutup. Shift+Tab menelusuri arah sebaliknya. Respons daftar tidak mengambil alih fokus. Escape dan Tutup mengembalikan fokus ke Buka Draft. Alur pemilihan draf dan penyimpanan tetap.
 

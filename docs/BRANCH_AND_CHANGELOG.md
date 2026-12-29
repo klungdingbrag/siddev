@@ -1,8 +1,10 @@
 # Alur Branch dan Catatan Perubahan
 
-## C6A — Fokus dialog draf Invoice
+## C6A — Fokus dialog draf Invoice dan penutupan tahap C
 
-[2b75955](https://github.com/klungdingbrag/siddev/commit/2b75955f52e079eb8ced7a9805ec8786be2ae66f) menjaga fokus Tab dan Shift+Tab di dialog Buka Draft Invoice. Menunggu review pemilik. [Hasil pengujian](AUDIT_UI_UX_C.md).
+Pemilik menyetujui seluruh tahap C. Rilis v1.2.1 masih dalam pengembangan.
+
+[2b75955](https://github.com/klungdingbrag/siddev/commit/2b75955f52e079eb8ced7a9805ec8786be2ae66f) menjaga fokus Tab dan Shift+Tab di dialog Buka Draft Invoice. Pemilik mengonfirmasi fokus keyboard berjalan normal. [Hasil pengujian](AUDIT_UI_UX_C.md).
 
 ## C6 — Regresi akhir
 

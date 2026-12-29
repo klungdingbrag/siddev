@@ -47,7 +47,7 @@
 
 **C. Konsistensi UI/UX**
 
-[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Urutan disetujui. C1, C2 dan C3 disetujui. C3A disetujui. C4 disetujui. C5 disetujui. C6 disetujui. C6A menunggu review pemilik.
+[Audit awal tahap C](docs/AUDIT_UI_UX_C.md) selesai pada 9c30826. Pemeriksaan memakai data simulasi. Urutan disetujui. **Tahap C ditutup.** Pemilik menyetujui C1–C6 termasuk C3A dan C6A. Tahap berikutnya adalah audit arsitektur dan pemeliharaan (D).
 
 - [x] Bandingkan Refresh dengan pola Payroll, animasi tombol simpan serta notifikasi sukses, gagal dan peringatan.
 - [x] Audit font, ikon, kartu, tabel, jarak, indikator pemuatan dan tampilan ketika data kosong.
@@ -62,7 +62,7 @@ Urutan perbaikan yang disetujui, dicentang setelah review pemilik
 - [x] C4 — Tombol simpan dan notifikasi. [11f43ed](https://github.com/klungdingbrag/siddev/commit/11f43ed45a76a99afc89069871523a81a9c43c97) memakai aset `save-c4`. Invoice menampilkan hasil simpan di dekat tombol tanpa alert ganda. Nippon dan Bonus Tukang membedakan hasil simpan dari kegagalan memuat ulang daftar. Periksa data sebelum mencoba lagi jika hasil belum pasti. Payroll, GAS dan mekanisme pengiriman tetap. Pemilik mengonfirmasi hasil normal.
 - [x] C5 — Hierarki visual, kartu dan tabel. [c6d3b58](https://github.com/klungdingbrag/siddev/commit/c6d3b5848bf1b2b398e6fcb4e0ac8ecadd73e88d) merapikan kartu dan tabel Price List Nippon. Kemasan di bawah nama pada layar sampai 600 px, HPP rata kanan, serta Hitung HPP dan Edit sejajar di desktop. Pemilik mengonfirmasi C5 berjalan normal.
 - [x] C6 — Regresi responsif, modal dan cetak. [3b5e6b4](https://github.com/klungdingbrag/siddev/commit/3b5e6b4da64cfd4d6282eed1a38216e4034d417d) menguji 11 rute pada 390, 768 dan 1440 px dengan data simulasi. Saat daftar draf Invoice kosong, Tab dari pencarian menghasilkan fokus BODY di Chrome. Pemilik menyetujui C6.
-- [ ] C6A — [2b75955](https://github.com/klungdingbrag/siddev/commit/2b75955f52e079eb8ced7a9805ec8786be2ae66f) menjaga fokus Tab dan Shift+Tab di dialog Buka Draft Invoice. Menunggu review pemilik.
+- [x] C6A — [2b75955](https://github.com/klungdingbrag/siddev/commit/2b75955f52e079eb8ced7a9805ec8786be2ae66f) menjaga fokus Tab dan Shift+Tab di dialog Buka Draft Invoice. Pemilik mengonfirmasi fokus keyboard berjalan normal.
 
 **D. Arsitektur dan pemeliharaan**
 
