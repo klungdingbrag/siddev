@@ -1,8 +1,12 @@
 # Alur Branch dan Catatan Perubahan
 
+## C6 — Regresi akhir
+
+C5 disetujui. [3b5e6b4](https://github.com/klungdingbrag/siddev/commit/3b5e6b4da64cfd4d6282eed1a38216e4034d417d) menguji 11 rute pada 390, 768 dan 1440 px dengan data simulasi. Saat daftar draf Invoice kosong, Tab dari pencarian menghasilkan fokus BODY di Chrome. Menunggu review pemilik. [Hasil dan batas pengujian](AUDIT_UI_UX_C.md).
+
 ## C5 — Hierarki visual, kartu dan tabel
 
-Pemilik menyetujui C4. [c6d3b58](https://github.com/klungdingbrag/siddev/commit/c6d3b5848bf1b2b398e6fcb4e0ac8ecadd73e88d) merapikan kartu dan tabel Price List Nippon. Kemasan di bawah nama pada layar sampai 600 px, HPP rata kanan, serta Hitung HPP dan Edit sejajar di desktop. Menunggu review pemilik sebelum C6.
+Pemilik menyetujui C4. [c6d3b58](https://github.com/klungdingbrag/siddev/commit/c6d3b5848bf1b2b398e6fcb4e0ac8ecadd73e88d) merapikan kartu dan tabel Price List Nippon. Kemasan di bawah nama pada layar sampai 600 px, HPP rata kanan, serta Hitung HPP dan Edit sejajar di desktop. Pemilik mengonfirmasi C5 berjalan normal.
 
 [Uji Chrome](../tools/check-layout-c5.cjs) memakai data simulasi berisi nama panjang, kemasan panjang, nominal 12 digit dan pencarian tanpa hasil. Pada 360 px ruang nama bertambah dari 83 ke 284 px. Pada 1101 dan 1200 px kedua tombol kini satu baris. Lulus 13 lebar layar per halaman untuk Nippon dan Tabungan serta 58 tes regresi. Tabungan menjadi pembanding tanpa perubahan. Data Barang masih halaman penanda sehingga judulnya dipertahankan. Perubahan tampilan terbatas pada CSS layar Nippon dengan kunci aset `layout-c5`. Tidak ada perubahan JavaScript aplikasi, GAS, cache data atau aturan cetak.
 

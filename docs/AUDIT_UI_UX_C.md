@@ -1,6 +1,6 @@
 # Tahap C · Audit konsistensi UI/UX
 
-Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1, C2 dan C3 disetujui. C3A disetujui. C4 disetujui. C5 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
+Acuan [9c30826](https://github.com/klungdingbrag/siddev/commit/9c30826c46f3ca643aadc96b73c7e1dbb179d8fe) di `ui/ux-polish-v3`. Pemilik menyetujui B7A. Audit dan urutan disetujui. C1, C2 dan C3 disetujui. C3A disetujui. C4 disetujui. C5 disetujui. C6 menunggu review pemilik. Setelah tiap perbaikan, catat commit, uji ulang dan tunggu review pemilik sebelum mencentang tahap.
 
 ## Cara pemeriksaan
 
@@ -67,7 +67,7 @@ Dashboard menampilkan Refresh, beberapa halaman memakai simbol ↻, Payroll mema
 
 ### C5 · Hierarki, kartu dan tabel
 
-[c6d3b58](https://github.com/klungdingbrag/siddev/commit/c6d3b5848bf1b2b398e6fcb4e0ac8ecadd73e88d) merapikan kartu dan tabel Price List Nippon. Kemasan di bawah nama pada layar sampai 600 px, HPP rata kanan, serta Hitung HPP dan Edit sejajar di desktop. Menunggu review pemilik sebelum C6.
+[c6d3b58](https://github.com/klungdingbrag/siddev/commit/c6d3b5848bf1b2b398e6fcb4e0ac8ecadd73e88d) merapikan kartu dan tabel Price List Nippon. Kemasan di bawah nama pada layar sampai 600 px, HPP rata kanan, serta Hitung HPP dan Edit sejajar di desktop. Pemilik mengonfirmasi C5 berjalan normal.
 
 [Uji Chrome](../tools/check-layout-c5.cjs) memakai data simulasi berisi nama panjang, kemasan panjang, nominal 12 digit dan pencarian tanpa hasil. Pada 360 px ruang nama bertambah dari 83 ke 284 px. Pada 1101 dan 1200 px kedua tombol kini satu baris. Lulus 13 lebar layar per halaman untuk Nippon dan Tabungan serta 58 tes regresi. Tabungan menjadi pembanding tanpa perubahan. Data Barang masih halaman penanda sehingga judulnya dipertahankan. Perubahan tampilan terbatas pada CSS layar Nippon dengan kunci aset `layout-c5`. Tidak ada perubahan JavaScript aplikasi, GAS, cache data atau aturan cetak.
 
@@ -76,5 +76,17 @@ Dashboard menampilkan Refresh, beberapa halaman memakai simbol ↻, Payroll mema
 Judul yang diukur pada 10 halaman menggunakan Inter 28 px berbobot 700 di desktop. Barang memakai 26 px. Pertahankan palet dan font dasar. Periksa apakah Barang memang perlu diselaraskan. Dashboard menampilkan label dan waktu panel, sedangkan kartu daftar menggunakan status dan ringkasan berbeda. Pertahankan pembedaan nilai nol, data kosong, data lama dan kegagalan. Pada sampel Nippon, nama panjang membungkus dalam kartu ponsel. Di tablet, tinggi pencarian menggeser tabel ke bawah. Tinjau kolom nominal rata kanan, lebar aksi, angka panjang dan pencarian tanpa hasil dengan data simulasi berisi sebelum mengubah CSS bersama.
 
 ### C6 · Regresi akhir
+
+[3b5e6b4](https://github.com/klungdingbrag/siddev/commit/3b5e6b4da64cfd4d6282eed1a38216e4034d417d) menguji 11 rute pada 390, 768 dan 1440 px dengan data simulasi. Saat daftar draf Invoice kosong, Tab dari pencarian menghasilkan fokus BODY di Chrome. Menunggu review pemilik.
+
+Acuan `f5cbc8f`. Tidak ada perubahan runtime atau GAS. Jalankan `node --test tests/*.cjs tests/*.js` dan setiap `tools/check-*.cjs` dengan Chrome dan playwright-core. [Skrip C6](../tools/check-regression-c6.cjs) mencegat seluruh permintaan halaman dan memakai data sintetis.
+
+- 58 tes regresi lulus. Pengujian sebelumnya lulus kembali untuk Escape Piutang (3 lebar), toolbar (48 kombinasi), Refresh (24), simpan (22) dan kartu/tabel (26).
+- 33 kombinasi rute dan lebar menampilkan konten tanpa halaman melebar atau error JavaScript tak tertangani. Barang tetap halaman penanda. Kalkulator memformat 111000 menjadi 111.000.
+- Delapan tombol Refresh kembali aktif setelah simulasi respons gagal lalu percobaan manual dengan respons sukses. Jeda simulasi 260 ms. Uji ini tidak memvalidasi saldo produksi atau latensi SID Retail.
+- Nippon membuka fokus di Tutup, Tab ke nama produk dan Tab dari Simpan kembali ke Tutup. Invoice berisi draf mengarahkan Tab dari pencarian ke kartu pertama. Pada daftar kosong, periksa apakah fokus berpindah ke kontrol browser. Escape mengembalikan fokus ke pemicu pada kedua dialog. Tidak ada perubahan pada navigasi keyboard.
+- Invoice satu barang menghasilkan satu halaman PDF A4 potret. Tampilan media cetak memperlihatkan logo, kop, tabel, ringkasan, rekening dan dua garis tanda tangan sejajar. Belum diuji perangkat fisik, TM-U220B, Surat Jalan beberapa halaman, PDF GAS atau seluruh alur akun produksi.
+
+**Rencana awal**
 
 Ulangi 11 halaman, keyboard, modal, status kosong, lambat, gagal dan pemulihan. Di sampel awal, fokus Invoice masuk ke pencarian draf, Nippon ke tombol tutup. Periksa urutan fokus dan pengembalian fokus. PDF simulasi Invoice satu item menghasilkan satu halaman A4 potret. Kop, tabel, ringkasan dan area tanda tangan terlihat dalam mode cetak. Belum diuji cetak fisik, TM-U220B, Surat Jalan multipage, seluruh PDF GAS atau seluruh keadaan setelah login. Jangan mengubah CSS cetak sebagai bagian dari perapihan umum. Gunakan Vanilla CSS dan hindari perubahan aturan bisnis, GAS dan cache.
