@@ -74,12 +74,20 @@ async function run() {
           await page.focus("#"+id);
           await page.keyboard.press("Enter");
           await page.waitForSelector(modal);
-          await page.waitForTimeout(400);
+          if(inv){
+            assert.equal(await focus(),"inv-drafts-search");
+            await page.keyboard.press("Tab");
+            assert.equal(await focus(),"inv-drafts-close");
+            await page.waitForSelector(".invoice-drafts-empty:not(:has(button))");
+            await page.waitForFunction(()=>!document.querySelector("#inv-drafts-list").textContent.includes("Memuat"));
+            assert.equal(await focus(),"inv-drafts-close");
+            await page.keyboard.press("Shift+Tab");
+          }else await page.waitForTimeout(400);
           const first=await focus();
           await page.keyboard.press("Tab");
           const next=await focus();
           assert.equal(first,inv?"inv-drafts-search":"nippon-editor-close");
-          if(!inv) assert.equal(next,"nippon-product-name");
+          assert.equal(next,inv?"inv-drafts-close":"nippon-product-name");
           await page.keyboard.press("Shift+Tab");
           if(!inv){
             await page.focus("#nippon-save");
@@ -91,10 +99,23 @@ async function run() {
           console.log(width,id,first,next,await focus());
           assert.equal(await focus(),id);
           if(inv){
+            fail=true;
+            await page.keyboard.press("Enter");
+            await page.waitForSelector(".invoice-drafts-error");
+            await page.keyboard.press("Tab");
+            assert.equal(await focus(),"inv-drafts-close");
+            await page.keyboard.press("Enter");
+            await page.waitForSelector(modal,{state:"hidden"});
+            assert.equal(await focus(),id);
+            fail=false;
             populated=true;
             await page.keyboard.press("Enter");
             await page.waitForSelector(".invoice-draft-card");
             await page.keyboard.press("Tab");
+            assert.ok(await page.locator(".invoice-draft-card:focus").count());
+            await page.keyboard.press("Tab");
+            assert.equal(await focus(),"inv-drafts-close");
+            await page.keyboard.press("Shift+Tab");
             assert.ok(await page.locator(".invoice-draft-card:focus").count());
             await page.keyboard.press("Escape");
             await page.waitForSelector(modal,{state:"hidden"});

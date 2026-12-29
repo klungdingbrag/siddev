@@ -210,6 +210,7 @@ export function renderInvoicePage(){
  }
  async function loadDraftList(query=""){
   const sequence=++searchSequence;
+  if(draftsList.contains(document.activeElement))draftsSearch.focus();
   draftsList.innerHTML='<p class="invoice-drafts-empty">Memuat daftar invoice...</p>';
   try{
    const results=await storageRequest("listInvoices",{searchText:query,limit:50});
@@ -225,9 +226,18 @@ export function renderInvoicePage(){
  async function openDraft(){
   draftsSearch.value="";
   draftsDialog.showModal();
-  await loadDraftList("");
   draftsSearch.focus();
+  await loadDraftList("");
  }
+ // Keep native dialog behavior except at the two Tab boundaries.
+ draftsDialog.addEventListener("keydown",event=>{
+  if(event.key!=="Tab"||event.defaultPrevented||event.ctrlKey||event.altKey||event.metaKey)return;
+  const controls=draftsDialog.querySelectorAll("button:enabled, input:enabled");
+  const first=controls[0],last=controls[controls.length-1];
+  if(event.target!==(event.shiftKey?first:last))return;
+  event.preventDefault();
+  (event.shiftKey?last:first).focus();
+ });
  draftsList.addEventListener("click",event=>{const button=event.target.closest("[data-draft-index]");if(button){const item=draftResults[Number(button.dataset.draftIndex)];if(item)loadSelectedDraft(item,button)}});
  draftsSearch.addEventListener("input",()=>{window.clearTimeout(searchTimer);searchTimer=window.setTimeout(()=>loadDraftList(draftsSearch.value.trim()),250)});
  root.querySelector("#inv-drafts-close").addEventListener("click",()=>draftsDialog.close());
