@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## D4A — Pemeriksaan akses
+
+Pemilik menyetujui rencana D4. [Matriks D4A](AUDIT_D4A.md) mencatat versi aktif, cakupan verifikasi dan keputusan yang masih terbuka. Hanya dokumentasi. D4B belum dimulai.
+
 ## D4 — Rencana perbaikan untuk tinjauan pemilik
 
 D3 disetujui. [Peta D4](RENCANA_D4.md) menggabungkan temuan D1–D3, kriteria penerimaan, kebutuhan deployment dan langkah pemulihan. Belum ada pelaksanaan D4.

@@ -1,6 +1,6 @@
 # D4 — Peta perbaikan v1.2.1
 
-**Usulan untuk ditinjau pemilik. Belum ada implementasi.** Acuan [fcff71a](https://github.com/klungdingbrag/siddev/commit/fcff71af039e2a375a0804161fbd6630c39fd717) di `ui/ux-polish-v3`. Sumber temuan [D1](AUDIT_D1_ARSITEKTUR.md), [D2](AUDIT_D2_VERSI_ASET_CACHE.md) dan [D3](AUDIT_D3_GAS_AKSES.md). Persetujuan audit tidak otomatis menyetujui perubahan izin, deployment, data atau kredensial.
+**Rencana disetujui pemilik. [D4A](AUDIT_D4A.md) menunggu review. Belum ada perubahan aplikasi.** Acuan [fcff71a](https://github.com/klungdingbrag/siddev/commit/fcff71af039e2a375a0804161fbd6630c39fd717) di `ui/ux-polish-v3`. Sumber temuan [D1](AUDIT_D1_ARSITEKTUR.md), [D2](AUDIT_D2_VERSI_ASET_CACHE.md) dan [D3](AUDIT_D3_GAS_AKSES.md). Persetujuan audit tidak otomatis menyetujui perubahan izin, deployment, data atau kredensial.
 
 ## Urutan keputusan
 
