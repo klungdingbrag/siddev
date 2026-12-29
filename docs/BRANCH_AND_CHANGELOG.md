@@ -1,5 +1,11 @@
 # Alur Branch dan Catatan Perubahan
 
+## C5 — Hierarki visual, kartu dan tabel
+
+Pemilik menyetujui C4. [c6d3b58](https://github.com/klungdingbrag/siddev/commit/c6d3b5848bf1b2b398e6fcb4e0ac8ecadd73e88d) merapikan kartu dan tabel Price List Nippon. Kemasan di bawah nama pada layar sampai 600 px, HPP rata kanan, serta Hitung HPP dan Edit sejajar di desktop. Menunggu review pemilik sebelum C6.
+
+[Uji Chrome](../tools/check-layout-c5.cjs) memakai data simulasi berisi nama panjang, kemasan panjang, nominal 12 digit dan pencarian tanpa hasil. Pada 360 px ruang nama bertambah dari 83 ke 284 px. Pada 1101 dan 1200 px kedua tombol kini satu baris. Lulus 13 lebar layar per halaman untuk Nippon dan Tabungan serta 58 tes regresi. Tabungan menjadi pembanding tanpa perubahan. Data Barang masih halaman penanda sehingga judulnya dipertahankan. Perubahan tampilan terbatas pada CSS layar Nippon dengan kunci aset `layout-c5`. Tidak ada perubahan JavaScript aplikasi, GAS, cache data atau aturan cetak.
+
 ## C4 — Tombol simpan dan notifikasi
 
 C3A disetujui. [11f43ed](https://github.com/klungdingbrag/siddev/commit/11f43ed45a76a99afc89069871523a81a9c43c97) memakai aset `save-c4`. Invoice menampilkan hasil simpan di dekat tombol tanpa alert ganda. Nippon dan Bonus Tukang membedakan hasil simpan dari kegagalan memuat ulang daftar. Periksa data sebelum mencoba lagi jika hasil belum pasti. Payroll, GAS dan mekanisme pengiriman tetap.
