@@ -26,7 +26,8 @@ async function fetchJson(url, timeoutMs, requestOptions = {}) {
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(url, {
+    const request = globalThis.ownerFetchD4B || fetch;
+    const response = await request(url, {
       method: "GET",
       mode: "cors",
       redirect: "follow",

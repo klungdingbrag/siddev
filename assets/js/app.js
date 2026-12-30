@@ -5,10 +5,10 @@ import { renderDashboardPage } from "./pages/dashboard.js?v=refresh-c3";
 import { renderPelangganPage } from "./pages/pelanggan.js?v=refresh-c3";
 import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=refresh-c3";
 import { renderSupplierHutangPage } from "./pages/supplier-hutang.js?v=refresh-c3";
-import { renderInvoicePage, invoiceHealth, showInvoiceConnection } from "./pages/invoice.js?v=invoice-focus-c6a";
-import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=save-c4";
+import { renderInvoicePage, invoiceHealth, showInvoiceConnection } from "./pages/invoice.js?v=d4b2";
+import { renderNipponPriceListPage } from "./pages/nippon-price-list.js?v=d4b2";
 import { renderCalculatorPage } from "./pages/calculator.js?v=20261202-calculator-localized-input-v1";
-import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=save-c4";
+import { renderBonusTukangPage } from "./pages/bonus-tukang.js?v=d4b2";
 import { renderPayrollPage, canLeavePayroll } from "./pages/payroll.js?v=refresh-c3";
 
 import { monitorServices } from "./api/service-status.js?v=invoice-sync-b7a";

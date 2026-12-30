@@ -7,6 +7,7 @@ const logs = [];
 const logger = {log: (...args)=>logs.push(args), error: (...args)=>logs.push(args)};
 let respond, calls = 0;
 const mock = {
+  PropertiesService: {getScriptProperties:()=>({getProperty:()=>null})},
   Logger: logger, console: logger,
   UrlFetchApp: {fetch(url, opts) {
     calls++;
@@ -53,7 +54,7 @@ clean(api.diagnostic());
 
 // Jalankan kedua doPost di proyek terpisah, tanpa akun, jaringan atau Spreadsheet.
 function service(path, setup) {
-  return new Function('ContentService', fs.readFileSync(path,'utf8') + '\n' + setup + '\nreturn doPost;')(mock.ContentService);
+  return new Function('PropertiesService','ContentService', fs.readFileSync(path,'utf8') + '\n' + setup + '\nreturn doPost;')(mock.PropertiesService,mock.ContentService);
 }
 const post=(fn,body)=>fn({postData:{contents:JSON.stringify(body)}});
 const invoice=service('code-invoice/Code.gs',`

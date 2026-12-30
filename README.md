@@ -73,7 +73,9 @@ Urutan perbaikan yang disetujui, dicentang setelah review pemilik
 - [x] D3 — Audit GAS, diagnostik, perlindungan kredensial dan akses data disetujui pemilik. Izin aktual masih perlu diverifikasi.
 - [x] D4 — [Peta prioritas D4A–D4I](docs/RENCANA_D4.md) disetujui. Subtahap ditinjau terpisah.
 - [x] D4A — [Matriks akses](docs/AUDIT_D4A.md) disetujui. Pemilik mempertahankan API key SID saat ini dan akan menggantinya jika ada indikasi penyalahgunaan. Risiko paparan lama tetap ada.
-- [ ] D4B — [Akses dan log](docs/D4B.md). D4B.1 siap ditinjau, belum di-deploy. D4B.2 menunggu keputusan hak akses. D4B.3 ditunda sesuai keputusan pemilik.
+- [x] D4B.1 — Pemilik sudah deploy ketiga GAS dan melaporkan hasil normal.
+- [ ] D4B.2 — [Akses pemilik web dan APK](docs/D4B.md). Kode siap diuji. Aktivasi SID dan Invoice terpisah. Payroll tetap.
+- [ ] D4B.3 — Rotasi kunci SID ditunda sesuai keputusan pemilik.
 - [ ] D5 — Lengkapi pengujian otomatis fungsi penting.
 - [ ] D6 — Jalankan [checklist regresi](docs/REGRESSION_CHECKLIST.md) dan tinjau kesiapan rilis v1.2.1.
 

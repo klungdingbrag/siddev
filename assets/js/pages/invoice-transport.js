@@ -10,7 +10,8 @@ export async function invoiceTransport(url, options, service) {
   })[JSON.parse(options.body).action];
   let result;
   try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
+    const request = globalThis.ownerFetchD4B || fetch;
+    const response = await request(url, { ...options, signal: controller.signal });
     const body = await response.text();
     if (!response.ok) throw new Error("HTTP " + response.status);
     try { result = JSON.parse(body); }

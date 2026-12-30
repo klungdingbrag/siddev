@@ -8,6 +8,7 @@ function fixture() {
   const rows = [], note = { note_id: "N1", total_purchase: 100000 };
   let locked = false;
   const server = vm.createContext({
+    PropertiesService: {getScriptProperties:()=>({getProperty:()=>null})},
     Date, Utilities: { getUuid: crypto.randomUUID, formatDate: () => "2026-01-02" },
     SpreadsheetApp: { flush() { assert.ok(locked); } },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: s => ({ setMimeType: () => JSON.parse(s) }) }

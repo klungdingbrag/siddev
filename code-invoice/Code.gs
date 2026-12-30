@@ -17,7 +17,7 @@ const INV_ALLOWED_PARENT_ORIGIN = "https://admin.tbnusantara.com";
 const INV_BUILD_TAG = "invoice-bonus-payment-b1";
 
 /** JSON API for the standalone Invoice frontend. GET is read-only; POST saves drafts. */
-function doGet(e) {
+function ownerReadD4B_(e) {
   // Keep the old HTML bridge route temporarily available for rollback.
   if (e && e.parameter && e.parameter.mode === "bridge") {
     const nonce = String(e.parameter.nonce || "");
@@ -59,7 +59,7 @@ function doGet(e) {
 }
 
 /** Accept the WiFi repo's simple text/plain JSON POST pattern. */
-function doPost(e) {
+function ownerWriteD4B_(e) {
   try {
     const body = JSON.parse(e && e.postData && e.postData.contents || "{}");
     const action = String(body.action || "");
@@ -1067,4 +1067,53 @@ function payBonusWorker(payload) {
       realizations: created
     };
   });
+}
+
+// D4B.2: check before dispatch, including legacy HTML and bridge routes.
+// One independent session namespace per Apps Script project.
+function ownerGateD4B_(e, post, json) {
+  const params = e && e.parameter || {};
+  const deny = code => json({success:false, code:code,
+    message:"Akses pemilik diperlukan.", error:"Akses pemilik diperlukan."});
+  try {
+    const properties = PropertiesService.getScriptProperties();
+    const mode = properties.getProperty("OWNER_ACCESS_MODE");
+    if (mode === null || mode === "legacy") return null;
+    if (mode !== "owner") return deny("OWNER_CONFIG");
+    if (!post && params.action === "health" && !params.mode) return null;
+    const secret = properties.getProperty("OWNER_ACCESS_KEY");
+    if (!secret || !/^[A-Za-z0-9_-]{32,128}$/.test(secret)) return deny("OWNER_CONFIG");
+    if (!post) return deny("OWNER_REQUIRED");
+    const body = JSON.parse(e.postData.contents);
+    const cache = CacheService.getScriptCache();
+    const digest = text => Utilities.base64EncodeWebSafe(Utilities.computeDigest(
+      Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8));
+    const key = token => "owner:" + digest(secret + ":" + token);
+    if (body.action === "ownerLogin") {
+      if (typeof body.accessKey !== "string" || body.accessKey.length > 128 ||
+          digest(body.accessKey) !== digest(secret)) return deny("OWNER_INVALID");
+      const token = Utilities.getUuid() + Utilities.getUuid();
+      cache.put(key(token), String(Date.now() + 600000), 600);
+      return json({success:true, data:{ownerSession:token}});
+    }
+    const token = body.ownerSession;
+    if (typeof token !== "string" || token.length !== 72 ||
+        !(Number(cache.get(key(token))) > Date.now())) return deny("OWNER_REQUIRED");
+    delete body.ownerSession;
+    if (body.ownerRead === true) {
+      if (!params.action || params.mode) return deny("OWNER_INVALID");
+      return ownerReadD4B_(e);
+    }
+    return ownerWriteD4B_({parameter:params, postData:{contents:JSON.stringify(body)}});
+  } catch (_) {
+    return deny("OWNER_ERROR");
+  }
+}
+
+function doGet(e) {
+  return ownerGateD4B_(e, false, invoiceJsonResponse_) || ownerReadD4B_(e);
+}
+
+function doPost(e) {
+  return ownerGateD4B_(e, true, invoiceJsonResponse_) || ownerWriteD4B_(e);
 }

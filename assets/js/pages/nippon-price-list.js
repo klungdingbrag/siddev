@@ -1,5 +1,5 @@
 import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
-import { invoiceTransport } from "./invoice-transport.js?v=invoice-b4";
+import { invoiceTransport } from "./invoice-transport.js?v=d4b2";
 const NIPPON_GAS_URL = "https://script.google.com/macros/s/AKfycbyaUscsruoi7X_uWF1P1-CIbZ27QFsSajqeFDHwcCAK578WJ32MI30Uujxtj9FYnqFf/exec";
 const state = { products: [], filtered: [], search: "", editingId: "", escapeHandler: null, focusBeforeModal: null, loaded: false, loading: false, dataSavedAt: null };
 const NIPPON_CACHE_KEY = "sidretail:nippon-price-list:v1";

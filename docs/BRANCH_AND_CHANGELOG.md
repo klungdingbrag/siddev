@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## D4B.2 — Akses pemilik
+
+D4B.1 disetujui setelah deployment dan review pemilik pada ketiga proyek. [Petunjuk D4B.2](D4B.md) mencakup kontrol server SID dan Invoice, dialog di web yang juga dimuat APK, dan uji data tiruan. Tidak ada perubahan Payroll atau izin Drive. Belum ada aktivasi atau verifikasi perangkat.
+
 ## D4B.1 — Sanitasi log dan kesalahan
 
 D4A disetujui. Pemilik mempertahankan kunci SID. [D4B](D4B.md) mencakup penanganan error tiga proyek GAS dan tes dengan data tiruan. Belum mengubah deployment maupun izin.
