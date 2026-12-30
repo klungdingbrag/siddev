@@ -16,7 +16,8 @@ function fixture(count=1){
   vm.runInContext(fs.readFileSync("code/Code.gs","utf8"),api);
   api.getPiutangPdfLogoDataUri_=()=>"";
   api.getDetailPiutangPelanggan=()=>({nama_pelanggan:"Toko & Mitra",alamat:"Kebumen",data:rows});
-  const body={action:"pdfKonfirmasiPiutang",kode_pelanggan:"P1",date:"2026-01-12",shop:"",agent:false,signer:"Toko & Mitra",notes:rows.map(n=>[n.kode_transaksi,n.tanggal,n.jumlah,n.piutang])};
+  api.sidRetailQuery=()=>({status:"success",data:[{kode:"P1",saldo_tabungan:".00"}]});
+  const body={savings:0,applySavings:false,action:"pdfKonfirmasiPiutang",kode_pelanggan:"P1",date:"2026-01-12",shop:"",agent:false,signer:"Toko & Mitra",notes:rows.map(n=>[n.kode_transaksi,n.tanggal,n.jumlah,n.piutang])};
   const send=()=>api.doPost({postData:{contents:JSON.stringify(body)}});
   return {api,body,send,html:()=>html};
 }
@@ -45,4 +46,33 @@ test("reject stale amounts, invalid dates, missing role and incomplete notes",()
     assert.equal(html(),"");
   }
   for(const count of [0,500])assert.equal(fixture(count).send().success,false);
+});
+
+for (const [saved,apply,due,left,words] of [
+  [0,false,1760000,0,"Satu juta tujuh ratus enam puluh ribu"],
+  [760000,true,1000000,0,"Satu juta"],
+  [1760000,true,0,0,"Nol"],
+  [2500000,true,0,740000,"Nol"],
+  [2500000,false,1760000,0,"Satu juta tujuh ratus enam puluh ribu"]
+]) test("savings "+saved+" applied="+apply,()=>{
+  const {api,body,send,html}=fixture();
+  body.savings=saved;body.applySavings=apply;
+  api.sidRetailQuery=sql=>{
+    assert.match(sql,/^SELECT kode,saldo_tabungan FROM pelanggan/);
+    return {status:"success",data:[{kode:"P1",saldo_tabungan:saved+".00"}]};
+  };
+  assert.equal(send().data.confirmation_version,2);
+  assert.ok(html().includes("SISA KURANG BAYAR</td><td>Rp"+due.toLocaleString("id-ID")+"<"));
+  assert.ok(html().includes(words+" rupiah."));
+  assert.equal(html().includes("menyetujui penggunaan tabungan sebesar"),apply);
+  assert.equal(html().includes("Sisa tabungan setelah perhitungan"),!!left);
+  if(left)assert.ok(html().includes("Rp740.000"));
+});
+test("stale, missing, negative or malformed savings block export",()=>{
+  for(const raw of [null,undefined,"","bad",-1,200,"1.5"]){
+    const {api,send,html}=fixture();
+    api.sidRetailQuery=()=>({status:"success",data:[{kode:"P1",saldo_tabungan:raw}]});
+    assert.equal(send().success,false);
+    assert.equal(html(),"");
+  }
 });

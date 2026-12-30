@@ -1,5 +1,11 @@
 # TB NUSANTARA — SID Retail Development
 
+## Konfirmasi Piutang dengan tabungan — menunggu review
+
+Checkbox aktif secara bawaan untuk saldo positif, nonaktif pada saldo nol. Jika dilepas, tabungan hanya menjadi informasi. Nilai yang diperhitungkan dibatasi sebesar hutang. Terbilang mengikuti sisa kurang bayar. Sisa tabungan berlebih tampil terpisah. Persetujuan penggunaan hanya dicetak bila dipilih. Tidak ada perubahan transaksi, tabungan, atau pelunasan POS.
+
+Perbarui hanya Code.gs GAS SID pada deployment yang sama. Saldo dibaca ulang sebelum PDF dibuat. Muat ulang detail bila nilai berubah. Frontend menolak PDF dari versi lama. Sembilan uji Node lulus dengan data tiruan, termasuk 120 nota dan saldo berubah. Uji cetak aktual serta tampilan mobile masih menunggu review. Aktivasi D4B.2 tetap ditunda.
+
 ## Konfirmasi Piutang PDF — menunggu review
 
 Di Piutang → Detail Pelanggan → Konfirmasi Piutang PDF, tanggal awal mengikuti WIB. Nama penanda tangan pelanggan mengikuti identitas detail dan dapat disunting. Opsi perwakilan mewajibkan nama serta jabatan atau hubungan. Nama toko boleh dikosongkan untuk ditulis tangan. Tidak ada penyimpanan data penanda tangan atau perubahan POS.

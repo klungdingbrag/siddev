@@ -5111,7 +5111,8 @@ function sidPublicErrorD4B_(error) {
   // Ambil hanya kategori tetap serta nomor transaksi dari pembungkus retry.
   const match = message.match(/(?:SID Retail HTTP Error \d{3}|Response SID Retail bukan JSON valid\. HTTP \d{3}|Timeout SID Retail|Koneksi SID Retail gagal\.|SID Retail tidak memberikan response\.|SID Retail API ERROR(?: \| server offline)?) \| TRX CODE \d+$/);
   if (match) return match[0];
-  if (message === 'Nota belum lengkap atau berubah. Muat ulang detail pelanggan.' ||
+  if (message === 'Saldo tabungan berubah atau tidak valid. Buka kembali detail pelanggan.' ||
+      message === 'Nota belum lengkap atau berubah. Muat ulang detail pelanggan.' ||
       message === 'Periksa tanggal dan penanda tangan.') return message;
   if (/^(?:Body POST harus berupa JSON valid\.|Action pdfPiutang6D2Job(?:Start|Process|Status) hanya menerima POST\.|Parameter [a-z_]+ wajib diisi\.|Kode (?:pelanggan|transaksi) (?:kosong|tidak valid)\.)$/.test(message)) return message;
   return 'Permintaan SID Retail gagal. Periksa data dan status layanan.';
@@ -6159,7 +6160,25 @@ function pdfKonfirmasiPiutang_(request) {
   function amounts(total,due) {
     return [total,total-due,due].map(v => '<td class="money">' + stage6bFormatRupiah_(v) + '</td>').join('');
   }
-  const words = konfirmasiTerbilang_(balance);
+  // Baca ulang setelah memeriksa nota. Jangan ubah saldo kosong menjadi nol.
+  const result = sidRetailQuery("SELECT kode,saldo_tabungan FROM pelanggan WHERE kode = '" + code + "' LIMIT 1");
+  const row = (result.data || result.rows || [])[0];
+  const raw = row && row.saldo_tabungan;
+  const savings = Number(raw);
+  if (result.status !== 'success' || !row || String(row.kode).trim() !== code ||
+      !['number','string'].includes(typeof raw) || !/^(?:\d+(?:\.0+)?|\.0+)$/.test(String(raw).trim()) ||
+      !Number.isSafeInteger(savings) || request.savings !== savings ||
+      typeof request.applySavings !== 'boolean' || (request.applySavings && savings === 0)) {
+    throw new Error('Saldo tabungan berubah atau tidak valid. Buka kembali detail pelanggan.');
+  }
+  const applied = request.applySavings ? Math.min(balance,savings) : 0;
+  const due = balance - applied;
+  const left = savings - applied;
+  const words = konfirmasiTerbilang_(due);
+  const rp = stage6bFormatRupiah_;
+  const approval = applied
+    ? 'Pelanggan menyetujui penggunaan tabungan sebesar ' + rp(applied) + ' untuk mengurangi kewajiban di atas. Pemotongan dicatat terpisah di POS.'
+    : 'Saldo tabungan hanya ditampilkan sebagai informasi dan tidak digunakan untuk mengurangi kewajiban dalam surat ini.';
   const fmt = ms => stage6bFormatDate_(formatSidDate(new Date(ms)));
   const period = fmt(Math.min.apply(null,dates)) + ' s.d. ' + fmt(Math.max.apply(null,dates));
   const html = `<!doctype html><html><head><meta charset="UTF-8"><style>
@@ -6191,10 +6210,16 @@ function pdfKonfirmasiPiutang_(request) {
   <tbody>${rows}<tr style="font-weight:bold"><td colspan="3">TOTAL · ${notes.length} NOTA</td>${amounts(invoiced,balance)}</tr></tbody></table>
   <div class="closing">
   <small>* Dibayar dihitung dari total nota dikurangi sisa hutang. Saldo mengikuti data saat surat dibuat.</small>
-  <p class="total">TOTAL SALDO HUTANG : ${stage6bFormatRupiah_(balance)}</p>
+  <table style="margin-top:8px;text-align:right"><colgroup><col style="width:65%"><col style="width:35%"></colgroup>
+    <tr><td>Total saldo hutang</td><td>${rp(balance)}</td></tr>
+    <tr><td>Saldo tabungan</td><td>${rp(savings)}</td></tr>
+    <tr><td>Tabungan diperhitungkan</td><td>${rp(applied)}</td></tr>
+    ${applied && left ? '<tr><td>Sisa tabungan setelah perhitungan</td><td>'+rp(left)+'</td></tr>' : ''}
+    <tr class="total" style="border-top:1px solid #344054"><td>SISA KURANG BAYAR</td><td>${rp(due)}</td></tr>
+  </table>
   <p><b>Terbilang</b> <i>${words.charAt(0).toUpperCase()+words.slice(1)} rupiah.</i></p>
   <b>PERNYATAAN PERSETUJUAN</b>
-  <p>Kedua belah pihak telah memeriksa dan mencocokkan seluruh nota yang tercantum dalam surat ini. Pihak pelanggan menyatakan bahwa rincian nota, jumlah pembayaran, dan sisa kewajiban tersebut benar dan sesuai dengan transaksi yang telah dilakukan.</p>
+  <p>Kedua belah pihak telah memeriksa dan mencocokkan seluruh nota yang tercantum dalam surat ini. Pihak pelanggan menyatakan bahwa rincian nota, jumlah pembayaran, saldo tabungan, dan sisa kewajiban tersebut benar dan sesuai dengan transaksi yang telah dilakukan. ${approval}</p>
   <p>Surat ini disetujui oleh kedua belah pihak tanpa paksaan dari pihak mana pun.</p>
   <table class="sign"><tr><td>Pihak Pertama<br><b>TB NUSANTARA</b></td><td>Pihak Kedua<br><b>${request.agent?'Perwakilan Pelanggan':'Pelanggan'}</b></td></tr>
   <tr><td class="space"></td><td class="space"><span class="stamp">Ruang meterai<br>Rp10.000</span></td></tr>
@@ -6203,6 +6228,6 @@ function pdfKonfirmasiPiutang_(request) {
   const blob = HtmlService.createHtmlOutput(html).setWidth(794).setHeight(1123).getBlob().getAs(MimeType.PDF);
   const bytes = blob.getBytes();
   if (!bytes.length) throw new Error('PDF konfirmasi kosong.');
-  return {status:'success',filename:'Konfirmasi_Piutang_'+code.replace(/[^a-zA-Z0-9._-]+/g,'_')+'_'+date.replace(/-/g,'')+'.pdf',
+  return {status:'success',confirmation_version:2,filename:'Konfirmasi_Piutang_'+code.replace(/[^a-zA-Z0-9._-]+/g,'_')+'_'+date.replace(/-/g,'')+'.pdf',
     mime_type:'application/pdf',size_bytes:bytes.length,pdf_base64:Utilities.base64Encode(bytes)};
 }

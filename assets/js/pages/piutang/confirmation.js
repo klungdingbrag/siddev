@@ -1,5 +1,5 @@
 // Independent, transient form. Names are never written to the POS.
-export function openConfirmation(trigger, detail, submit) {
+export function openConfirmation(trigger, detail, savings, submit) {
   if (document.getElementById("confirm-debt")) return;
   const box = document.createElement("dialog");
   box.id = "confirm-debt";
@@ -15,6 +15,9 @@ export function openConfirmation(trigger, detail, submit) {
   #confirm-debt .check,#confirm-debt .actions{display:flex;align-items:center;gap:10px}
   #confirm-debt input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#175ab0}
   #confirm-debt .actions{justify-content:flex-end}
+  #confirm-debt .balance{padding:14px;background:#f2f6fa;border-radius:10px;display:grid;gap:9px;font-size:14px}
+  #confirm-debt .balance div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-variant-numeric:tabular-nums}
+  #confirm-debt .due{border-top:1px solid #c9d6e3;padding-top:10px;color:#123f75;font-weight:700}
   #confirm-debt [hidden]{display:none}
   </style><form>
   <h2 id="debt-title">Konfirmasi Piutang</h2><p></p>
@@ -25,11 +28,35 @@ export function openConfirmation(trigger, detail, submit) {
   <div class="agent" hidden>
   <label>Nama perwakilan<input name="representative" maxlength="80" pattern=".*\\S.*"></label>
   <label>Jabatan atau hubungan<input name="role" maxlength="80" pattern=".*\\S.*"></label></div>
+  <section class="balance">
+    <div>Total saldo hutang<strong id="cf-total"></strong></div>
+    <div>Saldo tabungan<strong id="cf-saved"></strong></div>
+    <label class="check"><input type="checkbox" name="applySavings">Perhitungkan saldo tabungan</label>
+    <div>Tabungan diperhitungkan<strong id="cf-used"></strong></div>
+    <div class="due" aria-live="polite">Sisa kurang bayar<strong id="cf-due"></strong></div>
+    <div id="cf-left-row">Sisa tabungan<strong id="cf-left"></strong></div>
+    <small>Perhitungan untuk surat saja. Pemotongan dilakukan terpisah di POS.</small>
+  </section>
   <div class="actions"><button type="button" class="btn btn-light">Batal</button><button class="btn btn-primary" type="submit">Buat PDF</button></div></form>`;
   const form = box.querySelector("form"), fields = form.elements;
   box.querySelector("p").textContent = detail.nama_pelanggan + " · " + detail.kode_pelanggan;
   fields.customer.value = detail.nama_pelanggan === detail.kode_pelanggan ? "" : detail.nama_pelanggan;
   fields.date.value = new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Jakarta"}).format(new Date());
+  const debt = detail.data.reduce((sum,n) => sum + n.piutang,0);
+  const display = (id,value) => { box.querySelector("#cf-"+id).textContent = "Rp" + value.toLocaleString("id-ID"); };
+  display("total",debt);
+  display("saved",savings);
+  const apply = fields.applySavings;
+  apply.checked = savings > 0;
+  apply.disabled = savings === 0;
+  apply.onchange = () => {
+    const used = apply.checked ? Math.min(debt,savings) : 0;
+    display("used",used);
+    display("due",debt-used);
+    display("left",savings-used);
+    box.querySelector("#cf-left-row").hidden = !used || savings <= used;
+  };
+  apply.onchange();
   fields.agent.onchange = () => {
     const agent = fields.agent.checked;
     box.querySelector(".agent").hidden = !agent;
@@ -44,6 +71,7 @@ export function openConfirmation(trigger, detail, submit) {
     const agent = fields.agent.checked;
     box.close();
     submit({
+      savings, applySavings:apply.checked,
       date:fields.date.value, shop:fields.shop.value.trim(), agent,
       signer:(agent ? fields.representative : fields.customer).value.trim(),
       role:agent ? fields.role.value.trim() : "",

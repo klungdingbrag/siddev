@@ -14,7 +14,11 @@ export function createPiutangPdfActions({ api, escapeHtml, showToast }) {
   
     if (!code) return;
     if (type === "confirmation") {
-      await generatePdf(() => api.pdfKonfirmasiPiutang({ kode_pelanggan: code, ...form }), "Konfirmasi Piutang PDF");
+      await generatePdf(async () => {
+        const pdf = await api.pdfKonfirmasiPiutang({ kode_pelanggan: code, ...form });
+        if (pdf?.confirmation_version !== 2) throw new Error("Perbarui deployment GAS SID untuk konfirmasi dengan tabungan.");
+        return pdf;
+      }, "Konfirmasi Piutang PDF");
       return;
     }
     if (type === "summary") {

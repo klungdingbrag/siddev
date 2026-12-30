@@ -1,8 +1,8 @@
-import { openConfirmation } from "./piutang/confirmation.js?v=confirm-v1";
+import { openConfirmation } from "./piutang/confirmation.js?v=confirm-savings-v2";
 import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { renderPiutangRow, renderPiutangCard } from "./piutang/list-renderers.js?v=20261016-list-v1";
-import { createPiutangPdfActions } from "./piutang/pdf-actions.js?v=confirm-v1";
-import { api } from "../api/endpoints.js?v=confirm-v1";
+import { createPiutangPdfActions } from "./piutang/pdf-actions.js?v=confirm-savings-v2";
+import { api } from "../api/endpoints.js?v=confirm-savings-v2";
 
 const state = {
   loaded: false,
@@ -168,7 +168,11 @@ function bindEvents() {
         showToast("Saldo berbeda. Refresh daftar Piutang dan buka kembali detail.", true);
         return;
       }
-      openConfirmation(btn, detail, form =>
+      if (!Number.isSafeInteger(state.confirmationSavings) || state.confirmationSavings < 0) {
+        showToast("Saldo tabungan belum terverifikasi. Buka kembali detail pelanggan.", true);
+        return;
+      }
+      openConfirmation(btn, detail, state.confirmationSavings, form =>
         piutangPdfActions.handlePdfAction("confirmation", detail.kode_pelanggan, form));
       return;
     }
@@ -627,6 +631,8 @@ async function openDetail(code, trigger) {
     if (requestId !== state.detailRequestId) return;
 
     state.detailData = detailResult;
+    state.confirmationSavings = tabunganResult?.success === true && String(tabunganResult.kode_pelanggan).trim() === String(code).trim()
+      ? tabunganResult.saldo_tabungan : null;
     state.tabungan = extractTabungan(tabunganResult, detailResult);
     renderDetail(detailResult, row);
   } catch (error) {

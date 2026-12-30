@@ -1,6 +1,6 @@
 import { APP_CONFIG } from "./config.js?v=release-v1.2.0";
 import { apiServerHealth } from "./api/client.js";
-import { renderPiutangPage, leavePiutangDetail } from "./pages/piutang.js?v=confirm-v1";
+import { renderPiutangPage, leavePiutangDetail } from "./pages/piutang.js?v=confirm-savings-v2";
 import { renderDashboardPage } from "./pages/dashboard.js?v=refresh-c3";
 import { renderPelangganPage } from "./pages/pelanggan.js?v=refresh-c3";
 import { renderTabunganPelangganPage } from "./pages/tabungan-pelanggan.js?v=refresh-c3";
