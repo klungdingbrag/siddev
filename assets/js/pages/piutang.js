@@ -1,4 +1,4 @@
-import { openConfirmation } from "./piutang/confirmation.js?v=confirm-savings-v2";
+import { openConfirmation } from "./piutang/confirmation.js?v=confirm-summary-v3";
 import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { renderPiutangRow, renderPiutangCard } from "./piutang/list-renderers.js?v=20261016-list-v1";
 import { createPiutangPdfActions } from "./piutang/pdf-actions.js?v=confirm-savings-v2";

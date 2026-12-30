@@ -64,9 +64,14 @@ for (const [saved,apply,due,left,words] of [
   assert.equal(send().data.confirmation_version,2);
   assert.ok(html().includes("SISA KURANG BAYAR</td><td>Rp"+due.toLocaleString("id-ID")+"<"));
   assert.ok(html().includes(words+" rupiah."));
-  assert.equal(html().includes("Tabungan diperhitungkan"),saved > 0);
+  const summary=html().split('<table class="summary">')[1].split('</table>')[0];
+  const label=apply?"Dikurangi Saldo Tabungan":saved?"Saldo Tabungan (tidak digunakan)":"Saldo Tabungan";
+  const amount=apply?Math.min(1760000,saved):saved;
+  assert.ok(summary.includes(label+"</td><td>Rp"+amount.toLocaleString("id-ID")+"<"));
+  assert.equal((summary.match(/<tr/g)||[]).length,left?4:3);
+  if(left)assert.ok(summary.indexOf("Sisa Saldo Tabungan")>summary.indexOf("SISA KURANG BAYAR"));
   assert.equal(html().includes("menyetujui penggunaan tabungan sebesar"),apply);
-  assert.equal(html().includes("Sisa tabungan setelah perhitungan"),!!left);
+  assert.equal(html().includes("Sisa Saldo Tabungan"),!!left);
   if(left)assert.ok(html().includes("Rp740.000"));
 });
 test("stale, missing, negative or malformed savings block export",()=>{
@@ -118,5 +123,31 @@ test("pagination boundaries preserve note order and last-page signature",()=>{
     assert.equal((out.match(/class="continuation"/g)||[]).length,pages.length-1);
     assert.equal((out.match(/TOTAL · /g)||[]).length,1);
     assert.ok(pages.at(-1).includes('class="closing"'));
+  }
+});
+
+test("popup: satu baris tabungan, pilihan dan sisa mengikuti checkbox",()=>{
+  const source=fs.readFileSync("assets/js/pages/piutang/confirmation.js","utf8");
+  for(const saved of [0,760000,1760000,2500000]){
+    const fields={customer:{},date:{},agent:{},applySavings:{}};
+    const nodes={form:{elements:fields}};
+    const box={setAttribute(){},showModal(){},querySelector(k){return nodes[k]??={}}};
+    const ctx=vm.createContext({document:{getElementById:()=>null,createElement:()=>box,body:{append(){}}}});
+    vm.runInContext(source.replace("export function","function"),ctx);
+    ctx.openConfirmation(null,{nama_pelanggan:"A",kode_pelanggan:"P1",data:[{piutang:1760000}]},saved,()=>{});
+    const toggle=fields.applySavings;
+    assert.equal(toggle.disabled,saved===0);
+    assert.equal(toggle.checked,saved>0);
+    assert.ok(!box.innerHTML.includes("cf-used"));
+    for(const checked of saved?[true,false,true]:[false]){
+      toggle.checked=checked;
+      toggle.onchange();
+      const used=checked?Math.min(saved,1760000):0;
+      assert.equal(nodes["#cf-label"].textContent,checked?"Dikurangi Saldo Tabungan":saved?"Saldo Tabungan (tidak digunakan)":"Saldo Tabungan");
+      assert.equal(nodes["#cf-saved"].textContent,"Rp"+(used||saved).toLocaleString("id-ID"));
+      assert.equal(nodes["#cf-due"].textContent,"Rp"+(1760000-used).toLocaleString("id-ID"));
+      assert.equal(nodes["#cf-left-row"].hidden,!checked||saved<=1760000);
+      if(!nodes["#cf-left-row"].hidden)assert.equal(nodes["#cf-left"].textContent,"Rp740.000");
+    }
   }
 });

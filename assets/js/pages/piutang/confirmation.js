@@ -18,7 +18,7 @@ export function openConfirmation(trigger, detail, savings, submit) {
   #confirm-debt .balance{padding:14px;background:#f2f6fa;border-radius:10px;display:grid;gap:9px;font-size:14px}
   #confirm-debt .balance div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-variant-numeric:tabular-nums}
   #confirm-debt .due{border-top:1px solid #c9d6e3;padding-top:10px;color:#123f75;font-weight:700}
-  #confirm-debt [hidden]{display:none}
+  #confirm-debt .balance [hidden],#confirm-debt [hidden]{display:none}
   </style><form>
   <h2 id="debt-title">Konfirmasi Piutang</h2><p></p>
   <label>Tanggal konfirmasi<input required name="date" type="date"></label>
@@ -29,12 +29,11 @@ export function openConfirmation(trigger, detail, savings, submit) {
   <label>Nama perwakilan<input name="representative" maxlength="80" pattern=".*\\S.*"></label>
   <label>Jabatan atau hubungan<input name="role" maxlength="80" pattern=".*\\S.*"></label></div>
   <section class="balance">
-    <div>Total saldo hutang<strong id="cf-total"></strong></div>
-    <div>Saldo tabungan<strong id="cf-saved"></strong></div>
+    <div>Total Saldo Hutang<strong id="cf-total"></strong></div>
     <label class="check"><input type="checkbox" name="applySavings">Perhitungkan saldo tabungan</label>
-    <div>Tabungan diperhitungkan<strong id="cf-used"></strong></div>
+    <div><span id="cf-label"></span><strong id="cf-saved"></strong></div>
     <div class="due" aria-live="polite">Sisa kurang bayar<strong id="cf-due"></strong></div>
-    <div id="cf-left-row">Sisa tabungan<strong id="cf-left"></strong></div>
+    <div id="cf-left-row">Sisa Saldo Tabungan<strong id="cf-left"></strong></div>
     <small>Perhitungan untuk surat saja. Pemotongan dilakukan terpisah di POS.</small>
   </section>
   <div class="actions"><button type="button" class="btn btn-light">Batal</button><button class="btn btn-primary" type="submit">Buat PDF</button></div></form>`;
@@ -45,13 +44,14 @@ export function openConfirmation(trigger, detail, savings, submit) {
   const debt = detail.data.reduce((sum,n) => sum + n.piutang,0);
   const display = (id,value) => { box.querySelector("#cf-"+id).textContent = "Rp" + value.toLocaleString("id-ID"); };
   display("total",debt);
-  display("saved",savings);
   const apply = fields.applySavings;
   apply.checked = savings > 0;
   apply.disabled = savings === 0;
   apply.onchange = () => {
     const used = apply.checked ? Math.min(debt,savings) : 0;
-    display("used",used);
+    box.querySelector("#cf-label").textContent = used ? "Dikurangi Saldo Tabungan"
+      : savings ? "Saldo Tabungan (tidak digunakan)" : "Saldo Tabungan";
+    display("saved",used || savings);
     display("due",debt-used);
     display("left",savings-used);
     box.querySelector("#cf-left-row").hidden = !used || savings <= used;

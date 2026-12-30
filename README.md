@@ -1,5 +1,11 @@
 # TB NUSANTARA — SID Retail Development
 
+## Konfirmasi Piutang — ringkasan tabungan disederhanakan
+
+Identitas lanjutan dan paraf versi fa113ac telah ditinjau pada contoh satu dan tiga halaman. Popup dan PDF kini menampilkan satu baris tabungan sebelum sisa kurang bayar. Jika digunakan, tampilkan hanya jumlah pengurang. Jika tidak digunakan, beri keterangan pada saldo positif atau tampilkan Rp0 untuk saldo nol. Kelebihan tabungan ditampilkan setelah kurang bayar. Rumus, validasi, query dan pembagian halaman tetap.
+
+Perbarui [Code.gs SID](code/Code.gs) pada deployment yang sama dan muat ulang situs. Uji Node 12/12 lulus dengan data tiruan, termasuk pergantian checkbox dan batas halaman. Tinjau cetakan aktual. Aktivasi D4B.2 tetap ditunda.
+
 ## Konfirmasi Piutang — koreksi halaman lanjutan dan paraf
 
 PDF GAS sebelumnya mencetak identitas lanjutan dan paraf di bawah kop pertama. Template kini membentuk lembar A4 secara eksplisit. Kop hanya di awal, nama dan kode pada lembar lanjutan, paraf di kiri bawah sebelum lembar tanda tangan. Nomor halaman tetap menggunakan penghitung cetak. Tidak ada perubahan rumus atau query.

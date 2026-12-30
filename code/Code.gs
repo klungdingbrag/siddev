@@ -6216,11 +6216,10 @@ function pdfKonfirmasiPiutang_(request) {
   const closing = `<div class="closing">
   <small>* Dibayar dihitung dari total nota dikurangi sisa hutang. Saldo mengikuti data saat surat dibuat.</small>
   <table class="summary"><colgroup><col style="width:56%"><col style="width:44%"></colgroup>
-    <tr><td>Total saldo hutang</td><td>${rp(balance)}</td></tr>
-    <tr><td>Saldo tabungan</td><td>${rp(savings)}</td></tr>
-    ${savings > 0 ? '<tr><td>Tabungan diperhitungkan</td><td>'+rp(applied)+'</td></tr>' : ''}
-    ${applied && left ? '<tr><td>Sisa tabungan setelah perhitungan</td><td>'+rp(left)+'</td></tr>' : ''}
+    <tr><td>Total Saldo Hutang</td><td>${rp(balance)}</td></tr>
+    <tr><td>${applied ? 'Dikurangi Saldo Tabungan' : savings ? 'Saldo Tabungan (tidak digunakan)' : 'Saldo Tabungan'}</td><td>${rp(applied || savings)}</td></tr>
     <tr class="total"><td>SISA KURANG BAYAR</td><td>${rp(due)}</td></tr>
+    ${applied && left ? '<tr><td>Sisa Saldo Tabungan</td><td>'+rp(left)+'</td></tr>' : ''}
   </table>
   <p><b>Terbilang</b> <i>${words.charAt(0).toUpperCase()+words.slice(1)} rupiah.</i></p>
   <b>PERNYATAAN PERSETUJUAN</b>
