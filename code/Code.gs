@@ -6182,7 +6182,17 @@ function pdfKonfirmasiPiutang_(request) {
   const fmt = ms => stage6bFormatDate_(formatSidDate(new Date(ms)));
   const period = fmt(Math.min.apply(null,dates)) + ' s.d. ' + fmt(Math.max.apply(null,dates));
   const html = `<!doctype html><html><head><meta charset="UTF-8"><style>
-    @page{size:A4 portrait;margin:15mm 13mm 14mm;@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:8pt Arial}}
+    @page{
+      size:A4 portrait;margin:15mm 13mm 14mm;
+      @top-center{content:element(confirmationHeader);vertical-align:middle}
+      @bottom-left{content:element(confirmationInitials,last);vertical-align:middle}
+      @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:8pt Arial}
+    }
+    @page :first { @top-center{content:none} }
+    .continuation{position:running(confirmationHeader);width:184mm;border-bottom:1px solid #344054;
+      text-align:left;font: bold 8pt Arial;padding-bottom:3px;word-wrap:break-word}
+    .initials{position:running(confirmationInitials);font:9pt Arial;text-align:left}
+    .initials-end{position:running(confirmationInitials);font-size:1pt;line-height:1pt}
     body{margin:0;color:#111827;font:10pt Arial,Helvetica,sans-serif;line-height:1.4}
     h1{text-align:center;font-size:13pt;margin:12px 0}
     table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:9pt}
@@ -6190,18 +6200,23 @@ function pdfKonfirmasiPiutang_(request) {
     .meta td{vertical-align:top;padding:2px 0}
     .items{margin-top:12px;font-size:8.5pt;text-align:center}
     .items td,.items th{border:1px solid #344054}
-    th{background:#111827;color:white}
+    .items th{background:#fff;color:#000;font-weight:700}
     .money{text-align:right}
     thead{display:table-header-group}
     tr,.closing{page-break-inside:avoid;break-inside:avoid}
     .closing{margin-top:10px;font-size:9.5pt}
-    .total{font-size:11pt;text-align:right;font-weight:bold}
+    .summary{width:108mm;margin:8px 0 0 auto;text-align:right}
+    .summary td{padding:3px 4px}
+    .summary td:first-child{text-align:left}
+    .summary .total td{font-size:10.5pt;font-weight:bold;border-top:1px solid #344054;padding-top:6px}
     .sign td{text-align:center;vertical-align:top;padding:2px 10px}
     .space{height:32mm}
-    .stamp{display:inline-block;margin-top:5mm;padding:6mm 4mm;border:1px dashed #aaa;color:#888;font-size:8pt}
+    .stamp{display:inline-block;width:30mm;margin-top:4mm;padding:6mm 0;border:1px dashed #777;color:#555;font-size:8pt;line-height:1.5}
     .name{border-top:1px solid #444;display:block;margin:0 8mm;padding-top:4px;font-weight:bold}
   </style></head><body>
   ${buildPiutangPdfCompanyHeaderHtml_(getPiutangPdfLogoDataUri_())}
+  <div class="continuation">KONFIRMASI PIUTANG &#160; | &#160; ${esc(detail.nama_pelanggan)} &#160; | &#160; ${esc(code)}</div>
+  <div class="initials">Paraf Pelanggan: __________________</div>
   <h1>SURAT KONFIRMASI PIUTANG</h1>
   <table class="meta"><colgroup><col style="width:23%"><col style="width:30%"><col style="width:14%"><col style="width:33%"></colgroup><tr><td>Tanggal konfirmasi</td><td>: ${date.split('-').reverse().join('/')}</td><td>Pelanggan</td><td>: ${esc(detail.nama_pelanggan)}</td></tr>
   <tr><td style="width:23%">Periode nota</td><td style="width:30%">: ${period}</td><td style="width:14%">Kode</td><td>: ${esc(code)}</td></tr>
@@ -6210,20 +6225,21 @@ function pdfKonfirmasiPiutang_(request) {
   <tbody>${rows}<tr style="font-weight:bold"><td colspan="3">TOTAL · ${notes.length} NOTA</td>${amounts(invoiced,balance)}</tr></tbody></table>
   <div class="closing">
   <small>* Dibayar dihitung dari total nota dikurangi sisa hutang. Saldo mengikuti data saat surat dibuat.</small>
-  <table style="margin-top:8px;text-align:right"><colgroup><col style="width:65%"><col style="width:35%"></colgroup>
+  <table class="summary"><colgroup><col style="width:56%"><col style="width:44%"></colgroup>
     <tr><td>Total saldo hutang</td><td>${rp(balance)}</td></tr>
     <tr><td>Saldo tabungan</td><td>${rp(savings)}</td></tr>
-    <tr><td>Tabungan diperhitungkan</td><td>${rp(applied)}</td></tr>
+    ${savings > 0 ? '<tr><td>Tabungan diperhitungkan</td><td>'+rp(applied)+'</td></tr>' : ''}
     ${applied && left ? '<tr><td>Sisa tabungan setelah perhitungan</td><td>'+rp(left)+'</td></tr>' : ''}
-    <tr class="total" style="border-top:1px solid #344054"><td>SISA KURANG BAYAR</td><td>${rp(due)}</td></tr>
+    <tr class="total"><td>SISA KURANG BAYAR</td><td>${rp(due)}</td></tr>
   </table>
   <p><b>Terbilang</b> <i>${words.charAt(0).toUpperCase()+words.slice(1)} rupiah.</i></p>
   <b>PERNYATAAN PERSETUJUAN</b>
   <p>Kedua belah pihak telah memeriksa dan mencocokkan seluruh nota yang tercantum dalam surat ini. Pihak pelanggan menyatakan bahwa rincian nota, jumlah pembayaran, saldo tabungan, dan sisa kewajiban tersebut benar dan sesuai dengan transaksi yang telah dilakukan. ${approval}</p>
   <p>Surat ini disetujui oleh kedua belah pihak tanpa paksaan dari pihak mana pun.</p>
   <table class="sign"><tr><td>Pihak Pertama<br><b>TB NUSANTARA</b></td><td>Pihak Kedua<br><b>${request.agent?'Perwakilan Pelanggan':'Pelanggan'}</b></td></tr>
-  <tr><td class="space"></td><td class="space"><span class="stamp">Ruang meterai<br>Rp10.000</span></td></tr>
+  <tr><td class="space"></td><td class="space"><span class="stamp">METERAI<br>Rp10.000</span></td></tr>
   <tr><td><span class="name">${shop || 'Nama terang'}</span></td><td><span class="name">${signer}</span>${role}</td></tr></table>
+  <div class="initials-end">&#160;</div>
   </div></body></html>`;
   const blob = HtmlService.createHtmlOutput(html).setWidth(794).setHeight(1123).getBlob().getAs(MimeType.PDF);
   const bytes = blob.getBytes();

@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## Penyempurnaan cetak Konfirmasi Piutang — menunggu review
+
+Header tabel hitam tebal di atas putih, ringkasan lebih rapat di kanan, baris tabungan diperhitungkan disembunyikan hanya saat saldo nol, identitas pada halaman lanjutan, paraf kiri bawah sebelum halaman tanda tangan dan ruang meterai berlabel METERAI Rp10.000. Perubahan aplikasi hanya pada HTML/CSS surat di Code.gs SID. Perhitungan tetap sama.
+
 ## Konfirmasi Piutang dengan tabungan — menunggu review
 
 Checkbox aktif secara bawaan untuk saldo positif, nonaktif pada saldo nol. Jika dilepas, tabungan hanya menjadi informasi. Nilai yang diperhitungkan dibatasi sebesar hutang. Terbilang mengikuti sisa kurang bayar. Sisa tabungan berlebih tampil terpisah. Persetujuan penggunaan hanya dicetak bila dipilih. Tidak ada perubahan transaksi, tabungan, atau pelunasan POS.

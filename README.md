@@ -1,5 +1,11 @@
 # TB NUSANTARA — SID Retail Development
 
+## Penyempurnaan cetak Konfirmasi Piutang — menunggu review
+
+Header tabel hitam tebal di atas putih, ringkasan lebih rapat di kanan, baris tabungan diperhitungkan disembunyikan hanya saat saldo nol, identitas pada halaman lanjutan, paraf kiri bawah sebelum halaman tanda tangan dan ruang meterai berlabel METERAI Rp10.000. Perubahan aplikasi hanya pada HTML/CSS surat di Code.gs SID. Perhitungan tetap sama.
+
+Perbarui hanya [Code.gs SID](code/Code.gs) di deployment yang sama. Uji Node 10/10 dengan data tiruan, termasuk 4, 55 dan 120 nota. Pemeriksaan struktur HTML tidak membuktikan dukungan margin cetak oleh GAS. Tinjau PDF hasil deploy untuk memastikan halaman pertama tanpa identitas tambahan, halaman terakhir tanpa paraf, kop hanya sekali, nomor halaman tetap tampil, dan tanda tangan utuh. D4B.2 tetap ditunda.
+
 ## Konfirmasi Piutang dengan tabungan — menunggu review
 
 Checkbox aktif secara bawaan untuk saldo positif, nonaktif pada saldo nol. Jika dilepas, tabungan hanya menjadi informasi. Nilai yang diperhitungkan dibatasi sebesar hutang. Terbilang mengikuti sisa kurang bayar. Sisa tabungan berlebih tampil terpisah. Persetujuan penggunaan hanya dicetak bila dipilih. Tidak ada perubahan transaksi, tabungan, atau pelunasan POS.

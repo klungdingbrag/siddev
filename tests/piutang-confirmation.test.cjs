@@ -34,7 +34,7 @@ test("120 notes, one signature block, escaped representative, independent identi
   const {body,send,html}=fixture(120);
   Object.assign(body,{agent:true,role:"<Admin>",signer:"A & B",shop:"Petugas"});
   assert.equal(send().success,true);
-  assert.equal(html().match(/Ruang meterai/g).length,1);
+  assert.equal(html().match(/METERAI<br>/g).length,1);
   assert.equal(html().match(/>N-\d+</g).length,120);
   for(const value of ["Toko &amp; Mitra","A &amp; B","Petugas","&lt;Admin&gt;"])assert.ok(html().includes(value));
 });
@@ -64,6 +64,7 @@ for (const [saved,apply,due,left,words] of [
   assert.equal(send().data.confirmation_version,2);
   assert.ok(html().includes("SISA KURANG BAYAR</td><td>Rp"+due.toLocaleString("id-ID")+"<"));
   assert.ok(html().includes(words+" rupiah."));
+  assert.equal(html().includes("Tabungan diperhitungkan"),saved > 0);
   assert.equal(html().includes("menyetujui penggunaan tabungan sebesar"),apply);
   assert.equal(html().includes("Sisa tabungan setelah perhitungan"),!!left);
   if(left)assert.ok(html().includes("Rp740.000"));
@@ -74,5 +75,27 @@ test("stale, missing, negative or malformed savings block export",()=>{
     api.sidRetailQuery=()=>({status:"success",data:[{kode:"P1",saldo_tabungan:raw}]});
     assert.equal(send().success,false);
     assert.equal(html(),"");
+  }
+});
+
+test("identitas lanjutan, paraf sebelum tanda tangan, dan nominal contoh",()=>{
+  for (const [count,total,paid,savings,due] of [[4,728000,0,0,"728.000"],[55,65019000,679000,34500000,"29.840.000"]]) {
+    const {api,body,send,html}=fixture(count);
+    const rows=Array.from({length:count},(_,i)=>{
+      const jumlah=i ? 10000 : total-(count-1)*10000;
+      return {kode_transaksi:"N"+i,tanggal:"2026-01-01",pelanggan:"P1",jumlah,piutang:jumlah-(i?0:paid)};
+    });
+    api.getDetailPiutangPelanggan=()=>({nama_pelanggan:"A < B",data:rows});
+    api.sidRetailQuery=()=>({status:"success",data:[{kode:"P1",saldo_tabungan:savings}]});
+    Object.assign(body,{savings,applySavings:savings>0,notes:rows.map(n=>[n.kode_transaksi,n.tanggal,n.jumlah,n.piutang])});
+    assert.equal(send().success,true);
+    const out=html();
+    assert.match(out,/class="continuation">.*A &lt; B.*P1/);
+    assert.match(out,/@page :first .*content:none/);
+    assert.match(out,/element\(confirmationInitials,last\)/);
+    assert.ok(out.indexOf("Paraf Pelanggan") < out.indexOf('class="sign"'));
+    assert.ok(out.indexOf('class="initials-end"') > out.indexOf('class="sign"'));
+    assert.match(out,/\.items th\{background:#fff;color:#000;font-weight:700/);
+    assert.ok(out.includes("SISA KURANG BAYAR</td><td>Rp"+due+"<"));
   }
 });
