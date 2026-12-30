@@ -2907,3 +2907,21 @@ button[id$="refresh"]:disabled {
     padding: 14px 19px;
   }
 }
+
+/* Tiga pilihan laporan pada detail Piutang saja. */
+#piutang-modal #detail-footer,
+#piutang-modal .detail-report-actions { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  #piutang-modal .detail-report-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #piutang-modal .detail-action-group-label { display: none; }
+  #piutang-modal .detail-report-actions .detail-action-secondary {
+    min-width: 0; width: 100%; white-space: normal; padding-inline: 4px; line-height: 1.25;
+  }
+}
+@media (max-width: 520px) {
+  #piutang-modal .detail-report-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #piutang-modal [data-pdf-action="confirmation"] { grid-column: 1 / -1; }
+}

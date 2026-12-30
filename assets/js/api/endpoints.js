@@ -1,4 +1,4 @@
-import { apiRequest, apiRequestPost } from "./client.js?v=list-b5";
+import { apiRequest, apiRequestPost } from "./client.js?v=confirm-v1";
 
 export const api = Object.freeze({
   health: () => apiRequest("health"),
@@ -51,6 +51,7 @@ export const api = Object.freeze({
     apiRequest("tabungan", {
       kode_pelanggan: kodePelanggan
     }),
+  pdfKonfirmasiPiutang: body => apiRequestPost("pdfKonfirmasiPiutang", body),
   pdfRingkasanPiutang: (params = {}) =>
     apiRequest("pdfRingkasanPiutang", params),
   pdfSemuaDetailPiutang6D1: (kodePelanggan) =>

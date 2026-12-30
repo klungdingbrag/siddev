@@ -5111,6 +5111,8 @@ function sidPublicErrorD4B_(error) {
   // Ambil hanya kategori tetap serta nomor transaksi dari pembungkus retry.
   const match = message.match(/(?:SID Retail HTTP Error \d{3}|Response SID Retail bukan JSON valid\. HTTP \d{3}|Timeout SID Retail|Koneksi SID Retail gagal\.|SID Retail tidak memberikan response\.|SID Retail API ERROR(?: \| server offline)?) \| TRX CODE \d+$/);
   if (match) return match[0];
+  if (message === 'Nota belum lengkap atau berubah. Muat ulang detail pelanggan.' ||
+      message === 'Periksa tanggal dan penanda tangan.') return message;
   if (/^(?:Body POST harus berupa JSON valid\.|Action pdfPiutang6D2Job(?:Start|Process|Status) hanya menerima POST\.|Parameter [a-z_]+ wajib diisi\.|Kode (?:pelanggan|transaksi) (?:kosong|tidak valid)\.)$/.test(message)) return message;
   return 'Permintaan SID Retail gagal. Periksa data dan status layanan.';
 }
@@ -5120,6 +5122,7 @@ function apiV1Handle_(e, method) {
     var request = apiV1ParseRequest_(e, method);
     var action = String(request.action || '').trim();
     var postOnlyPdfJobActions = [
+      "pdfKonfirmasiPiutang",
       'pdfPiutang6D2JobStart',
       'pdfPiutang6D2JobProcess',
       'pdfPiutang6D2JobStatus'
@@ -5476,6 +5479,9 @@ function apiV1Dispatch_(action, request) {
       return getSaldoTabunganPelanggan(
         apiV1Required_(request, 'kode_pelanggan')
       );
+
+    case 'pdfKonfirmasiPiutang':
+      return pdfKonfirmasiPiutang_(request);
 
     case 'pdfRingkasanPiutang':
       return getPdfRingkasanPiutangPelanggan(
@@ -6090,4 +6096,113 @@ function doGet(e) {
 
 function doPost(e) {
   return ownerGateD4B_(e, true, apiV1Json_) || ownerWriteD4B_(e);
+}
+
+// Surat konfirmasi memakai detail bertahap yang sama dengan popup.
+function konfirmasiTerbilang_(n) {
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error('Nominal konfirmasi tidak valid.');
+  const units = ['nol','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+  if (n < 12) return units[n];
+  if (n < 20) return units[n-10] + ' belas';
+  const scales = [[1e15,'kuadriliun'],[1e12,'triliun'],[1e9,'miliar'],[1e6,'juta'],[1000,'ribu'],[100,'ratus'],[10,'puluh']];
+  const [size,unit] = scales.find(pair => n >= pair[0]);
+  const q = Math.floor(n / size);
+  return (q === 1 && size <= 1000 ? 'se' + unit : konfirmasiTerbilang_(q) + ' ' + unit) +
+    (n % size ? ' ' + konfirmasiTerbilang_(n % size) : '');
+}
+
+function pdfKonfirmasiPiutang_(request) {
+  const code = validateStage6CustomerCode_(apiV1Required_(request,'kode_pelanggan'));
+  const date = String(request.date || '');
+  const parsed = new Date(date + 'T00:00:00Z');
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || !isFinite(parsed.getTime()) ||
+      parsed.toISOString().slice(0,10) !== date || typeof request.agent !== 'boolean') {
+    throw new Error('Periksa tanggal dan penanda tangan.');
+  }
+  const esc = stage6bEscapeHtml_;
+  function field(value, required) {
+    const text = String(value || '').trim();
+    if ((required && !text) || text.length > 80 || /[\x00-\x1f]/.test(text)) {
+      throw new Error('Periksa tanggal dan penanda tangan.');
+    }
+    return esc(text);
+  }
+  const signer = field(request.signer,true);
+  const shop = field(request.shop,false);
+  const role = request.agent ? field(request.role,true) : '';
+  const detail = getDetailPiutangPelanggan(code);
+  const notes = detail.data;
+  const limit = SID_CONFIG.DETAIL_LIMIT;
+  if (!Array.isArray(notes) || !notes.length || notes.length >= limit ||
+      !Array.isArray(request.notes) || request.notes.length !== notes.length) {
+    throw new Error('Nota belum lengkap atau berubah. Muat ulang detail pelanggan.');
+  }
+  const ids = new Set();
+  let balance = 0, invoiced = 0;
+  const dates = [];
+  const rows = notes.map((n,i) => {
+    const snapshot = [n.kode_transaksi,n.tanggal,n.jumlah,n.piutang];
+    const day = parseSidDate(n.tanggal);
+    if (!day || !n.kode_transaksi || ids.has(n.kode_transaksi) ||
+        String(n.pelanggan).trim() !== code || !Number.isSafeInteger(n.jumlah) ||
+        !Number.isSafeInteger(n.piutang) || n.piutang <= 0 || n.jumlah < n.piutang ||
+        JSON.stringify(snapshot) !== JSON.stringify(request.notes[i])) {
+      throw new Error('Nota belum lengkap atau berubah. Muat ulang detail pelanggan.');
+    }
+    ids.add(n.kode_transaksi);
+    dates.push(day.getTime());
+    balance += n.piutang;
+    invoiced += n.jumlah;
+    return '<tr><td>' + (i+1) + '.</td><td>' + esc(stage6bFormatDate_(n.tanggal)) +
+      '</td><td>' + esc(n.kode_transaksi) + '</td>' + amounts(n.jumlah,n.piutang) + '</tr>';
+  }).join('');
+  function amounts(total,due) {
+    return [total,total-due,due].map(v => '<td class="money">' + stage6bFormatRupiah_(v) + '</td>').join('');
+  }
+  const words = konfirmasiTerbilang_(balance);
+  const fmt = ms => stage6bFormatDate_(formatSidDate(new Date(ms)));
+  const period = fmt(Math.min.apply(null,dates)) + ' s.d. ' + fmt(Math.max.apply(null,dates));
+  const html = `<!doctype html><html><head><meta charset="UTF-8"><style>
+    @page{size:A4 portrait;margin:15mm 13mm 14mm;@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:8pt Arial}}
+    body{margin:0;color:#111827;font:10pt Arial,Helvetica,sans-serif;line-height:1.4}
+    h1{text-align:center;font-size:13pt;margin:12px 0}
+    table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:9pt}
+    td,th{padding:5px 4px;overflow-wrap:anywhere;word-wrap:break-word}
+    .meta td{vertical-align:top;padding:2px 0}
+    .items{margin-top:12px;font-size:8.5pt;text-align:center}
+    .items td,.items th{border:1px solid #344054}
+    th{background:#111827;color:white}
+    .money{text-align:right}
+    thead{display:table-header-group}
+    tr,.closing{page-break-inside:avoid;break-inside:avoid}
+    .closing{margin-top:10px;font-size:9.5pt}
+    .total{font-size:11pt;text-align:right;font-weight:bold}
+    .sign td{text-align:center;vertical-align:top;padding:2px 10px}
+    .space{height:32mm}
+    .stamp{display:inline-block;margin-top:5mm;padding:6mm 4mm;border:1px dashed #aaa;color:#888;font-size:8pt}
+    .name{border-top:1px solid #444;display:block;margin:0 8mm;padding-top:4px;font-weight:bold}
+  </style></head><body>
+  ${buildPiutangPdfCompanyHeaderHtml_(getPiutangPdfLogoDataUri_())}
+  <h1>SURAT KONFIRMASI PIUTANG</h1>
+  <table class="meta"><colgroup><col style="width:23%"><col style="width:30%"><col style="width:14%"><col style="width:33%"></colgroup><tr><td>Tanggal konfirmasi</td><td>: ${date.split('-').reverse().join('/')}</td><td>Pelanggan</td><td>: ${esc(detail.nama_pelanggan)}</td></tr>
+  <tr><td style="width:23%">Periode nota</td><td style="width:30%">: ${period}</td><td style="width:14%">Kode</td><td>: ${esc(code)}</td></tr>
+  <tr><td>Tanggal cetak</td><td>: ${Utilities.formatDate(new Date(),'Asia/Jakarta','dd/MM/yyyy')}</td><td>Alamat</td><td>: ${esc(detail.alamat || '-')}</td></tr></table>
+  <table class="items"><thead><tr><th style="width:5%">No.</th><th style="width:14%">Tanggal</th><th style="width:19%">Kode Nota</th><th>Total Nota</th><th>Dibayar*</th><th>Sisa Hutang</th></tr></thead>
+  <tbody>${rows}<tr style="font-weight:bold"><td colspan="3">TOTAL · ${notes.length} NOTA</td>${amounts(invoiced,balance)}</tr></tbody></table>
+  <div class="closing">
+  <small>* Dibayar dihitung dari total nota dikurangi sisa hutang. Saldo mengikuti data saat surat dibuat.</small>
+  <p class="total">TOTAL SALDO HUTANG : ${stage6bFormatRupiah_(balance)}</p>
+  <p><b>Terbilang</b> <i>${words.charAt(0).toUpperCase()+words.slice(1)} rupiah.</i></p>
+  <b>PERNYATAAN PERSETUJUAN</b>
+  <p>Kedua belah pihak telah memeriksa dan mencocokkan seluruh nota yang tercantum dalam surat ini. Pihak pelanggan menyatakan bahwa rincian nota, jumlah pembayaran, dan sisa kewajiban tersebut benar dan sesuai dengan transaksi yang telah dilakukan.</p>
+  <p>Surat ini disetujui oleh kedua belah pihak tanpa paksaan dari pihak mana pun.</p>
+  <table class="sign"><tr><td>Pihak Pertama<br><b>TB NUSANTARA</b></td><td>Pihak Kedua<br><b>${request.agent?'Perwakilan Pelanggan':'Pelanggan'}</b></td></tr>
+  <tr><td class="space"></td><td class="space"><span class="stamp">Ruang meterai<br>Rp10.000</span></td></tr>
+  <tr><td><span class="name">${shop || 'Nama terang'}</span></td><td><span class="name">${signer}</span>${role}</td></tr></table>
+  </div></body></html>`;
+  const blob = HtmlService.createHtmlOutput(html).setWidth(794).setHeight(1123).getBlob().getAs(MimeType.PDF);
+  const bytes = blob.getBytes();
+  if (!bytes.length) throw new Error('PDF konfirmasi kosong.');
+  return {status:'success',filename:'Konfirmasi_Piutang_'+code.replace(/[^a-zA-Z0-9._-]+/g,'_')+'_'+date.replace(/-/g,'')+'.pdf',
+    mime_type:'application/pdf',size_bytes:bytes.length,pdf_base64:Utilities.base64Encode(bytes)};
 }

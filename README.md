@@ -1,5 +1,16 @@
 # TB NUSANTARA — SID Retail Development
 
+## Konfirmasi Piutang PDF — menunggu review
+
+Di Piutang → Detail Pelanggan → Konfirmasi Piutang PDF, tanggal awal mengikuti WIB. Nama penanda tangan pelanggan mengikuti identitas detail dan dapat disunting. Opsi perwakilan mewajibkan nama serta jabatan atau hubungan. Nama toko boleh dikosongkan untuk ditulis tangan. Tidak ada penyimpanan data penanda tangan atau perubahan POS.
+
+Salin hanya [Code.gs SID](code/Code.gs) dan perbarui versi deployment yang sama. Tidak perlu mengubah properti akses, Invoice, Payroll atau Spreadsheet. Aktivasi D4B.2 tetap ditunda.
+
+Surat A4 memakai kop Ringkasan, rincian nota, terbilang, pernyataan dan ruang meterai fisik. Dibayar merupakan selisih total nota dan sisa hutang. Tanggal konfirmasi tidak menghitung ulang saldo historis. Aksi POST memeriksa ulang detail bertahap dan membandingkan rincian dengan popup. Pembuatan dihentikan jika data berubah, rupiah tidak bulat, nota kosong atau mencapai batas 500 yang belum menjamin kelengkapan.
+
+Uji `node --test tests/piutang-confirmation.test.cjs` dengan respons tiruan. Setelah deploy, periksa surat langsung dan perwakilan, dokumen panjang, perataan tanda tangan, dukungan nomor halaman oleh konverter GAS, dan tiga PDF lama. Periksa juga tampilan seluler. Jika perlu pulihkan frontend serta deployment sebelumnya bersama.
+
+
 > **Project:** TB Nusantara SID Retail  
 > **Repository:** `klungdingbrag/siddev`  
 > **Current milestone:** v1.2.0 — Payroll  

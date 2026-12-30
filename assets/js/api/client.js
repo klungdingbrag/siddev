@@ -63,6 +63,7 @@ const API_TIMEOUTS = Object.freeze({
   dashboardProfitMonthly: 30000,
   dashboardSummary: 30000,
   pdfRingkasanPiutang: 60000,
+  pdfKonfirmasiPiutang: 120000,
   pdfSemuaDetailPiutang6D1: 60000,
   pdfSemuaDetailPiutang6D2: 180000,
   pdfPiutang6D2JobStart: 45000,

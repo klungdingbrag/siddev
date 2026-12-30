@@ -1,7 +1,8 @@
+import { openConfirmation } from "./piutang/confirmation.js?v=confirm-v1";
 import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { renderPiutangRow, renderPiutangCard } from "./piutang/list-renderers.js?v=20261016-list-v1";
-import { createPiutangPdfActions } from "./piutang/pdf-actions.js?v=20261210-pdf-actions-v1";
-import { api } from "../api/endpoints.js?v=20261203-piutang-paged-v1";
+import { createPiutangPdfActions } from "./piutang/pdf-actions.js?v=confirm-v1";
+import { api } from "../api/endpoints.js?v=confirm-v1";
 
 const state = {
   loaded: false,
@@ -157,6 +158,20 @@ function bindEvents() {
     // Popup detail hanya ditutup melalui tombol Tutup (atau Escape), bukan klik backdrop.
 
     const btn = e.target.closest("[data-pdf-action]");
+    if (btn?.dataset.pdfAction === "confirmation") {
+      const detail = state.detailData;
+      if (!detail?.data?.length || detail.kode_pelanggan !== btn.dataset.code) {
+        showToast("Muat ulang detail pelanggan sebelum membuat surat.", true);
+        return;
+      }
+      if (detail.data.reduce((sum,n) => sum + Number(n.piutang),0) !== Number(state.detailRow?.total_piutang)) {
+        showToast("Saldo berbeda. Refresh daftar Piutang dan buka kembali detail.", true);
+        return;
+      }
+      openConfirmation(btn, detail, form =>
+        piutangPdfActions.handlePdfAction("confirmation", detail.kode_pelanggan, form));
+      return;
+    }
     if (btn) piutangPdfActions.handlePdfAction(btn.dataset.pdfAction, btn.dataset.code);
     const wa = e.target.closest("[data-wa-action]");
     if (wa) openWhatsAppPicker(wa.dataset.waAction, wa.dataset.code, wa.dataset.name || "");
@@ -712,6 +727,7 @@ function renderDetail(result, row) {
       '<span class="detail-action-group-label">Laporan</span>' +
       '<button class="btn btn-light detail-action-secondary" data-pdf-action="summary" data-code="' + esc(state.detailCode) + '"><span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v5h5"></path><path d="M9 13h6M9 17h6"></path></svg></span>Ringkasan PDF</button>' +
       '<button class="btn btn-light detail-action-secondary" data-pdf-action="detail" data-code="' + esc(state.detailCode) + '"><span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 3h12v18H6z"></path><path d="M9 8h6M9 12h6M9 16h4"></path></svg></span>Laporan Detail PDF</button>' +
+      '<button type="button" class="btn btn-light detail-action-secondary" data-pdf-action="confirmation" data-code="' + esc(state.detailCode) + '"><span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 13l3 3 5-5"/></svg></span>Konfirmasi Piutang PDF</button>' +
     '</div>' +
     '<div class="detail-footer-right detail-primary-actions">' +
       '<button class="btn btn-light detail-action-close" id="detail-footer-close">Tutup</button>' +
@@ -915,6 +931,7 @@ function closeDetail() {
 
 // Called before the router replaces the page. Do not focus a departing trigger.
 export function leavePiutangDetail() {
+  document.getElementById("confirm-debt")?.close();
   document.removeEventListener("keydown", handleDetailEscape);
   detailTrigger = null;
   const modal = document.querySelector("#piutang-modal");

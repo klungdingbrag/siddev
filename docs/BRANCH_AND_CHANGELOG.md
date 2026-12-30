@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## Konfirmasi Piutang PDF
+
+Tombol terpisah di Detail Piutang, validasi ulang nota, tanggal WIB, penanda tangan langsung atau perwakilan. [Panduan pengujian](../README.md). D4B.2 tetap ditunda.
+
 ## D4B.2 — Akses pemilik
 
 D4B.1 disetujui setelah deployment dan review pemilik pada ketiga proyek. [Petunjuk D4B.2](D4B.md) mencakup kontrol server SID dan Invoice, dialog di web yang juga dimuat APK, dan uji data tiruan. Tidak ada perubahan Payroll atau izin Drive. Belum ada aktivasi atau verifikasi perangkat.

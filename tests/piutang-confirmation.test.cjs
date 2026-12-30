@@ -1,0 +1,48 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs"), vm = require("node:vm");
+
+function fixture(count=1){
+  const rows = Array.from({length:count},(_,i)=>({kode_transaksi:"N-"+i,pelanggan:"P1",tanggal:"2026-01-10",jumlah:2000000,piutang:1760000}));
+  let html="";
+  const api = vm.createContext({
+    Utilities:{formatDate:()=>"12/01/2026",base64Encode:()=>"JVBERg=="},
+    MimeType:{PDF:"application/pdf"},
+    PropertiesService:{getScriptProperties:()=>({getProperty:()=>null})},
+    ContentService:{MimeType:{JSON:"json"},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})},
+    HtmlService:{createHtmlOutput(s){html=s;return {setWidth(){return this},setHeight(){return this},getBlob(){return this},getAs(){return this},getBytes(){return [37,80,68,70]}}}},
+    console:{error(){}}
+  });
+  vm.runInContext(fs.readFileSync("code/Code.gs","utf8"),api);
+  api.getPiutangPdfLogoDataUri_=()=>"";
+  api.getDetailPiutangPelanggan=()=>({nama_pelanggan:"Toko & Mitra",alamat:"Kebumen",data:rows});
+  const body={action:"pdfKonfirmasiPiutang",kode_pelanggan:"P1",date:"2026-01-12",shop:"",agent:false,signer:"Toko & Mitra",notes:rows.map(n=>[n.kode_transaksi,n.tanggal,n.jumlah,n.piutang])};
+  const send=()=>api.doPost({postData:{contents:JSON.stringify(body)}});
+  return {api,body,send,html:()=>html};
+}
+test("direct confirmation and terbilang",()=>{
+  const {api,body,send,html}=fixture();
+  assert.equal(api.doGet({parameter:body}).success,false);
+  assert.equal(send().data.filename,"Konfirmasi_Piutang_P1_20260112.pdf");
+  assert.match(html(),/Satu juta tujuh ratus enam puluh ribu rupiah/);
+  assert.match(html(),/Toko &amp; Mitra/);
+  assert.equal(api.konfirmasiTerbilang_(2374760928),"dua miliar tiga ratus tujuh puluh empat juta tujuh ratus enam puluh ribu sembilan ratus dua puluh delapan");
+  assert.equal(api.konfirmasiTerbilang_(1111),"seribu seratus sebelas");
+});
+test("120 notes, one signature block, escaped representative, independent identity",()=>{
+  const {body,send,html}=fixture(120);
+  Object.assign(body,{agent:true,role:"<Admin>",signer:"A & B",shop:"Petugas"});
+  assert.equal(send().success,true);
+  assert.equal(html().match(/Ruang meterai/g).length,1);
+  assert.equal(html().match(/>N-\d+</g).length,120);
+  for(const value of ["Toko &amp; Mitra","A &amp; B","Petugas","&lt;Admin&gt;"])assert.ok(html().includes(value));
+});
+test("reject stale amounts, invalid dates, missing role and incomplete notes",()=>{
+  for(const patch of [{notes:[["N-0","2026-01-10",2000000,1]]},{date:"2026-02-29"},{agent:true},{signer:" "}]){
+    const {body,send,html}=fixture();
+    Object.assign(body,patch);
+    assert.equal(send().success,false);
+    assert.equal(html(),"");
+  }
+  for(const count of [0,500])assert.equal(fixture(count).send().success,false);
+});

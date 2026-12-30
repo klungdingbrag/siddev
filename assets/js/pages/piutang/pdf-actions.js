@@ -2,7 +2,7 @@
 export function createPiutangPdfActions({ api, escapeHtml, showToast }) {
   const esc = escapeHtml;
 
-  async function handlePdfAction(type, code) {
+  async function handlePdfAction(type, code, form) {
     if (type === "invoice") {
       if (!code) return;
       await generatePdf(
@@ -13,6 +13,10 @@ export function createPiutangPdfActions({ api, escapeHtml, showToast }) {
     }
   
     if (!code) return;
+    if (type === "confirmation") {
+      await generatePdf(() => api.pdfKonfirmasiPiutang({ kode_pelanggan: code, ...form }), "Konfirmasi Piutang PDF");
+      return;
+    }
     if (type === "summary") {
       await generatePdf(
         () => api.pdfRingkasanPiutang({ kode_pelanggan: code }),
