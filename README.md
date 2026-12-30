@@ -1,5 +1,11 @@
 # TB NUSANTARA — SID Retail Development
 
+## Konfirmasi Piutang — koreksi halaman lanjutan dan paraf
+
+PDF GAS sebelumnya mencetak identitas lanjutan dan paraf di bawah kop pertama. Template kini membentuk lembar A4 secara eksplisit. Kop hanya di awal, nama dan kode pada lembar lanjutan, paraf di kiri bawah sebelum lembar tanda tangan. Nomor halaman tetap menggunakan penghitung cetak. Tidak ada perubahan rumus atau query.
+
+Perbarui hanya [Code.gs SID](code/Code.gs) melalui deployment yang sama. Uji Node 11/11 lulus. Struktur HTML simulasi 4 nota menghasilkan satu halaman tanpa paraf. Pada 55 nota contoh, identitas ada di halaman 2–3 dan paraf di halaman 1–2. Perkiraan kapasitas 24 dan 31 baris disesuaikan untuk teks panjang. Periksa hasil cetak GAS karena pembungkusan teks bisa berbeda. Pastikan tidak ada baris hilang, paraf bertumpuk, atau halaman kosong. Menunggu review pemilik.
+
 ## Penyempurnaan cetak Konfirmasi Piutang — menunggu review
 
 Header tabel hitam tebal di atas putih, ringkasan lebih rapat di kanan, baris tabungan diperhitungkan disembunyikan hanya saat saldo nol, identitas pada halaman lanjutan, paraf kiri bawah sebelum halaman tanda tangan dan ruang meterai berlabel METERAI Rp10.000. Perubahan aplikasi hanya pada HTML/CSS surat di Code.gs SID. Perhitungan tetap sama.

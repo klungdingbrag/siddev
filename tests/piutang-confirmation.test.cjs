@@ -90,12 +90,33 @@ test("identitas lanjutan, paraf sebelum tanda tangan, dan nominal contoh",()=>{
     Object.assign(body,{savings,applySavings:savings>0,notes:rows.map(n=>[n.kode_transaksi,n.tanggal,n.jumlah,n.piutang])});
     assert.equal(send().success,true);
     const out=html();
-    assert.match(out,/class="continuation">.*A &lt; B.*P1/);
-    assert.match(out,/@page :first .*content:none/);
-    assert.match(out,/element\(confirmationInitials,last\)/);
-    assert.ok(out.indexOf("Paraf Pelanggan") < out.indexOf('class="sign"'));
-    assert.ok(out.indexOf('class="initials-end"') > out.indexOf('class="sign"'));
+    const pages=out.split(/<div class="sheet(?: with-initials)?">/).slice(1);
+    assert.equal(pages.length,count===4?1:3);
+    assert.doesNotMatch(out,/position:running|content:element/);
+    pages.forEach((p,i)=>{
+      assert.equal(p.includes('class="continuation"'),i>0);
+      if(i)assert.match(p,/^<div class="continuation">.*A &lt; B.*P1/);
+      assert.equal(p.includes("Paraf Pelanggan"),i<pages.length-1);
+      assert.equal(p.includes('class="sign"'),i===pages.length-1);
+      assert.equal(p.includes('<h1>'),i===0);
+    });
+    assert.equal((out.match(/TOTAL · /g)||[]).length,1);
     assert.match(out,/\.items th\{background:#fff;color:#000;font-weight:700/);
     assert.ok(out.includes("SISA KURANG BAYAR</td><td>Rp"+due+"<"));
+  }
+});
+
+test("pagination boundaries preserve note order and last-page signature",()=>{
+  for(const n of [1,6,7,23,24,25,54,55,56,120,499]){
+    const {send,html}=fixture(n);
+    assert.equal(send().success,true);
+    const out=html();
+    assert.deepEqual([...out.matchAll(/>N-(\d+)</g)].map(m=>Number(m[1])),Array.from({length:n},(_,i)=>i));
+    const pages=out.split(/<div class="sheet(?: with-initials)?">/).slice(1);
+    assert.equal((out.match(/class="sign"/g)||[]).length,1);
+    assert.equal((out.match(/class="initials"/g)||[]).length,pages.length-1);
+    assert.equal((out.match(/class="continuation"/g)||[]).length,pages.length-1);
+    assert.equal((out.match(/TOTAL · /g)||[]).length,1);
+    assert.ok(pages.at(-1).includes('class="closing"'));
   }
 });

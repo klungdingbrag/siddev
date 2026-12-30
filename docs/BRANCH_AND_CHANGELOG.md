@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## Konfirmasi Piutang — koreksi halaman lanjutan dan paraf
+
+PDF GAS sebelumnya mencetak identitas lanjutan dan paraf di bawah kop pertama. Template kini membentuk lembar A4 secara eksplisit. Kop hanya di awal, nama dan kode pada lembar lanjutan, paraf di kiri bawah sebelum lembar tanda tangan. Nomor halaman tetap menggunakan penghitung cetak. Tidak ada perubahan rumus atau query.
+
 ## Penyempurnaan cetak Konfirmasi Piutang — menunggu review
 
 Header tabel hitam tebal di atas putih, ringkasan lebih rapat di kanan, baris tabungan diperhitungkan disembunyikan hanya saat saldo nol, identitas pada halaman lanjutan, paraf kiri bawah sebelum halaman tanda tangan dan ruang meterai berlabel METERAI Rp10.000. Perubahan aplikasi hanya pada HTML/CSS surat di Code.gs SID. Perhitungan tetap sama.
