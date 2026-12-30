@@ -1,39 +1,18 @@
 # TB NUSANTARA — SID Retail Development
 
-## Konfirmasi Piutang — ringkasan tabungan disederhanakan
+## Konfirmasi Piutang — selesai
 
-Identitas lanjutan dan paraf versi fa113ac telah ditinjau pada contoh satu dan tiga halaman. Popup dan PDF kini menampilkan satu baris tabungan sebelum sisa kurang bayar. Jika digunakan, tampilkan hanya jumlah pengurang. Jika tidak digunakan, beri keterangan pada saldo positif atau tampilkan Rp0 untuk saldo nol. Kelebihan tabungan ditampilkan setelah kurang bayar. Rumus, validasi, query dan pembagian halaman tetap.
+- [x] Pemilik sudah memperbarui deployment GAS SID dan menyetujui tampilan popup serta PDF pada versi [04f312d](https://github.com/klungdingbrag/siddev/commit/04f312d19f724c0621ffccb988864912171d7f38).
+- [x] Surat A4 dengan kop Ringkasan, rincian nota, terbilang, persetujuan, dua tanda tangan dan ruang meterai. Surat beberapa halaman memuat identitas lanjutan serta paraf sebelum halaman tanda tangan.
+- [x] Ringkasan menampilkan satu baris tabungan sesuai pilihan. Kelebihan tabungan tampil setelah sisa kurang bayar.
 
-Perbarui [Code.gs SID](code/Code.gs) pada deployment yang sama dan muat ulang situs. Uji Node 12/12 lulus dengan data tiruan, termasuk pergantian checkbox dan batas halaman. Tinjau cetakan aktual. Aktivasi D4B.2 tetap ditunda.
+Buka **Piutang → Detail Pelanggan → Konfirmasi Piutang PDF**. Tanggal awal mengikuti WIB. Nama pelanggan terisi otomatis dan dapat disunting untuk tanda tangan. Jika diwakilkan, isi nama dan jabatan atau hubungan perwakilan. Nama penanda tangan toko boleh dikosongkan.
 
-## Konfirmasi Piutang — koreksi halaman lanjutan dan paraf
+Tabungan positif dicentang secara bawaan. Lepas centang untuk menampilkannya sebagai informasi saja. Pengurangan maksimal sebesar hutang. Terbilang mengikuti sisa kurang bayar. Surat tidak mencatat pembayaran atau mengubah saldo di POS. Nama penanda tangan tidak disimpan di POS.
 
-PDF GAS sebelumnya mencetak identitas lanjutan dan paraf di bawah kop pertama. Template kini membentuk lembar A4 secara eksplisit. Kop hanya di awal, nama dan kode pada lembar lanjutan, paraf di kiri bawah sebelum lembar tanda tangan. Nomor halaman tetap menggunakan penghitung cetak. Tidak ada perubahan rumus atau query.
+Tanggal konfirmasi tidak menghitung ulang saldo historis. GAS memeriksa ulang nota dan saldo sebelum membuat PDF. Muat ulang detail jika data berubah. Pembuatan dihentikan jika nota kosong, nominal tidak bulat atau jumlah nota mencapai batas 500 yang belum menjamin kelengkapan.
 
-Perbarui hanya [Code.gs SID](code/Code.gs) melalui deployment yang sama. Uji Node 11/11 lulus. Struktur HTML simulasi 4 nota menghasilkan satu halaman tanpa paraf. Pada 55 nota contoh, identitas ada di halaman 2–3 dan paraf di halaman 1–2. Perkiraan kapasitas 24 dan 31 baris disesuaikan untuk teks panjang. Periksa hasil cetak GAS karena pembungkusan teks bisa berbeda. Pastikan tidak ada baris hilang, paraf bertumpuk, atau halaman kosong. Menunggu review pemilik.
-
-## Penyempurnaan cetak Konfirmasi Piutang — menunggu review
-
-Header tabel hitam tebal di atas putih, ringkasan lebih rapat di kanan, baris tabungan diperhitungkan disembunyikan hanya saat saldo nol, identitas pada halaman lanjutan, paraf kiri bawah sebelum halaman tanda tangan dan ruang meterai berlabel METERAI Rp10.000. Perubahan aplikasi hanya pada HTML/CSS surat di Code.gs SID. Perhitungan tetap sama.
-
-Perbarui hanya [Code.gs SID](code/Code.gs) di deployment yang sama. Uji Node 10/10 dengan data tiruan, termasuk 4, 55 dan 120 nota. Pemeriksaan struktur HTML tidak membuktikan dukungan margin cetak oleh GAS. Tinjau PDF hasil deploy untuk memastikan halaman pertama tanpa identitas tambahan, halaman terakhir tanpa paraf, kop hanya sekali, nomor halaman tetap tampil, dan tanda tangan utuh. D4B.2 tetap ditunda.
-
-## Konfirmasi Piutang dengan tabungan — menunggu review
-
-Checkbox aktif secara bawaan untuk saldo positif, nonaktif pada saldo nol. Jika dilepas, tabungan hanya menjadi informasi. Nilai yang diperhitungkan dibatasi sebesar hutang. Terbilang mengikuti sisa kurang bayar. Sisa tabungan berlebih tampil terpisah. Persetujuan penggunaan hanya dicetak bila dipilih. Tidak ada perubahan transaksi, tabungan, atau pelunasan POS.
-
-Perbarui hanya Code.gs GAS SID pada deployment yang sama. Saldo dibaca ulang sebelum PDF dibuat. Muat ulang detail bila nilai berubah. Frontend menolak PDF dari versi lama. Sembilan uji Node lulus dengan data tiruan, termasuk 120 nota dan saldo berubah. Uji cetak aktual serta tampilan mobile masih menunggu review. Aktivasi D4B.2 tetap ditunda.
-
-## Konfirmasi Piutang PDF — menunggu review
-
-Di Piutang → Detail Pelanggan → Konfirmasi Piutang PDF, tanggal awal mengikuti WIB. Nama penanda tangan pelanggan mengikuti identitas detail dan dapat disunting. Opsi perwakilan mewajibkan nama serta jabatan atau hubungan. Nama toko boleh dikosongkan untuk ditulis tangan. Tidak ada penyimpanan data penanda tangan atau perubahan POS.
-
-Salin hanya [Code.gs SID](code/Code.gs) dan perbarui versi deployment yang sama. Tidak perlu mengubah properti akses, Invoice, Payroll atau Spreadsheet. Aktivasi D4B.2 tetap ditunda.
-
-Surat A4 memakai kop Ringkasan, rincian nota, terbilang, pernyataan dan ruang meterai fisik. Dibayar merupakan selisih total nota dan sisa hutang. Tanggal konfirmasi tidak menghitung ulang saldo historis. Aksi POST memeriksa ulang detail bertahap dan membandingkan rincian dengan popup. Pembuatan dihentikan jika data berubah, rupiah tidak bulat, nota kosong atau mencapai batas 500 yang belum menjamin kelengkapan.
-
-Uji `node --test tests/piutang-confirmation.test.cjs` dengan respons tiruan. Setelah deploy, periksa surat langsung dan perwakilan, dokumen panjang, perataan tanda tangan, dukungan nomor halaman oleh konverter GAS, dan tiga PDF lama. Periksa juga tampilan seluler. Jika perlu pulihkan frontend serta deployment sebelumnya bersama.
-
+Uji terakhir `node --test tests/piutang-confirmation.test.cjs` lulus 12/12 dengan data tiruan. Lihat [riwayat perubahan](docs/BRANCH_AND_CHANGELOG.md). Aktivasi D4B.2 tetap ditunda.
 
 > **Project:** TB Nusantara SID Retail  
 > **Repository:** `klungdingbrag/siddev`  

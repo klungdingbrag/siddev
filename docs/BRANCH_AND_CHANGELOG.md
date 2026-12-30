@@ -1,5 +1,9 @@
 # Alur Branch dan Catatan Perubahan
 
+## Konfirmasi Piutang — selesai
+
+Pemilik menyetujui popup dan PDF setelah deployment GAS SID versi [04f312d](https://github.com/klungdingbrag/siddev/commit/04f312d19f724c0621ffccb988864912171d7f38). Catatan di bawah merekam tahapan sebelum persetujuan akhir. Aktivasi D4B.2 tetap ditunda.
+
 ## Konfirmasi Piutang — ringkasan tabungan disederhanakan
 
 Identitas lanjutan dan paraf versi fa113ac telah ditinjau pada contoh satu dan tiga halaman. Popup dan PDF kini menampilkan satu baris tabungan sebelum sisa kurang bayar. Jika digunakan, tampilkan hanya jumlah pengurang. Jika tidak digunakan, beri keterangan pada saldo positif atau tampilkan Rp0 untuk saldo nol. Kelebihan tabungan ditampilkan setelah kurang bayar. Rumus, validasi, query dan pembagian halaman tetap.
