@@ -1,5 +1,9 @@
 # TB NUSANTARA — SID Retail Development
 
+## D4C.1 — Audit daftar dan cache
+
+- [ ] [Audit D4C.1](docs/AUDIT_D4C1.md) selesai diperiksa secara teknis, menunggu tinjauan pemilik. Pelanggan dan Hutang Supplier dapat menimpa cache dengan respons tidak dikenali. Tabungan berbagi cache Pelanggan. Risiko hasil parsial GAS dicatat terpisah. Belum ada perubahan aplikasi atau deployment. Aktivasi D4B.2 tetap ditunda.
+
 ## Konfirmasi Piutang — selesai
 
 - [x] Pemilik sudah memperbarui deployment GAS SID dan menyetujui tampilan popup serta PDF pada versi [04f312d](https://github.com/klungdingbrag/siddev/commit/04f312d19f724c0621ffccb988864912171d7f38).
