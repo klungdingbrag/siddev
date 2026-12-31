@@ -1,3 +1,4 @@
+import { customerRows as getRows } from "./customer-rows.js?v=d4c2";
 import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { api } from "../api/endpoints.js?v=list-b5";
 
@@ -129,22 +130,6 @@ function esc(value) {
     .replaceAll("'", "&#039;");
 }
 
-function getRows(result) {
-  if (Array.isArray(result)) return result;
-
-  const candidates = [
-    result?.rows,
-    result?.customers,
-    result?.pelanggan,
-    result?.data,
-    result?.data?.rows,
-    result?.data?.customers,
-    result?.data?.pelanggan
-  ];
-
-  return candidates.find(Array.isArray) || [];
-}
-
 function getPagination(result) {
   const p = result?.pagination || result?.data?.pagination || {};
   return {
@@ -181,9 +166,9 @@ export function renderPelangganPage() {
     '</section>' +
 
     '<section class="summary-grid">' +
-      '<article class="summary-card"><span>Total Pelanggan</span><strong id="customer-loaded">0</strong><small>pelanggan aktif finansial</small></article>' +
-      '<article class="summary-card"><span>Dengan Piutang</span><strong id="customer-with-debt">0</strong><small>dari seluruh data aktif</small></article>' +
-      '<article class="summary-card"><span>Dengan Tabungan</span><strong id="customer-with-saving">0</strong><small>dari seluruh data aktif</small></article>' +
+      '<article class="summary-card"><span>Total Pelanggan</span><strong id="customer-loaded">—</strong><small>pelanggan aktif finansial</small></article>' +
+      '<article class="summary-card"><span>Dengan Piutang</span><strong id="customer-with-debt">—</strong><small>dari seluruh data aktif</small></article>' +
+      '<article class="summary-card"><span>Dengan Tabungan</span><strong id="customer-with-saving">—</strong><small>dari seluruh data aktif</small></article>' +
       '<article class="summary-card"><span>Status Data</span><strong id="customer-status">Siap</strong><small id="customer-status-detail">Memuat seluruh data aktif finansial</small></article>' +
     '</section>' +
 
@@ -262,7 +247,6 @@ async function loadCustomers(mountId, force = false) {
   if (!force && cached && cached.ageMs < CUSTOMER_CACHE_TTL_MS) {
     applyCustomerData(cached.result, cached.savedAt);
     setCustomerDataStatus("Cache", "Data tersimpan · diperbarui " + formatCustomerUpdatedAt(cached.savedAt));
-    setCustomerState("", "");
     return;
   }
 
@@ -270,7 +254,6 @@ async function loadCustomers(mountId, force = false) {
   if (!force && cached) {
     applyCustomerData(cached.result, cached.savedAt);
     setCustomerDataStatus("Memuat", "Cache · memperbarui data dari server");
-    setCustomerState("", "");
     setRefreshButton(true);
     refreshCustomersFromBackend(mountId, false);
     return;
@@ -316,7 +299,6 @@ async function refreshCustomersFromBackend(mountId, isManualRefresh) {
     writeCustomerCache(result, savedAt);
     applyCustomerData(result, savedAt);
     setCustomerDataStatus("Terkini", "Diperbarui " + formatCustomerUpdatedAt(savedAt));
-    setCustomerState("", "");
   } catch (error) {
     if (!isCustomerMounted(mountId)) return;
 
@@ -382,7 +364,7 @@ function renderCustomerRows() {
     tableWrap.classList.add("hidden");
     cards.classList.add("hidden");
     pagination.classList.add("hidden");
-    if (!state.loading) {
+    if (state.loaded || !state.loading) {
       setCustomerState(
         "empty",
         state.loaded
@@ -444,9 +426,9 @@ function updateCustomerSummary() {
   const statusEl = document.querySelector("#customer-status");
   const detailEl = document.querySelector("#customer-status-detail");
 
-  if (loadedEl) loadedEl.textContent = number.format(loaded);
-  if (debtEl) debtEl.textContent = number.format(withDebt);
-  if (savingEl) savingEl.textContent = number.format(withSaving);
+  if (loadedEl) loadedEl.textContent = state.loaded ? number.format(loaded) : "—";
+  if (debtEl) debtEl.textContent = state.loaded ? number.format(withDebt) : "—";
+  if (savingEl) savingEl.textContent = state.loaded ? number.format(withSaving) : "—";
   if (statusEl) statusEl.textContent = state.loaded ? "Selesai" : "Memuat";
   if (detailEl) {
     detailEl.textContent = state.loaded

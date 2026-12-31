@@ -1,3 +1,4 @@
+import { customerRows as getRows } from "./customer-rows.js?v=d4c2";
 import { refreshMarkup, setRefreshBusy } from "./refresh-control.js?v=refresh-c3";
 import { api } from "../api/endpoints.js?v=list-b5";
 
@@ -34,13 +35,6 @@ const escapeHtml = (value) => String(value ?? "")
 const codeOf = (row) => String(row?.kode_pelanggan ?? row?.kode ?? row?.kd_pelanggan ?? "");
 const nameOf = (row) => String(row?.nama ?? row?.nama_pelanggan ?? row?.nm_pelanggan ?? "Tanpa nama");
 const balanceOf = (row) => amount(row?.saldo_tabungan);
-const getRows = (result) => {
-  const candidates = [
-    result, result?.data, result?.rows, result?.customers, result?.pelanggan,
-    result?.data?.rows, result?.data?.customers, result?.data?.pelanggan
-  ];
-  return candidates.find(Array.isArray) || null;
-};
 const isMounted = (id) => id === state.mountId && Boolean(document.querySelector("#savings-page"));
 const readCache = () => {
   try {
@@ -74,8 +68,8 @@ export function renderTabunganPelangganPage() {
       <button id="savings-refresh" class="btn btn-primary" type="button" aria-live="polite" aria-busy="false">${refreshMarkup}</button>
     </section>
     <section class="summary-grid savings-summary" aria-label="Ringkasan tabungan">
-      <article class="summary-card"><span>Total Saldo Tabungan</span><strong id="savings-total">Rp0</strong><small>seluruh pelanggan bersaldo positif</small></article>
-      <article class="summary-card"><span>Pelanggan Menabung</span><strong id="savings-count">0</strong><small>pelanggan dengan saldo di atas Rp0</small></article>
+      <article class="summary-card"><span>Total Saldo Tabungan</span><strong id="savings-total">—</strong><small>seluruh pelanggan bersaldo positif</small></article>
+      <article class="summary-card"><span>Pelanggan Menabung</span><strong id="savings-count">—</strong><small>pelanggan dengan saldo di atas Rp0</small></article>
       <article class="summary-card"><span>Status Data</span><strong id="savings-status">Memuat</strong><small id="savings-updated">Mengambil data terbaru</small></article>
     </section>
     <section class="card panel savings-panel">
@@ -153,7 +147,7 @@ async function loadData(mountId, force = false) {
   state.loading = true;
   const button = document.querySelector("#savings-refresh");
   setRefreshBusy(button, true);
-  if (!state.rows.length) setState("loading", "Memuat data tabungan...");
+  if (!state.loadedAt) setState("loading", "Memuat data tabungan...");
   else setFreshness(state.loadedAt, "Memperbarui data…");
 
   try {
@@ -168,7 +162,7 @@ async function loadData(mountId, force = false) {
   } catch (error) {
     if (!isMounted(mountId)) return;
     console.error("[SAVINGS] load failed:", error);
-    if (state.rows.length) {
+    if (state.loadedAt) {
       setFreshness(state.loadedAt, "Pembaruan gagal · menampilkan data tersimpan");
     } else {
       setState("error", "Data tabungan gagal dimuat. " + (error?.message || "Periksa koneksi API."));
@@ -203,7 +197,7 @@ function setFreshness(timestamp, label) {
   const status = document.querySelector("#savings-status");
   const updated = document.querySelector("#savings-updated");
   if (!status || !updated) return;
-  status.textContent = label.includes("gagal") ? "Cache" : "Siap";
+  status.textContent = !timestamp ? "Gagal" : label.includes("gagal") ? "Cache" : "Siap";
   updated.textContent = timestamp ? `${label} · ${new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeStyle: "short" }).format(new Date(timestamp))}` : label;
 }
 function setState(kind, message) {

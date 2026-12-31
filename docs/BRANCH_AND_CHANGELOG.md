@@ -1,8 +1,14 @@
 # Alur Branch dan Catatan Perubahan
 
+## D4C.2 — Cache Pelanggan dan Tabungan
+
+- [ ] Implementasi menunggu review pemilik di `ui/ux-polish-v3`. Validator bersama memeriksa bentuk daftar, kode, kedua saldo dan kecocokan total pagination bila tersedia. Daftar kosong sah tetap diterima. Saat pembaruan gagal, daftar valid dan waktu sebelumnya dipertahankan. Tanpa data valid, ringkasan menampilkan tanda pisah dan status Gagal.
+- Uji Node dengan API, DOM dan penyimpanan tiruan lulus 5/5 melalui `node --test tests/customer-cache-d4c2.test.cjs`. Masa cache tetap dua menit. Versi modul `customer-d4c2`.
+- Review desktop dengan membuka Pelanggan, berpindah ke Tabungan lalu kembali dalam dua menit, mencoba pencarian, detail dan Refresh di kedua halaman. Cocokkan saldo dan waktu pembaruan. Tidak perlu deployment GAS. Hasil parsial yang sudah dikemas GAS sebagai daftar sah tetap menjadi risiko terpisah. D4C.3 belum dimulai.
+
 ## D4C.1 — Audit daftar dan cache
 
-- [ ] [Audit D4C.1](AUDIT_D4C1.md) selesai diperiksa secara teknis, menunggu tinjauan pemilik. Pelanggan dan Hutang Supplier dapat menimpa cache dengan respons tidak dikenali. Tabungan berbagi cache Pelanggan. Risiko hasil parsial GAS dicatat terpisah. Belum ada perubahan aplikasi atau deployment. Aktivasi D4B.2 tetap ditunda.
+- [x] [Audit D4C.1](AUDIT_D4C1.md) disetujui pemilik. Pelanggan dan Hutang Supplier dapat menimpa cache dengan respons tidak dikenali. Tabungan berbagi cache Pelanggan. Risiko hasil parsial GAS dicatat terpisah. Belum ada perubahan aplikasi atau deployment. Aktivasi D4B.2 tetap ditunda.
 
 ## Konfirmasi Piutang — selesai
 

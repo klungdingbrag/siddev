@@ -1,6 +1,6 @@
 # D4C.1 — Audit ulang keandalan daftar dan cache
 
-Acuan [2efce96](https://github.com/klungdingbrag/siddev/tree/2efce96be9eb143e5aed3d41fb636ec3c143cc6a) pada `ui/ux-polish-v3`. Menunggu review pemilik. Lihat [rencana D4](RENCANA_D4.md).
+Acuan [2efce96](https://github.com/klungdingbrag/siddev/tree/2efce96be9eb143e5aed3d41fb636ec3c143cc6a) pada `ui/ux-polish-v3`. Hasil audit disetujui pemilik. Lihat [rencana D4](RENCANA_D4.md).
 
 ## Reproduksi terisolasi
 
@@ -22,7 +22,7 @@ Simulasi menjalankan fungsi refresh dan getRows dari sumber acuan dengan data si
 
 ## Urutan usulan per review
 
-- [ ] D4C.2 — Validasi Pelanggan dan Tabungan saat membaca serta sebelum menulis cache. Pertahankan semua format lama yang sah, termasuk daftar kosong dan saldo nol. Jika gagal, pertahankan data valid dan waktu semula atau tampilkan gagal bila data belum tersedia.
+- [ ] D4C.2 — Implementasi menunggu review pemilik. Validasi Pelanggan dan Tabungan saat membaca serta sebelum menulis cache. Pertahankan semua format lama yang sah, termasuk daftar kosong dan saldo nol. Jika gagal, pertahankan data valid dan waktu semula atau tampilkan gagal bila data belum tersedia.
 - [ ] D4C.3 — Validasi daftar dan ringkasan Hutang Supplier sebelum mengubah state. Uji ringkasan hilang, angka tidak valid, dan nol sah.
 - [ ] D4C.4 — Uji regresi cache segar, kedaluwarsa, refresh manual, perpindahan halaman, respons salah dan pemulihan. Uji di browser masih diperlukan.
 - [ ] Tinjau GAS secara terpisah sebelum menutup risiko hasil parsial. Uji halaman pertama, lanjutan, akhir kosong sah dan format lama data/rows. Jangan menerapkan perubahan GAS tanpa review.
