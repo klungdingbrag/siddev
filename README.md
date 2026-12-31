@@ -1,10 +1,17 @@
 # TB NUSANTARA — SID Retail Development
 
+## D4C.3 — Cache Hutang Supplier
+
+- [ ] Implementasi menunggu review pemilik. Periksa daftar, pencarian, detail, Refresh dan kunjungan ulang dalam dua menit. D4C.4 belum dimulai.
+- Modul `supplier-d4c3` memvalidasi baris, jumlah supplier dan total hutang sebelum memakai cache atau menggantinya. Respons rusak mempertahankan data dan waktu terakhir. Tanpa data valid, ringkasan menampilkan tanda pisah dan status Gagal. Daftar kosong sah menampilkan nol.
+- Uji Node dengan data tiruan lulus 5/5 melalui `node --test tests/supplier-cache-d4c3.test.cjs`. TTL dua menit tetap. Detail, PDF dan GAS tidak diubah.
+- Batas validasi frontend perlu ditinjau terpisah. Jika `getSupplierHutangV1` menerima respons tanpa array data, GAS dapat membentuk daftar kosong dengan ringkasan nol yang terlihat sah.
+
 ## D4C.2 — Cache Pelanggan dan Tabungan
 
-- [ ] Implementasi menunggu review pemilik di `ui/ux-polish-v3`. Validator bersama memeriksa bentuk daftar, kode, kedua saldo dan kecocokan total pagination bila tersedia. Daftar kosong sah tetap diterima. Saat pembaruan gagal, daftar valid dan waktu sebelumnya dipertahankan. Tanpa data valid, ringkasan menampilkan tanda pisah dan status Gagal.
+- [x] Pemilik menyetujui D4C.2 setelah pengujian normal di `ui/ux-polish-v3` ([84ff20b](https://github.com/klungdingbrag/siddev/commit/84ff20bac4012185993e0e45079f9eb2d86c996d)). Validator bersama memeriksa bentuk daftar, kode, kedua saldo dan kecocokan total pagination bila tersedia. Daftar kosong sah tetap diterima. Saat pembaruan gagal, daftar valid dan waktu sebelumnya dipertahankan. Tanpa data valid, ringkasan menampilkan tanda pisah dan status Gagal.
 - Uji Node dengan API, DOM dan penyimpanan tiruan lulus 5/5 melalui `node --test tests/customer-cache-d4c2.test.cjs`. Masa cache tetap dua menit. Versi modul `customer-d4c2`.
-- Review desktop dengan membuka Pelanggan, berpindah ke Tabungan lalu kembali dalam dua menit, mencoba pencarian, detail dan Refresh di kedua halaman. Cocokkan saldo dan waktu pembaruan. Tidak perlu deployment GAS. Hasil parsial yang sudah dikemas GAS sebagai daftar sah tetap menjadi risiko terpisah. D4C.3 belum dimulai.
+- Review desktop dengan membuka Pelanggan, berpindah ke Tabungan lalu kembali dalam dua menit, mencoba pencarian, detail dan Refresh di kedua halaman. Cocokkan saldo dan waktu pembaruan. Tidak perlu deployment GAS. Hasil parsial yang sudah dikemas GAS sebagai daftar sah tetap menjadi risiko terpisah.
 
 ## D4C.1 — Audit daftar dan cache
 

@@ -15,9 +15,31 @@ function getPayload(result) {
   // Supplier Hutang backend sendiri mengembalikan object { data, summary, ... }.
   return result && typeof result === "object" ? result : {};
 }
+function validAmount(value) {
+  if (typeof value === "number") return Number.isFinite(value) && value >= 0;
+  return typeof value === "string" && /^\+?(?:\d+\.?\d*|\.\d+)$/.test(value.trim()) &&
+    Number.isFinite(Number(value));
+}
+
+// Kontrak getSupplierHutangV1: ringkasan berasal dari seluruh daftar, bukan halaman tabel.
 function getRows(result) {
-  const p = getPayload(result);
-  return Array.isArray(p.data) ? p.data : [];
+  const { data, summary, status, success } = getPayload(result);
+  if (success === false || (status !== undefined && status !== "success") ||
+      !Array.isArray(data) || !validAmount(summary?.jumlah_supplier) ||
+      Number(summary.jumlah_supplier) !== data.length || !validAmount(summary.total_hutang)) return null;
+
+  let total = 0;
+  for (const row of data) {
+    const code = row?.kode_supplier ?? row?.supplier;
+    // GAS dapat mengirim kode kosong untuk pembelian tanpa pasangan supplier.
+    if ((typeof code !== "string" && !Number.isFinite(code)) ||
+        !validAmount(row.jumlah_nota_bersaldo) || !Number.isSafeInteger(Number(row.jumlah_nota_bersaldo)) ||
+        !validAmount(row.total_hutang)) return null;
+    total += Number(row.total_hutang);
+  }
+  const expected = Number(summary.total_hutang);
+  const tolerance = Number.EPSILON * Math.max(total, expected) * data.length;
+  return Number.isFinite(total) && Math.abs(total - expected) <= tolerance ? data : null;
 }
 function getSummary(result) {
   return getPayload(result).summary || {};
@@ -48,9 +70,9 @@ export function renderSupplierHutangPage() {
     <section id="supplier-hutang-page">
       <section class="page-heading supplier-hutang-heading"><div><p class="eyebrow">Keuangan · Supplier</p><h2>Hutang Supplier</h2><p class="page-description">Daftar saldo hutang supplier berdasarkan sisa hutang pada transaksi pembelian yang masih outstanding.</p></div><button id="supplier-hutang-refresh" class="btn btn-primary" type="button" aria-live="polite" aria-busy="false">${refreshMarkup}</button></section>
       <section class="summary-grid supplier-hutang-summary">
-        <article class="summary-card supplier-hutang-total-card"><span>Total Hutang Supplier</span><strong id="supplier-hutang-total">Rp0</strong><small>seluruh supplier outstanding</small></article>
-        <article class="summary-card"><span>Supplier Outstanding</span><strong id="supplier-hutang-suppliers">0</strong><small>supplier dengan saldo hutang</small></article>
-        <article class="summary-card"><span>Nota Outstanding</span><strong id="supplier-hutang-invoices">0</strong><small>total nota bersaldo</small></article>
+        <article class="summary-card supplier-hutang-total-card"><span>Total Hutang Supplier</span><strong id="supplier-hutang-total">—</strong><small>seluruh supplier outstanding</small></article>
+        <article class="summary-card"><span>Supplier Outstanding</span><strong id="supplier-hutang-suppliers">—</strong><small>supplier dengan saldo hutang</small></article>
+        <article class="summary-card"><span>Nota Outstanding</span><strong id="supplier-hutang-invoices">—</strong><small>total nota bersaldo</small></article>
         <article class="summary-card"><span>Status Data</span><strong id="supplier-hutang-status" class="supplier-hutang-status" data-state="idle">Siap</strong><small id="supplier-hutang-status-detail" role="status" aria-live="polite">Belum memuat data</small></article>
       </section>
       <section class="card panel supplier-hutang-panel">
@@ -205,9 +227,9 @@ function updateSummary(result, dataState="current", detail="") {
   const total=money(summary.total_hutang);
   const suppliers=money(summary.jumlah_supplier);
   const invoices=state.rows.reduce((count,row)=>count+money(row.jumlah_nota_bersaldo),0);
-  document.querySelector("#supplier-hutang-total").textContent=formatMoney(total);
-  document.querySelector("#supplier-hutang-suppliers").textContent=number.format(suppliers);
-  document.querySelector("#supplier-hutang-invoices").textContent=number.format(invoices);
+  document.querySelector("#supplier-hutang-total").textContent=result ? formatMoney(total) : "—";
+  document.querySelector("#supplier-hutang-suppliers").textContent=result ? number.format(suppliers) : "—";
+  document.querySelector("#supplier-hutang-invoices").textContent=result ? number.format(invoices) : "—";
   updateDataStatus(dataState, detail || (result ? number.format(state.rows.length)+" supplier dimuat" : "Tidak ada data yang tersedia"));
 }
 function updateDataStatus(dataState, detail) {
@@ -226,7 +248,7 @@ function formatUpdatedAt(value) {
     new Intl.DateTimeFormat("id-ID",{dateStyle:"short",timeStyle:"short"}).format(date);
 }
 function applyFilterAndRender() { const q=state.search; state.filtered=!q?[...state.rows]:state.rows.filter(r=>[codeOf(r),nameOf(r)].join(" ").toLowerCase().includes(q)); const pages=Math.max(1,Math.ceil(state.filtered.length/state.pageSize)); state.page=Math.min(state.page,pages); renderRows(); }
-function renderRows() { const body=document.querySelector("#supplier-hutang-body"), table=document.querySelector("#supplier-hutang-table-wrap"), cards=document.querySelector("#supplier-hutang-cards"), pagination=document.querySelector("#supplier-hutang-pagination"); if(!body)return; const rows=state.filtered.slice((state.page-1)*state.pageSize,state.page*state.pageSize); if(!rows.length){table.classList.add("hidden");cards.classList.add("hidden");pagination.classList.add("hidden"); if(!state.loading)setState(state.rows.length?"empty":"error",state.rows.length?(state.search?"Tidak ada supplier yang cocok dengan pencarian.":"Tidak ada hutang supplier outstanding."):"Data hutang supplier belum tersedia."); updatePagination(); return;} table.classList.remove("hidden");cards.classList.remove("hidden");pagination.classList.remove("hidden");body.innerHTML=rows.map(supplierRowHtml).join("");cards.innerHTML=rows.map(supplierCardHtml).join("");setState("","");updatePagination(); }
+function renderRows() { const body=document.querySelector("#supplier-hutang-body"), table=document.querySelector("#supplier-hutang-table-wrap"), cards=document.querySelector("#supplier-hutang-cards"), pagination=document.querySelector("#supplier-hutang-pagination"); if(!body)return; const rows=state.filtered.slice((state.page-1)*state.pageSize,state.page*state.pageSize); if(!rows.length){table.classList.add("hidden");cards.classList.add("hidden");pagination.classList.add("hidden"); if(state.loaded) setState("empty",state.search && state.rows.length ? "Tidak ada supplier yang cocok dengan pencarian." : "Tidak ada hutang supplier outstanding."); updatePagination(); return;} table.classList.remove("hidden");cards.classList.remove("hidden");pagination.classList.remove("hidden");body.innerHTML=rows.map(supplierRowHtml).join("");cards.innerHTML=rows.map(supplierCardHtml).join("");setState("","");updatePagination(); }
 function supplierRowHtml(r) { return `<tr><td><div class="supplier-cell"><strong>${esc(nameOf(r))}</strong><span>${esc(codeOf(r))}</span></div></td><td>${number.format(money(r.jumlah_nota_bersaldo))}</td><td><strong>${formatMoney(r.total_hutang)}</strong></td><td><button class="icon-btn" type="button" data-supplier-code="${esc(codeOf(r))}">Detail</button></td></tr>`; }
 function supplierCardHtml(r) { return `<article class="mobile-supplier-card"><div class="mobile-supplier-head"><div><strong>${esc(nameOf(r))}</strong><span>${esc(codeOf(r))}</span></div><button class="icon-btn" type="button" data-supplier-code="${esc(codeOf(r))}">Detail</button></div><div class="mobile-supplier-total"><span>Total hutang</span><strong>${formatMoney(r.total_hutang)}</strong></div><div class="mobile-supplier-meta"><span>Nota outstanding<b>${number.format(money(r.jumlah_nota_bersaldo))}</b></span></div></article>`; }
 function updatePagination() { const p=document.querySelector("#supplier-hutang-pagination"),prev=document.querySelector("#supplier-hutang-prev"),next=document.querySelector("#supplier-hutang-next"),info=document.querySelector("#supplier-hutang-page-info"); if(!p)return; const pages=Math.max(1,Math.ceil(state.filtered.length/state.pageSize)); p.classList.toggle("hidden",!state.filtered.length);prev.disabled=state.page<=1||state.loading;next.disabled=state.page>=pages||state.loading;info.textContent="Halaman "+number.format(state.page)+" / "+number.format(pages)+" · "+number.format(state.filtered.length)+" supplier"+(state.search?" · hasil pencarian":""); }
