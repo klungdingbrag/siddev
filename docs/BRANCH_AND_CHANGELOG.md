@@ -1,8 +1,15 @@
 # Alur Branch dan Catatan Perubahan
 
+## D4C.4 — Regresi cache tiga halaman
+
+- [ ] Pengujian otomatis selesai pada `3ba40e1`. Menunggu review pemilik di situs pengembangan.
+- Node lulus 10/10. Jalankan `node --test tests/customer-cache-d4c2.test.cjs tests/supplier-cache-d4c3.test.cjs`. Skenario meliputi cache segar dan kedaluwarsa, data kosong sah, respons rusak, gagal awal dan pemulihan.
+- Chrome lokal melalui Playwright lulus 30 pemeriksaan dalam lima kunjungan ke Pelanggan, Tabungan, Pelanggan, Hutang Supplier dan Hutang Supplier. Simulasi memakai modul halaman dengan API tiruan dan sessionStorage browser. Diuji jumlah permintaan, isi tabel, pencarian, Refresh gagal dan pemulihan. Belum mencakup router situs, GAS aktif, PDF atau tampilan cetak.
+- Review desktop dengan berpindah halaman dalam dua menit, lalu kembali setelah dua menit dan mencoba Refresh. Pastikan saldo, jumlah dan waktu pembaruan sesuai. Risiko daftar kosong atau parsial yang dibentuk di GAS tetap terbuka untuk audit terpisah.
+
 ## D4C.3 — Cache Hutang Supplier
 
-- [ ] Implementasi menunggu review pemilik. Periksa daftar, pencarian, detail, Refresh dan kunjungan ulang dalam dua menit. D4C.4 belum dimulai.
+- [x] Pemilik meninjau [D4C.3](https://github.com/klungdingbrag/siddev/commit/3ba40e1ba146ae32de7733da0b84d5e12a8dcc9f) dan melaporkan hasil normal.
 - Modul `supplier-d4c3` memvalidasi baris, jumlah supplier dan total hutang sebelum memakai cache atau menggantinya. Respons rusak mempertahankan data dan waktu terakhir. Tanpa data valid, ringkasan menampilkan tanda pisah dan status Gagal. Daftar kosong sah menampilkan nol.
 - Uji Node dengan data tiruan lulus 5/5 melalui `node --test tests/supplier-cache-d4c3.test.cjs`. TTL dua menit tetap. Detail, PDF dan GAS tidak diubah.
 - Batas validasi frontend perlu ditinjau terpisah. Jika `getSupplierHutangV1` menerima respons tanpa array data, GAS dapat membentuk daftar kosong dengan ringkasan nol yang terlihat sah.
